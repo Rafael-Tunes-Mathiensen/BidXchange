@@ -1,2 +1,260 @@
-# TCC-Fatec-Araras-3-DS
-Este repositório contém o desenvolvimento do nosso Trabalho de Conclusão de Curso (TCC), realizado por um grupo de até 3 integrantes no 3º ano de Desenvolvimento de Sistemas (DS). O projeto aplica, na prática, os conhecimentos do curso para a conclusão e aprovação.
+<div align="center">
+
+# 💼 BidXchange
+
+### Plataforma Inteligente de Cotação Reversa para Instituições de Ensino
+
+Transformando processos de compras em negociações mais rápidas, transparentes e competitivas.
+
+![Status](https://img.shields.io/badge/status-em%20desenvolvimento-blue)
+![Version](https://img.shields.io/badge/version-1.0.0-purple)
+![License](https://img.shields.io/badge/license-MIT-green)
+![TCC](https://img.shields.io/badge/Projeto-TCC-orange)
+
+</div>
+
+---
+
+# 📖 Sobre o Projeto
+
+O **BidXchange** é uma plataforma web desenvolvida como **Trabalho de Conclusão de Curso (TCC)** que moderniza o processo de compras realizado por instituições de ensino através do conceito de **Cotação Reversa (Reverse Auction)**.
+
+Ao invés de solicitar orçamentos manualmente por e-mail, telefone ou mensagens, as instituições publicam suas necessidades em uma plataforma centralizada, permitindo que fornecedores concorram oferecendo suas melhores propostas.
+
+O resultado é um processo mais:
+
+- 🚀 Ágil
+- 🔒 Seguro
+- 📊 Transparente
+- 💰 Econômico
+- 🤝 Competitivo
+
+---
+
+# 🎯 Objetivo
+
+O BidXchange busca reduzir o tempo gasto nos processos de aquisição de produtos e serviços, oferecendo uma plataforma onde:
+
+- Instituições criam cotações;
+- Empresas enviam propostas;
+- As melhores ofertas são comparadas em tempo real;
+- A instituição escolhe o fornecedor ideal;
+- Toda negociação ocorre de maneira organizada e documentada.
+
+---
+
+# 🚀 Principais Funcionalidades
+
+## Para Instituições
+
+- Cadastro e autenticação
+- Gerenciamento de perfil
+- Publicação de cotações
+- Edição de cotações
+- Encerramento de cotações
+- Visualização das propostas recebidas
+- Aprovação do fornecedor vencedor
+- Sistema de favoritos
+- Chat privado com fornecedor aprovado
+- Histórico de compras
+
+---
+
+## Para Fornecedores
+
+- Cadastro e autenticação
+- Perfil empresarial
+- Pesquisa de cotações abertas
+- Envio de propostas
+- Atualização de ofertas
+- Visualização da posição na cotação
+- Chat com instituição
+- Histórico de propostas
+
+---
+
+## Administração
+
+- Gestão de usuários
+- Gestão de instituições
+- Gestão de fornecedores
+- Validação de empresas
+- Controle de categorias
+- Relatórios gerenciais
+- Auditoria do sistema
+
+---
+
+# 🏗️ Como Funciona
+
+```text
+Instituição
+      │
+      ▼
+Publica uma Cotação
+      │
+      ▼
+Fornecedores Enviam Propostas
+      │
+      ▼
+Instituição Analisa as Ofertas
+      │
+      ▼
+Fornecedor é Selecionado
+      │
+      ▼
+Chat Privado
+      │
+      ▼
+Fechamento da Negociação
+```
+
+---
+
+# 💡 Diferenciais
+
+✔ Sistema de Cotação Reversa
+
+✔ Processo totalmente digital
+
+✔ Comunicação centralizada
+
+✔ Ambiente seguro
+
+✔ Transparência nas negociações
+
+✔ Histórico completo das compras
+
+✔ Interface moderna e intuitiva
+
+✔ Plataforma voltada inicialmente para instituições de ensino
+
+---
+
+# 🛠️ Tecnologias
+
+O BidXchange está sendo desenvolvido utilizando as seguintes tecnologias:
+
+### Back-end
+
+- Python
+- Django
+
+### Front-end
+
+- HTML5
+- CSS3
+- JavaScript
+
+### Banco de Dados
+
+- MySQL
+
+### Ferramentas
+
+- Git
+- GitHub
+- Visual Studio Code
+---
+
+# 📂 Estrutura do Projeto
+
+```text
+BidXchange/
+│
+├── backend/
+├── frontend/
+├── database/
+├── docs/
+├── assets/
+├── diagrams/
+└── README.md
+```
+
+---
+
+# 📌 Casos de Uso
+
+Entre os principais casos de uso do sistema estão:
+
+- Cadastro de usuários
+- Login
+- Recuperação de senha
+- Cadastro de instituições
+- Cadastro de fornecedores
+- Criação de cotações
+- Envio de propostas
+- Aprovação de propostas
+- Favoritar fornecedores
+- Chat privado
+- Administração do sistema
+
+---
+
+# 📈 Status do Projeto
+
+| Etapa | Status |
+|--------|--------|
+| Levantamento de Requisitos | ✅ |
+| Elicitação | ✅ |
+| Casos de Uso | ✅ |
+| Modelagem Banco de Dados | ✅ |
+| Protótipos UI/UX | 🔄 |
+| Desenvolvimento Front-end | 🔄 |
+| Desenvolvimento Back-end | ⏳ |
+| Testes | ⏳ |
+| Implantação | ⏳ |
+
+---
+
+# 📚 Documentação
+
+A documentação do projeto inclui:
+
+- Documento de Requisitos
+- Casos de Uso
+- Diagramas UML
+- Modelo Entidade-Relacionamento
+- Protótipos
+- Manual Técnico
+- Manual do Usuário
+
+---
+
+# 🎓 Trabalho de Conclusão de Curso
+
+Este projeto está sendo desenvolvido como Trabalho de Conclusão de Curso (TCC), aplicando conceitos de:
+
+- Engenharia de Software
+- Análise de Sistemas
+- Banco de Dados
+- Desenvolvimento Web
+- UX/UI
+- Arquitetura de Software
+- Gestão de Projetos
+
+---
+
+# 👨‍💻 Desenvolvedores
+
+| Nome | Função |
+|------|---------|
+| **Rafael Tunes Mathiensen** | Desenvolvedor |
+| **Matheus Henrique Vitalino** | Desenvolvedor |
+---
+
+# ⭐ Contribuições
+
+Este repositório possui finalidade acadêmica.
+
+Sugestões, melhorias e feedbacks são sempre bem-vindos.
+
+---
+
+<div align="center">
+
+### ⭐ Se este projeto lhe interessou, deixe uma estrela no repositório!
+
+**BidXchange — Tornando compras institucionais mais inteligentes.**
+
+</div>
