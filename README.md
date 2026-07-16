@@ -157,6 +157,16 @@ O BidXchange está sendo desenvolvido utilizando as seguintes tecnologias:
 - Visual Studio Code
 ---
 
+## Preparação rápida no Windows
+
+Em uma máquina nova, após clonar o repositório, execute `setup-dev.cmd` com
+duplo clique. Ele instala as ferramentas necessárias, configura o ambiente
+virtual, prepara o banco local, valida o projeto e abre a pasta no VS Code.
+
+Veja os detalhes em [docs/SETUP_WINDOWS.md](docs/SETUP_WINDOWS.md).
+
+---
+
 # 📂 Estrutura do Projeto
 
 ```text
