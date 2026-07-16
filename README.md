@@ -6,8 +6,8 @@
 
 Transformando processos de compras em negociações mais rápidas, transparentes e competitivas.
 
-![Status](https://img.shields.io/badge/status-em%20desenvolvimento-blue)
-![Version](https://img.shields.io/badge/version-1.0.0-purple)
+![Status](https://img.shields.io/badge/status-MVP%20em%20desenvolvimento-blue)
+![Version](https://img.shields.io/badge/version-0.1.0--MVP-purple)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![TCC](https://img.shields.io/badge/Projeto-TCC-orange)
 
@@ -216,17 +216,21 @@ Entre os principais casos de uso do sistema estão:
 
 # 📈 Status do Projeto
 
-| Etapa | Status |
-|--------|--------|
-| Levantamento de Requisitos | ✅ |
-| Elicitação | ✅ |
-| Casos de Uso | ✅ |
-| Modelagem Banco de Dados | ✅ |
-| Protótipos UI/UX | 🔄 |
-| Desenvolvimento Front-end | 🔄 |
-| Desenvolvimento Back-end | ⏳ |
-| Testes | ⏳ |
-| Implantação | ⏳ |
+O BidXchange está na fase de MVP: a base técnica, os modelos de domínio e as
+telas principais já existem; os fluxos de negócio ainda estão sendo conectados
+ao banco de dados e às permissões de cada organização.
+
+| Funcionalidade | Situação | Observação |
+|---|---|---|
+| Estrutura Django, PostgreSQL e deploy | Implementado | Configurações locais e de produção documentadas. |
+| Autenticação, recuperação e troca de senha | Implementado | Fluxos nativos do Django disponíveis. |
+| Modelos e migrations do domínio | Implementado | Organizações, cotações, propostas, mensagens e auditoria. |
+| Navegação, painel e telas de trabalho | Demonstrativo | Interface navegável com dados de exemplo. |
+| Cadastro de organizações | Demonstrativo | Formulário visual; persistência ainda será conectada. |
+| Criação e gestão de cotações | Planejado | A tela existe, mas o fluxo real de criação será implementado no MVP. |
+| Envio, comparação e seleção de propostas | Planejado | Depende da conexão dos fluxos de cotação e permissões. |
+| Chat de negociação | Planejado | Será liberado apenas para negociações autorizadas. |
+| Testes automatizados e CI | Implementado inicialmente | Cobertura será ampliada junto aos fluxos de negócio. |
 
 ---
 
