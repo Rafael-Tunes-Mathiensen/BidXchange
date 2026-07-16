@@ -148,7 +148,7 @@ O BidXchange está sendo desenvolvido utilizando as seguintes tecnologias:
 
 ### Banco de Dados
 
-- MySQL
+- PostgreSQL 18
 
 ### Ferramentas
 
@@ -161,7 +161,8 @@ O BidXchange está sendo desenvolvido utilizando as seguintes tecnologias:
 
 Em uma máquina nova, após clonar o repositório, execute `setup-dev.cmd` com
 duplo clique. Ele instala as ferramentas necessárias, configura o ambiente
-virtual, prepara o banco local, valida o projeto e abre a pasta no VS Code.
+virtual, inicia o PostgreSQL local pelo Docker, aplica as migrations, valida o
+projeto e abre a pasta no VS Code.
 
 Veja os detalhes em [docs/SETUP_WINDOWS.md](docs/SETUP_WINDOWS.md).
 
@@ -179,12 +180,17 @@ Render estão em [docs/RENDER_DEPLOY.md](docs/RENDER_DEPLOY.md).
 ```text
 BidXchange/
 │
-├── backend/
-├── frontend/
-├── database/
+├── apps/
+├── config/
 ├── docs/
+├── documentações/
+├── requirements/
 ├── assets/
-├── diagrams/
+├── static/
+├── templates/
+├── compose.yaml
+├── manage.py
+├── render.yaml
 └── README.md
 ```
 

@@ -1,10 +1,13 @@
 # Desenvolvimento
 
-Este template usa Python 3.12, 3.13 ou 3.14 e Django 6.0.7.
+O BidXchange usa Python 3.12, 3.13 ou 3.14, Django 6.0.7 e PostgreSQL 18 em
+todos os ambientes. O PostgreSQL local e executado em um conteiner para que o
+esquema testado durante o desenvolvimento seja equivalente ao de producao.
 
 ## Primeiro uso no Windows (PowerShell)
 
 ```powershell
+docker compose up -d --wait database
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -15,51 +18,80 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-O servidor de desenvolvimento estará em `http://127.0.0.1:8000/`. O comando
-`runserver` é exclusivamente local.
+O servidor de desenvolvimento estara em `http://127.0.0.1:8000/`. O comando
+`runserver` e exclusivamente local.
 
-## Validação
+## Banco de dados
+
+`compose.yaml` cria o banco `bidxchange` e o usuario de aplicacao `bidxchange`.
+As credenciais sao exclusivas para desenvolvimento local e correspondem a
+`DATABASE_URL` de `.env.example`.
+
+As migrations do Django sao a fonte oficial do esquema:
+
+```powershell
+python manage.py makemigrations
+python manage.py migrate
+python manage.py showmigrations
+```
+
+Para interromper o PostgreSQL sem apagar os dados:
+
+```powershell
+docker compose stop database
+```
+
+`docker compose down --volumes` apaga definitivamente o banco local e so deve
+ser usado quando for necessario recria-lo do zero.
+
+## Validacao
 
 ```powershell
 python manage.py check
+python manage.py makemigrations --check --dry-run
 python manage.py test
 ruff check .
 ruff format --check .
 ```
 
-## Produção
+Os testes tambem usam PostgreSQL. O usuario do conteiner possui permissao para
+criar e remover o banco temporario de testes.
 
-Use `config.settings.production`, defina todas as variáveis obrigatórias e
-execute o checklist antes da implantação:
+## Producao
+
+Use `config.settings.production`, defina todas as variaveis obrigatorias e
+execute o checklist antes da implantacao:
 
 ```powershell
 $env:DJANGO_SETTINGS_MODULE = "config.settings.production"
 $env:DJANGO_SECRET_KEY = "valor-do-gerenciador-de-segredos"
 $env:DJANGO_ALLOWED_HOSTS = "example.com,www.example.com"
+$env:DATABASE_URL = "postgresql://usuario:senha@host:5432/banco"
 python manage.py check --deploy
 ```
 
-Em sistemas POSIX, instale `requirements/production.txt` e execute a aplicação
-com um servidor WSGI de produção, por exemplo:
+Em sistemas POSIX, instale `requirements/production.txt` e execute a aplicacao
+com Gunicorn:
 
 ```text
 gunicorn config.wsgi:application
 ```
 
-TLS, limites de corpo para uploads e restrições de rede para `/admin/` devem
-ser configurados também no proxy/rede. Antes de aumentar HSTS, valide toda a
-cadeia HTTPS. Nunca versione `.env`, chaves, senhas ou tokens.
+TLS, limites de corpo para uploads e restricoes de rede para `/admin/` devem
+ser configurados tambem no proxy. Nunca versione `.env`, URLs privadas, chaves,
+senhas ou tokens.
 
-## Organização
+## Organizacao
 
-- `config/settings/`: configurações compartilhadas e por ambiente.
-- `apps/accounts/`: usuário próprio extensível, definido antes do primeiro
-  migration e com UUID.
-- `apps/core/`: páginas institucionais e verificações básicas.
-- `apps/`: demais aplicações de domínio independentes.
-- `templates/`: base e componentes globais; templates específicos mantêm o
-  namespace do app.
-- `static/`: CSS e JavaScript próprios.
-- `assets/images/`: imagens originais preservadas e servidas como estáticos.
-- `staticfiles/`: saída de `collectstatic`, ignorada pelo Git.
-- `media/`: uploads de usuários, separados dos estáticos e ignorados pelo Git.
+- `config/settings/`: configuracoes compartilhadas e por ambiente.
+- `apps/accounts/`: usuarios, organizacoes e niveis de permissao.
+- `apps/quotes/`: categorias, cotacoes, favoritos e votacoes internas.
+- `apps/proposals/`: propostas versionadas e avaliacoes.
+- `apps/chat/`: conversas vinculadas a propostas selecionadas.
+- `apps/core/`: notificacoes, suporte e auditoria.
+- `apps/dashboard/`: relatorios gerenciais.
+- `templates/`: base e componentes globais.
+- `static/`: CSS e JavaScript proprios.
+- `assets/images/`: imagens originais servidas como estaticos.
+- `staticfiles/`: saida de `collectstatic`, ignorada pelo Git.
+- `media/`: uploads de usuarios; exige armazenamento externo em producao.

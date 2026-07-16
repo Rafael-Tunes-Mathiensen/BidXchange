@@ -1,3 +1,7 @@
-"""Registros administrativos da aplicação core."""
+from django.contrib import admin
 
-# Registre modelos aqui quando o domínio começar a ser implementado.
+from .models import AuditEvent, Notification, SupportRequest
+
+admin.site.register(Notification)
+admin.site.register(SupportRequest)
+admin.site.register(AuditEvent)

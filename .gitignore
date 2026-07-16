@@ -7,10 +7,11 @@ __pycache__/
 
 # Django
 *.log
-db.sqlite3
-db.sqlite3-journal
 media/
 staticfiles/
+
+# PostgreSQL local
+postgres-data/
 
 # Ambientes e segredos
 .env

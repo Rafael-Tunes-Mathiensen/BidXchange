@@ -1,7 +1,12 @@
 import uuid
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.db import IntegrityError, transaction
 from django.test import TestCase
+
+from apps.accounts.models import Organization, OrganizationMembership
 
 
 class UserModelTests(TestCase):
@@ -14,3 +19,43 @@ class UserModelTests(TestCase):
         self.assertIsInstance(user.pk, uuid.UUID)
         self.assertNotEqual(user.password, "a-local-test-password")
         self.assertTrue(user.check_password("a-local-test-password"))
+
+    def test_only_one_active_owner_is_allowed_per_organization(self):
+        first = get_user_model().objects.create_user(username="owner-one")
+        second = get_user_model().objects.create_user(username="owner-two")
+        organization = Organization.objects.create(
+            kind=Organization.Kind.INSTITUTION,
+            legal_name="Escola Teste",
+            cnpj="12345678000190",
+            email="escola@example.com",
+            address="Rua de Teste, 1",
+        )
+        OrganizationMembership.objects.create(
+            organization=organization,
+            user=first,
+            role=OrganizationMembership.Role.OWNER,
+        )
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            OrganizationMembership.objects.create(
+                organization=organization,
+                user=second,
+                role=OrganizationMembership.Role.OWNER,
+            )
+
+    def test_ensure_superuser_uses_environment_without_plaintext_storage(self):
+        environment = {
+            "DJANGO_SUPERUSER_USERNAME": "Admin",
+            "DJANGO_SUPERUSER_EMAIL": "admin@example.com",
+            "DJANGO_SUPERUSER_PASSWORD": "Temporary-Test-Password-123!",
+        }
+
+        with patch.dict("os.environ", environment, clear=False):
+            call_command("ensure_superuser")
+
+        admin = get_user_model().objects.get(username="Admin")
+        self.assertTrue(admin.is_staff)
+        self.assertTrue(admin.is_superuser)
+        self.assertEqual(admin.account_type, get_user_model().AccountType.ADMIN)
+        self.assertTrue(admin.check_password("Temporary-Test-Password-123!"))
+        self.assertNotEqual(admin.password, "Temporary-Test-Password-123!")

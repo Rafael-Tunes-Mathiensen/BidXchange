@@ -108,6 +108,25 @@ function Find-CodeEditor {
     return $null
 }
 
+function Find-DockerDesktop {
+    $locations = @(
+        (Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"),
+        (Join-Path $env:LOCALAPPDATA "Docker\Docker Desktop.exe")
+    )
+    foreach ($location in $locations) {
+        if (Test-Path $location) {
+            return $location
+        }
+    }
+
+    return $null
+}
+
+function Test-DockerEngine([string]$Docker) {
+    & $Docker info *> $null
+    return $LASTEXITCODE -eq 0
+}
+
 try {
     Write-Host "BidXchange - preparacao do ambiente de desenvolvimento" -ForegroundColor Green
     Write-Host "Pasta do projeto: $ProjectRoot"
@@ -143,6 +162,35 @@ try {
         }
     }
 
+    Write-Step "Verificando Docker Desktop e PostgreSQL"
+    $DockerCommand = Get-Command docker.exe -ErrorAction SilentlyContinue
+    if (-not $DockerCommand) {
+        Install-WingetPackage "Docker.DockerDesktop" "Docker Desktop"
+        $DockerCommand = Get-Command docker.exe -ErrorAction SilentlyContinue
+    }
+    if (-not $DockerCommand) {
+        throw "O Docker Desktop foi instalado, mas o terminal precisa ser reiniciado. Execute setup-dev.cmd novamente."
+    }
+
+    $Docker = $DockerCommand.Source
+    if (-not (Test-DockerEngine $Docker)) {
+        $DockerDesktop = Find-DockerDesktop
+        if (-not $DockerDesktop) {
+            throw "O Docker foi encontrado, mas o Docker Desktop nao foi localizado."
+        }
+
+        Start-Process -FilePath $DockerDesktop -WindowStyle Hidden
+        for ($attempt = 1; $attempt -le 90; $attempt++) {
+            Start-Sleep -Seconds 1
+            if (Test-DockerEngine $Docker) {
+                break
+            }
+        }
+    }
+    if (-not (Test-DockerEngine $Docker)) {
+        throw "O Docker Desktop nao iniciou. Abra-o, conclua a configuracao do WSL 2 e execute novamente."
+    }
+
     Write-Step "Criando o ambiente virtual"
     if (-not (Test-Path $VenvPython)) {
         Invoke-External $Python @("-m", "venv", $VenvPath)
@@ -161,6 +209,7 @@ try {
     Write-Step "Preparando banco de dados local"
     Push-Location $ProjectRoot
     try {
+        Invoke-External $Docker @("compose", "up", "-d", "--wait", "database")
         Invoke-External $VenvPython @("manage.py", "migrate")
 
         Write-Step "Verificando o projeto"

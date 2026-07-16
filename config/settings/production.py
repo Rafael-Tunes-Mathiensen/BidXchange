@@ -3,11 +3,10 @@
 import os
 from urllib.parse import urlparse
 
-import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F403
-from .base import env_bool, env_int, env_list
+from .base import dj_database_url, env_bool, env_int, env_list
 
 
 def required_env(name: str) -> str:

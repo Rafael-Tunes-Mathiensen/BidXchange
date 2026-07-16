@@ -2,6 +2,7 @@ databases:
   - name: bidxchange-db
     databaseName: bidxchange
     user: bidxchange
+    postgresMajorVersion: "18"
     plan: free
     region: oregon
 

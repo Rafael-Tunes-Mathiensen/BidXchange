@@ -1,6 +1,6 @@
 # Deploy no Render
 
-O projeto está configurado para Django 6, PostgreSQL, WhiteNoise e Gunicorn no
+O projeto está configurado para Django 6, PostgreSQL 18, WhiteNoise e Gunicorn no
 Render. O arquivo `render.yaml` é a forma recomendada de manter a infraestrutura
 reproduzível. Ele cria uma aplicação web e um banco Postgres gratuitos na região
 Oregon, os conecta através de `DATABASE_URL` e configura o health check em
@@ -52,6 +52,26 @@ DJANGO_CSRF_TRUSTED_ORIGINS=https://bidxchange.example.com
 Nunca inclua `https://` em `DJANGO_ALLOWED_HOSTS`; ela é obrigatória em
 `DJANGO_CSRF_TRUSTED_ORIGINS`.
 
+## Criacao inicial do administrador
+
+O projeto inclui o comando idempotente `ensure_superuser`. Ele le as
+credenciais do ambiente, grava somente o hash da senha e pode criar ou atualizar
+o administrador durante um unico deploy.
+
+Adicione temporariamente no web service:
+
+```text
+DJANGO_BOOTSTRAP_SUPERUSER=true
+DJANGO_SUPERUSER_USERNAME=<usuario-administrador>
+DJANGO_SUPERUSER_EMAIL=<e-mail-administrador>
+DJANGO_SUPERUSER_PASSWORD=<senha-temporaria>
+```
+
+Inicie um deploy e confirme no log a mensagem de criacao. Em seguida, remova as
+quatro variaveis do Render. Troque a senha no primeiro acesso. Nunca coloque
+essas credenciais em `.env.example`, `render.yaml`, logs, commits ou capturas de
+tela.
+
 ## Limitações operacionais do plano gratuito
 
 O filesystem do serviço é efêmero. WhiteNoise serve somente os arquivos
@@ -62,8 +82,13 @@ armazenamento persistente no Render.
 
 O Postgres gratuito expira após 30 dias e não oferece backups. Isso é adequado
 para demonstração do TCC, mas não para dados que precisem persistir a longo
-prazo. O serviço web gratuito também pode hibernar depois de 15 minutos sem
-tráfego.
+prazo. Antes da expiracao, exporte um backup logico com `pg_dump` pela External
+Database URL ou migre para um banco pago. O serviço web gratuito também pode
+hibernar depois de 15 minutos sem tráfego.
+
+Referencias operacionais: [limites do plano gratuito](https://render.com/docs/free),
+[backup do Render Postgres](https://render.com/docs/postgresql-backups) e
+[especificacao do Blueprint](https://render.com/docs/blueprint-spec).
 
 As telas de recuperação de senha exigem um provedor de e-mail antes de serem
 usadas publicamente. O plano gratuito do Render bloqueia portas SMTP de saída;
