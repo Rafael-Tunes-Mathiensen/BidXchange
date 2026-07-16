@@ -1,0 +1,10 @@
+{% load static %}
+<header class="site-header">
+  <a class="brand" href="{% url 'core:home' %}" aria-label="BidXchange — início">
+    <img src="{% static 'images/TextoEstilizadoBidXchange.png' %}" alt="BidXchange">
+  </a>
+  <nav aria-label="Navegação principal">
+    <a href="{% url 'core:health-check' %}">Status</a>
+    <a href="{% url 'admin:index' %}">Administração</a>
+  </nav>
+</header>

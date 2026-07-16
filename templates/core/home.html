@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}BidXchange | Cotações mais inteligentes{% endblock %}
+
+{% block content %}
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__content">
+      <p class="eyebrow">Projeto Django pronto para evoluir</p>
+      <h1 id="hero-title">Compras institucionais mais transparentes e competitivas.</h1>
+      <p class="hero__description">
+        Uma base segura, modular e testada para construir a plataforma de
+        cotações reversas BidXchange.
+      </p>
+      <a class="button" href="{% url 'admin:index' %}">Acessar administração</a>
+    </div>
+    <div class="hero__brand" aria-hidden="true">
+      <img src="{% static 'images/IconeEtextoEstilizado.png' %}" alt="">
+    </div>
+  </section>
+
+  <section class="principles" aria-labelledby="principles-title">
+    <div>
+      <p class="eyebrow">Fundação técnica</p>
+      <h2 id="principles-title">Um início pequeno, com decisões sólidas.</h2>
+    </div>
+    <ul class="principles__list">
+      <li><strong>Separação por ambiente</strong><span>Desenvolvimento simples e produção restritiva.</span></li>
+      <li><strong>Segurança por padrão</strong><span>CSRF, CSP, cookies e cabeçalhos configurados.</span></li>
+      <li><strong>Estrutura modular</strong><span>Apps, URLs, templates e testes prontos para crescer.</span></li>
+    </ul>
+  </section>
+{% endblock %}
