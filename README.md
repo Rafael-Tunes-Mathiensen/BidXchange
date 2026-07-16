@@ -167,6 +167,13 @@ Veja os detalhes em [docs/SETUP_WINDOWS.md](docs/SETUP_WINDOWS.md).
 
 ---
 
+## Deploy no Render
+
+A configuração de produção, o Blueprint opcional e o passo a passo para o
+Render estão em [docs/RENDER_DEPLOY.md](docs/RENDER_DEPLOY.md).
+
+---
+
 # 📂 Estrutura do Projeto
 
 ```text

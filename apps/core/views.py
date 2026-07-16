@@ -1,5 +1,6 @@
 """Views públicas e páginas transversais do BidXchange."""
 
+from django.db import DatabaseError, connection
 from django.http import JsonResponse
 from django.urls import reverse
 from django.views.decorators.http import require_GET
@@ -215,6 +216,12 @@ class ReportsView(StaffWorkspaceView):
 
 @require_GET
 def health_check(request):
-    """Confirme disponibilidade sem expor detalhes internos."""
+    """Confirme que a aplicação e seu banco estão prontos para receber tráfego."""
+
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+    except DatabaseError:
+        return JsonResponse({"status": "unavailable"}, status=503)
 
     return JsonResponse({"status": "ok"})
