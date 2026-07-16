@@ -1,0 +1,2 @@
+# Ferramenta local de mapeamento de arquitetura; nao e usada pelo runtime nem pela CI.
+graphifyy==0.9.16

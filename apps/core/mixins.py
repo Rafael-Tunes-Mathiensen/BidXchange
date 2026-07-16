@@ -14,11 +14,28 @@ class WorkspaceView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        membership = (
+            self.request.user.organization_memberships.filter(
+                is_active=True,
+                organization__is_active=True,
+            )
+            .select_related("organization")
+            .order_by("organization__legal_name")
+            .first()
+        )
+        if self.request.user.is_superuser:
+            privilege = "Administrador do sistema"
+        elif membership:
+            privilege = membership.get_role_display()
+        else:
+            privilege = self.request.user.get_account_type_display()
         context.update(
             {
                 "active_section": self.active_section,
                 "page_title": self.page_title,
                 "page_description": self.page_description,
+                "workspace_membership": membership,
+                "workspace_privilege": privilege,
             }
         )
         return context

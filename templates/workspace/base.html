@@ -12,7 +12,7 @@
       <div class="workspace-sidebar__footer">
         <a href="{% url 'accounts:profile' %}">
           <span class="avatar" aria-hidden="true">{{ user.get_username|slice:':1'|upper }}</span>
-          <span><strong>{{ user.get_full_name|default:user.get_username }}</strong><small>Minha conta</small></span>
+          <span><strong>{{ user.get_full_name|default:user.get_username }}</strong><small>{{ workspace_privilege }}</small></span>
         </a>
         <form action="{% url 'accounts:logout' %}" method="post">
           {% csrf_token %}

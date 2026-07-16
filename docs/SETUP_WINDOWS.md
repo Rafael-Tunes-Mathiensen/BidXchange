@@ -8,6 +8,7 @@ Depois de clonar o repositorio em uma maquina Windows 10 ou 11, execute
 - inicia um PostgreSQL 18 local pelo Docker Compose;
 - cria o ambiente virtual `.venv`;
 - instala as dependencias de `requirements/development.txt`;
+- instala `requirements/graphify.txt` e registra o Graphify para o Codex;
 - cria `.env` a partir de `.env.example`, quando necessario;
 - aplica as migrations no PostgreSQL local;
 - executa `check`, testes e as verificacoes do Ruff;
@@ -32,6 +33,12 @@ Para preparar o ambiente sem abrir o VS Code ou sem rodar testes:
 .\scripts\setup-dev.ps1 -SkipEditor -SkipTests
 ```
 
+Para nao registrar o Graphify neste computador durante a preparacao:
+
+```powershell
+.\scripts\setup-dev.ps1 -SkipGraphify
+```
+
 Depois da preparacao, inicie a aplicacao com:
 
 ```powershell
@@ -41,3 +48,6 @@ Depois da preparacao, inicie a aplicacao com:
 O projeto usa somente PostgreSQL como banco relacional. SQLite e MySQL nao sao
 utilizados. Consulte [DEVELOPMENT.md](DEVELOPMENT.md) para manutencao do banco,
 testes e comandos de desenvolvimento.
+
+Consulte tambem [GRAPHIFY.md](GRAPHIFY.md) para o fluxo oficial de analise da
+estrutura do repositorio.

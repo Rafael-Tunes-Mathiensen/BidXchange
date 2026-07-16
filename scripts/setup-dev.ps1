@@ -2,7 +2,8 @@
 param(
     [switch]$SkipEditor,
     [switch]$SkipTests,
-    [switch]$CreateSuperuser
+    [switch]$CreateSuperuser,
+    [switch]$SkipGraphify
 )
 
 # Preparacao de desenvolvimento do BidXchange para Windows 10/11.
@@ -200,6 +201,12 @@ try {
     Invoke-External $VenvPython @("-m", "pip", "install", "--upgrade", "pip")
     Invoke-External $VenvPython @("-m", "pip", "install", "-r", "requirements\development.txt")
 
+    if (-not $SkipGraphify) {
+        Write-Step "Integrando Graphify com o Codex"
+        Invoke-External $VenvPython @("-m", "pip", "install", "-r", "requirements\graphify.txt")
+        Invoke-External $VenvPython @("-m", "graphify", "install", "--platform", "codex")
+    }
+
     $envFile = Join-Path $ProjectRoot ".env"
     if (-not (Test-Path $envFile)) {
         Write-Step "Criando configuracao local (.env)"
@@ -234,6 +241,9 @@ try {
     Write-Host "`nAmbiente pronto para desenvolvimento." -ForegroundColor Green
     Write-Host "Servidor local: .\.venv\Scripts\python.exe manage.py runserver"
     Write-Host "Administrador opcional: .\.venv\Scripts\python.exe manage.py createsuperuser"
+    if (-not $SkipGraphify) {
+        Write-Host "Graphify: no Codex, execute /graphify . para criar ou atualizar o mapa local do projeto"
+    }
 
     if (-not $SkipEditor -and $Editor) {
         Write-Step "Abrindo o projeto no Visual Studio Code"

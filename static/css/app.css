@@ -1702,6 +1702,133 @@ h3 {
   min-height: 500px;
 }
 
+.password-field {
+  position: relative;
+  display: block;
+}
+
+.password-field input {
+  padding-right: 3.4rem;
+}
+
+.password-visibility-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.55rem;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.password-visibility-toggle:hover,
+.password-visibility-toggle.is-revealed {
+  color: var(--primary-dark);
+  background: var(--primary-soft);
+}
+
+.password-visibility-toggle:focus-visible {
+  outline: 3px solid rgb(20 118 212 / 35%);
+}
+
+.organization-switcher,
+.team-notice,
+.team-management {
+  margin-bottom: 1.5rem;
+}
+
+.organization-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.7rem;
+}
+
+.organization-switcher label {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+.organization-switcher select,
+.team-actions select {
+  min-height: 2.5rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #2a4562;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.team-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+}
+
+.team-notice p,
+.team-management > div > p:not(.eyebrow) {
+  margin: 0;
+  color: var(--muted);
+}
+
+.team-management {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.65fr) minmax(300px, 1fr);
+  align-items: start;
+  gap: 2rem;
+}
+
+.team-management h2 {
+  margin: 0.2rem 0 0.6rem;
+  font-size: 1.45rem;
+}
+
+.team-add-form {
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 0.55fr) auto;
+  align-items: end;
+}
+
+.team-add-form .field-group small {
+  color: var(--muted);
+}
+
+.team-add-form .field-error {
+  color: var(--danger);
+}
+
+.team-actions {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.team-actions form {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.team-protected {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.row-action--danger {
+  color: var(--danger);
+}
+
 @keyframes enter-up {
   from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: translateY(0); }
@@ -1885,6 +2012,22 @@ h3 {
 
   .site-header__inner {
     min-height: 66px;
+  }
+
+  .team-notice,
+  .team-management,
+  .team-add-form {
+    grid-template-columns: 1fr;
+  }
+
+  .team-notice {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .team-actions form {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .wordmark {
