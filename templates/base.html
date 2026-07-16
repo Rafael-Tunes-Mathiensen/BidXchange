@@ -1,20 +1,30 @@
 {% load static %}
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-bs-theme="dark">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="BidXchange — plataforma de cotação reversa.">
+    <meta name="theme-color" content="#09090b">
+    <meta name="description" content="BidXchange — cotações reversas para instituições de ensino e fornecedores.">
     <title>{% block title %}BidXchange{% endblock %}</title>
     <link rel="icon" href="{% static 'images/Icone.png' %}" type="image/png">
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+      crossorigin="anonymous"
+    >
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
   </head>
-  <body>
+  <body class="{% block body_class %}{% endblock %}">
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
-    {% include "partials/header.html" %}
-    <main id="conteudo">
-      {% block content %}{% endblock %}
-    </main>
-    {% include "partials/footer.html" %}
+    {% block page %}
+      {% include "partials/header.html" %}
+      <main id="conteudo">
+        {% include "partials/messages.html" %}
+        {% block content %}{% endblock %}
+      </main>
+      {% include "partials/footer.html" %}
+    {% endblock %}
   </body>
 </html>

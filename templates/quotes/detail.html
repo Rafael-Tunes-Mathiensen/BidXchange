@@ -1,0 +1,13 @@
+{% extends "workspace/base.html" %}
+
+{% block title %}{{ page_title }} | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <nav class="breadcrumbs" aria-label="Navegação estrutural"><a href="{% url 'quotes:list' %}">Cotações</a><span aria-hidden="true">/</span><span aria-current="page">BX-1042</span></nav>
+  <header class="page-heading"><div><p class="eyebrow">Cotação aberta</p><h1>{{ page_title }}</h1><p>{{ page_description }}</p></div><div class="button-row"><a class="button button--secondary" href="{% url 'quotes:create' %}">Duplicar</a><a class="button" href="{{ compare_url }}">Comparar propostas</a></div></header>
+  <section class="summary-strip" aria-label="Resumo da cotação">{% for label, value in facts %}<div><p>{{ label }}</p><strong class="summary-strip__compact">{{ value }}</strong></div>{% endfor %}</section>
+  <div class="detail-grid">
+    <section class="detail-section" aria-labelledby="items-title"><div class="section-heading"><div><p class="eyebrow">Escopo</p><h2 id="items-title">Itens solicitados</h2></div></div><div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Item</th><th scope="col">Quantidade</th><th scope="col">Especificação</th></tr></thead><tbody>{% for name, quantity, description in items %}<tr><td>{{ name }}</td><td>{{ quantity }}</td><td>{{ description }}</td></tr>{% endfor %}</tbody></table></div></section>
+    <aside class="activity-panel" aria-labelledby="activity-title"><p class="eyebrow">Linha do tempo</p><h2 id="activity-title">Atividade</h2><ol><li><strong>Nova proposta</strong><small>Hoje, 09:42</small></li><li><strong>Prazo atualizado</strong><small>Ontem, 16:10</small></li><li><strong>Cotação publicada</strong><small>1 jul. 2026, 08:00</small></li></ol></aside>
+  </div>
+{% endblock %}

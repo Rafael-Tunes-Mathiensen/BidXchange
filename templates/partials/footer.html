@@ -1,3 +1,13 @@
 <footer class="site-footer">
-  <p>BidXchange · Base Django para desenvolvimento.</p>
+  <div class="site-footer__inner">
+    <div>
+      <strong>BidXchange</strong>
+      <p>Cotações institucionais mais claras, competitivas e rastreáveis.</p>
+    </div>
+    <nav aria-label="Links do rodapé">
+      <a href="{% url 'core:home' %}#como-funciona">Como funciona</a>
+      <a href="{% url 'core:support' %}">Suporte</a>
+      <a href="{% url 'core:health-check' %}">Status</a>
+    </nav>
+  </div>
 </footer>

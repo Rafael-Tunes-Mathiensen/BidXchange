@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Entrar | BidXchange{% endblock %}
+
+{% block content %}
+  <section class="auth-layout" aria-labelledby="login-title">
+    <div class="auth-copy">
+      <p class="eyebrow">Área segura</p>
+      <h1 id="login-title">Continue de onde sua equipe parou.</h1>
+      <p>Acesse cotações, propostas e decisões da sua organização.</p>
+    </div>
+    <div class="auth-panel">
+      <h2>Entrar na conta</h2>
+      {% if form.non_field_errors %}<div class="notice notice--danger" role="alert">Usuário ou senha inválidos.</div>{% endif %}
+      <form class="form-stack" method="post">
+        {% csrf_token %}
+        <div class="field-group">
+          <label for="{{ form.username.id_for_label }}">Usuário</label>
+          {{ form.username }}
+          {% for error in form.username.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+        <div class="field-group">
+          <label for="{{ form.password.id_for_label }}">Senha</label>
+          {{ form.password }}
+          {% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button class="button button--full" type="submit">Entrar</button>
+      </form>
+      <div class="auth-links">
+        <a href="{% url 'accounts:password-reset' %}">Esqueci minha senha</a>
+        <a href="{% url 'accounts:signup' %}">Criar uma conta</a>
+      </div>
+    </div>
+  </section>
+{% endblock %}

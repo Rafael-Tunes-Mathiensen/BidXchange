@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block body_class %}workspace-body{% endblock %}
+
+{% block page %}
+  <div class="workspace-shell">
+    <aside class="workspace-sidebar" aria-label="Navegação do espaço de trabalho">
+      <a class="workspace-brand" href="{% url 'dashboard:index' %}" aria-label="BidXchange — painel">
+        <span class="wordmark wordmark--light"><span>Bid</span>Xchange</span>
+      </a>
+      {% include "workspace/navigation.html" %}
+      <div class="workspace-sidebar__footer">
+        <a href="{% url 'accounts:profile' %}">
+          <span class="avatar" aria-hidden="true">{{ user.get_username|slice:':1'|upper }}</span>
+          <span><strong>{{ user.get_full_name|default:user.get_username }}</strong><small>Minha conta</small></span>
+        </a>
+        <form action="{% url 'accounts:logout' %}" method="post">
+          {% csrf_token %}
+          <button type="submit">Sair com segurança</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="workspace-view">
+      <header class="workspace-topbar">
+        <details class="workspace-mobile-menu">
+          <summary aria-label="Abrir menu">Menu</summary>
+          <div class="workspace-mobile-menu__panel">
+            {% include "workspace/navigation.html" %}
+          </div>
+        </details>
+        <div class="workspace-context">
+          <span class="workspace-context__dot" aria-hidden="true"></span>
+          <span>Ambiente da organização</span>
+        </div>
+        <nav class="topbar-actions" aria-label="Ações rápidas">
+          <a href="{% url 'core:notifications' %}">Notificações</a>
+          <a href="{% url 'accounts:profile' %}">Perfil</a>
+        </nav>
+      </header>
+      <main id="conteudo" class="workspace-main">
+        {% include "partials/messages.html" %}
+        {% block workspace_content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+{% endblock %}

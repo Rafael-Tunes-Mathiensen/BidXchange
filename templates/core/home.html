@@ -1,33 +1,90 @@
 {% extends "base.html" %}
-{% load static %}
 
-{% block title %}BidXchange | Cotações mais inteligentes{% endblock %}
+{% block title %}BidXchange | Cotações institucionais inteligentes{% endblock %}
 
 {% block content %}
   <section class="hero" aria-labelledby="hero-title">
-    <div class="hero__content">
-      <p class="eyebrow">Projeto Django pronto para evoluir</p>
-      <h1 id="hero-title">Compras institucionais mais transparentes e competitivas.</h1>
-      <p class="hero__description">
-        Uma base segura, modular e testada para construir a plataforma de
-        cotações reversas BidXchange.
-      </p>
-      <a class="button" href="{% url 'admin:index' %}">Acessar administração</a>
-    </div>
-    <div class="hero__brand" aria-hidden="true">
-      <img src="{% static 'images/IconeEtextoEstilizado.png' %}" alt="">
+    <div class="hero__glow" aria-hidden="true"></div>
+    <div class="hero__inner">
+      <div class="hero__content">
+        <p class="hero__brandline"><span class="wordmark wordmark--hero"><span>Bid</span>Xchange</span></p>
+        <p class="eyebrow">Cotação reversa para instituições de ensino</p>
+        <h1 id="hero-title">Fornecedores disputam.<br><span>Sua equipe decide melhor.</span></h1>
+        <p class="hero__description">
+          Publique uma demanda, compare propostas e registre a decisão em um
+          único fluxo — sem planilhas paralelas ou negociações perdidas.
+        </p>
+        <div class="button-row">
+          {% if user.is_authenticated %}
+            <a class="button" href="{% url 'dashboard:index' %}">Acessar painel</a>
+          {% else %}
+            <a class="button" href="{% url 'accounts:signup' %}">Publicar uma cotação</a>
+            <a class="text-link text-link--arrow" href="{% url 'accounts:login' %}">Entrar na plataforma <span aria-hidden="true">↗</span></a>
+          {% endif %}
+        </div>
+        <p class="hero__microcopy">Acesso por organização · histórico preservado · decisões auditáveis</p>
+      </div>
+
+      <div class="market-visual" aria-hidden="true">
+        <div class="market-visual__header">
+          <span>BX / COTAÇÃO 1042</span>
+          <span class="live-status"><i></i> ABERTA</span>
+        </div>
+        <div class="market-visual__value">
+          <span>Melhor oferta atual</span>
+          <strong>R$ 48.900</strong>
+        </div>
+        <ol class="bid-ladder">
+          <li><span>01 · abertura</span><strong>R$ 52.840</strong><i class="bid-width--full"></i></li>
+          <li><span>02 · nova proposta</span><strong>R$ 51.200</strong><i class="bid-width--medium"></i></li>
+          <li><span>03 · melhor oferta</span><strong>R$ 48.900</strong><i class="bid-width--best"></i></li>
+        </ol>
+        <div class="market-visual__footer">
+          <span>11 propostas recebidas</span>
+          <strong>−7,5% desde a abertura</strong>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="principles" aria-labelledby="principles-title">
-    <div>
-      <p class="eyebrow">Fundação técnica</p>
-      <h2 id="principles-title">Um início pequeno, com decisões sólidas.</h2>
+  <section class="flow-section" id="como-funciona" aria-labelledby="flow-title">
+    <div class="section-intro">
+      <p class="eyebrow">Como funciona</p>
+      <h2 id="flow-title">Uma negociação.<br>Um histórico confiável.</h2>
+      <p>Cada etapa existe para deixar a próxima decisão mais simples.</p>
     </div>
-    <ul class="principles__list">
-      <li><strong>Separação por ambiente</strong><span>Desenvolvimento simples e produção restritiva.</span></li>
-      <li><strong>Segurança por padrão</strong><span>CSRF, CSP, cookies e cabeçalhos configurados.</span></li>
-      <li><strong>Estrutura modular</strong><span>Apps, URLs, templates e testes prontos para crescer.</span></li>
-    </ul>
+    <ol class="process-list">
+      <li><span>01</span><div><strong>Publique</strong><p>Descreva itens, volumes, condições e prazo.</p></div></li>
+      <li><span>02</span><div><strong>Receba</strong><p>Fornecedores elegíveis enviam e atualizam propostas.</p></div></li>
+      <li><span>03</span><div><strong>Compare</strong><p>Valor, entrega e reputação ficam lado a lado.</p></div></li>
+      <li><span>04</span><div><strong>Decida</strong><p>A equipe vota, escolhe e registra o resultado.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="audience-section" id="para-quem" aria-labelledby="audience-title">
+    <div class="section-intro">
+      <p class="eyebrow eyebrow--light">Uma rede, dois lados</p>
+      <h2 id="audience-title">Quem compra ganha contexto.<br>Quem fornece ganha acesso.</h2>
+    </div>
+    <div class="audience-grid">
+      <article>
+        <p class="audience-label">Instituições</p>
+        <h3>Centralize compras e decisões.</h3>
+        <p>Crie cotações, compare propostas, envolva aprovadores e avalie fornecedores.</p>
+        <a href="{% url 'accounts:signup-institution' %}">Cadastrar instituição</a>
+      </article>
+      <article>
+        <p class="audience-label">Fornecedores</p>
+        <h3>Encontre demandas aderentes ao seu negócio.</h3>
+        <p>Acompanhe oportunidades, envie ofertas e converse após a seleção.</p>
+        <a href="{% url 'accounts:signup-supplier' %}">Cadastrar fornecedor</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="closing-cta" aria-labelledby="cta-title">
+    <p class="eyebrow">Sua próxima cotação pode começar aqui</p>
+    <h2 id="cta-title">Menos ruído entre a demanda e a decisão.</h2>
+    <a class="button" href="{% url 'accounts:signup' %}">Conhecer a plataforma</a>
   </section>
 {% endblock %}

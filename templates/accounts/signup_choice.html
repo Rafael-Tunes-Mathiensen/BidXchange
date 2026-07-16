@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Criar conta | BidXchange{% endblock %}
+
+{% block content %}
+  <section class="auth-layout auth-layout--choice" aria-labelledby="signup-title">
+    <div class="auth-copy">
+      <p class="eyebrow">Novo acesso</p>
+      <h1 id="signup-title">Como sua organização participa?</h1>
+      <p>Escolha o perfil para visualizar o cadastro correspondente.</p>
+    </div>
+    <div class="choice-list">
+      <a class="choice-item" href="{% url 'accounts:signup-institution' %}">
+        <span class="choice-item__index">01</span>
+        <span><strong>Instituição de ensino</strong><small>Publica cotações, compara e seleciona fornecedores.</small></span>
+        <span aria-hidden="true">→</span>
+      </a>
+      <a class="choice-item" href="{% url 'accounts:signup-supplier' %}">
+        <span class="choice-item__index">02</span>
+        <span><strong>Empresa fornecedora</strong><small>Encontra oportunidades e envia propostas.</small></span>
+        <span aria-hidden="true">→</span>
+      </a>
+      <p class="auth-help">Já possui cadastro? <a href="{% url 'accounts:login' %}">Entrar na conta</a>.</p>
+    </div>
+  </section>
+{% endblock %}

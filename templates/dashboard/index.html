@@ -1,0 +1,31 @@
+{% extends "workspace/base.html" %}
+
+{% block title %}Visão geral | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <header class="page-heading page-heading--dashboard">
+    <div><p class="eyebrow">Hoje · 15 de julho</p><h1>{{ page_title }}</h1><p>{{ page_description }}</p></div>
+    <a class="button" href="{% url 'quotes:create' %}">Nova cotação</a>
+  </header>
+
+  <section class="summary-strip" aria-label="Resumo da operação">
+    {% for metric in metrics %}<div><p>{{ metric.label }}</p><strong>{{ metric.value }}</strong><small>{{ metric.detail }}</small></div>{% endfor %}
+  </section>
+
+  <div class="dashboard-grid">
+    <section class="dashboard-primary" aria-labelledby="recent-title">
+      <div class="section-heading"><div><p class="eyebrow">Acompanhamento</p><h2 id="recent-title">Cotações recentes</h2></div><a href="{% url 'quotes:list' %}">Ver todas</a></div>
+      <div class="quote-list">
+        {% for quote in recent_quotes %}
+          <a href="{{ quote.url }}"><span><small>{{ quote.code }}</small><strong>{{ quote.title }}</strong></span><span>{{ quote.offers }}</span><span class="status-badge status-badge--{{ quote.tone }}">{{ quote.status }}</span><span aria-hidden="true">→</span></a>
+        {% endfor %}
+      </div>
+    </section>
+    <aside class="priority-panel" aria-labelledby="priority-title">
+      <p class="eyebrow">Próximas ações</p><h2 id="priority-title">Prioridades</h2>
+      <ol>{% for item in priorities %}<li><a href="{{ item.url }}"><strong>{{ item.title }}</strong><small>{{ item.meta }}</small></a></li>{% endfor %}</ol>
+    </aside>
+  </div>
+
+  <p class="demo-disclaimer">Os dados exibidos são demonstrativos; rotas, proteção de acesso e componentes de navegação estão funcionais.</p>
+{% endblock %}

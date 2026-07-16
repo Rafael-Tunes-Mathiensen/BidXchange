@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
@@ -16,6 +17,9 @@ class HomeViewTests(TestCase):
         self.assertEqual(response.headers["X-Frame-Options"], "DENY")
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertIn("default-src 'self'", response.headers["Content-Security-Policy"])
+        self.assertIn(
+            "https://cdn.jsdelivr.net", response.headers["Content-Security-Policy"]
+        )
 
 
 class HealthCheckTests(TestCase):
@@ -29,3 +33,96 @@ class HealthCheckTests(TestCase):
         response = self.client.post(reverse("core:health-check"))
 
         self.assertEqual(response.status_code, 405)
+
+
+class NavigationAccessTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="compras",
+            password="uma-senha-local-forte",
+        )
+        self.staff_user = get_user_model().objects.create_user(
+            username="gestao",
+            password="outra-senha-local-forte",
+            is_staff=True,
+        )
+
+    def private_urls(self):
+        return (
+            reverse("dashboard:index"),
+            reverse("quotes:list"),
+            reverse("quotes:create"),
+            reverse("quotes:detail", kwargs={"quote_slug": "exemplo"}),
+            reverse("proposals:list"),
+            reverse("proposals:compare"),
+            reverse("proposals:detail", kwargs={"proposal_slug": "proposta-exemplo"}),
+            reverse("chat:inbox"),
+            reverse("chat:thread", kwargs={"thread_slug": "conversa-exemplo"}),
+            reverse("core:favorites"),
+            reverse("core:ratings"),
+            reverse("core:notifications"),
+            reverse("core:votes"),
+            reverse("core:support"),
+            reverse("accounts:profile"),
+            reverse("accounts:team"),
+            reverse("accounts:password-change"),
+        )
+
+    def test_public_account_pages_are_available(self):
+        public_urls = (
+            reverse("accounts:login"),
+            reverse("accounts:signup"),
+            reverse("accounts:signup-institution"),
+            reverse("accounts:signup-supplier"),
+            reverse("accounts:password-reset"),
+            reverse("accounts:password-reset-done"),
+        )
+
+        for url in public_urls:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_anonymous_users_are_redirected_from_private_pages(self):
+        login_url = reverse("accounts:login")
+
+        for url in self.private_urls():
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 302)
+                self.assertTrue(response.url.startswith(login_url))
+
+    def test_authenticated_users_can_navigate_private_pages(self):
+        self.client.force_login(self.user)
+
+        for url in self.private_urls():
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_workspace_contains_main_navigation(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("dashboard:index"))
+
+        self.assertContains(response, reverse("quotes:list"))
+        self.assertContains(response, reverse("proposals:list"))
+        self.assertContains(response, reverse("chat:inbox"))
+        self.assertContains(response, reverse("accounts:team"))
+
+    def test_reports_require_staff_permission(self):
+        reports_url = reverse("core:reports")
+
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(reports_url).status_code, 403)
+
+        self.client.force_login(self.staff_user)
+        self.assertEqual(self.client.get(reports_url).status_code, 200)
+
+    def test_logout_changes_state_only_with_post(self):
+        logout_url = reverse("accounts:logout")
+        self.client.force_login(self.user)
+
+        self.assertEqual(self.client.get(logout_url).status_code, 405)
+        response = self.client.post(logout_url)
+
+        self.assertRedirects(response, reverse("core:home"))
+        self.assertNotIn("_auth_user_id", self.client.session)

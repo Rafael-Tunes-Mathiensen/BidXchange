@@ -1,0 +1,46 @@
+{% extends "workspace/base.html" %}
+
+{% block title %}{{ page_title }} | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">{{ eyebrow|default:"Área de trabalho" }}</p>
+      <h1>{{ page_title }}</h1>
+      <p>{{ page_description }}</p>
+    </div>
+    {% if primary_label %}
+      {% if primary_url %}
+        <a class="button" href="{{ primary_url }}">{{ primary_label }}</a>
+      {% elif primary_url_name %}
+        <a class="button" href="{% url primary_url_name %}">{{ primary_label }}</a>
+      {% endif %}
+    {% endif %}
+  </header>
+
+  <div class="section-toolbar" aria-label="Opções da lista">
+    <p><strong>{{ rows|length }}</strong> registro{{ rows|length|pluralize }}</p>
+    <p class="demo-label">Dados demonstrativos do layout</p>
+  </div>
+
+  <section class="data-surface" aria-label="{{ page_title }}">
+    {% if rows %}
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}<th scope="col">Status</th><th scope="col"><span class="visually-hidden">Ações</span></th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
+                <td><span class="status-badge status-badge--{{ row.tone|default:'neutral' }}">{{ row.status }}</span></td>
+                <td>{% if row.url %}<a class="row-action" href="{{ row.url }}" aria-label="Abrir {{ row.cells.0 }}">Abrir</a>{% else %}<button class="row-action row-action--disabled" type="button" disabled>Em breve</button>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><h2>Nada por aqui ainda</h2><p>{{ empty_message }}</p></div>
+    {% endif %}
+  </section>
+{% endblock %}

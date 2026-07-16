@@ -1,0 +1,15 @@
+{% extends "workspace/base.html" %}
+
+{% block title %}Nova cotação | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <header class="page-heading"><div><p class="eyebrow">Compras · Nova cotação</p><h1>{{ page_title }}</h1><p>{{ page_description }}</p></div><a class="button button--secondary" href="{% url 'quotes:list' %}">Cancelar</a></header>
+  <div class="notice notice--info" role="status">Este é o layout do formulário. O envio será habilitado ao implementar o modelo de cotações.</div>
+  <form class="form-surface form-stack" aria-describedby="quote-form-note">
+    <fieldset><legend>Identificação</legend><div class="field-group"><label for="quote-title">Título da cotação</label><input id="quote-title" type="text" placeholder="Ex.: Material de laboratório" disabled></div><div class="field-grid"><div class="field-group"><label for="quote-category">Categoria</label><select id="quote-category" disabled><option>Selecione uma categoria</option></select></div><div class="field-group"><label for="quote-end">Encerramento</label><input id="quote-end" type="datetime-local" disabled></div></div><div class="field-group"><label for="quote-description">Descrição e requisitos</label><textarea id="quote-description" rows="5" disabled></textarea></div></fieldset>
+    <fieldset><legend>Entrega e condições</legend><div class="field-grid"><div class="field-group"><label for="delivery-date">Prazo de entrega</label><input id="delivery-date" type="date" disabled></div><div class="field-group"><label for="delivery-place">Local de entrega</label><input id="delivery-place" type="text" disabled></div></div></fieldset>
+    <fieldset><legend>Itens</legend><div class="item-editor"><span>01</span><div class="field-group"><label for="item-name">Produto ou serviço</label><input id="item-name" type="text" disabled></div><div class="field-group"><label for="item-quantity">Quantidade</label><input id="item-quantity" type="number" disabled></div></div><button class="button button--secondary" type="button" disabled>Adicionar item</button></fieldset>
+    <p id="quote-form-note" class="form-note">A regra de encerramento máximo em 30 dias será validada no backend.</p>
+    <div class="form-actions"><button class="button button--secondary" type="button" disabled>Salvar rascunho</button><button class="button" type="button" disabled>Publicar cotação</button></div>
+  </form>
+{% endblock %}
