@@ -83,7 +83,7 @@
               <tr>
                 <th scope="row"><strong>{{ membership.user.get_full_name|default:membership.user.get_username }}</strong></th>
                 <td>{{ membership.user.email|default:"-" }}</td>
-                <td>{{ membership.get_role_display }}</td>
+                <td>{{ membership.role_label }}</td>
                 <td>{% if membership.user.last_login %}{{ membership.user.last_login|date:"d/m/Y H:i" }}{% else %}-{% endif %}</td>
                 <td><span class="status-badge {% if membership.is_active %}status-badge--success{% else %}status-badge--warning{% endif %}">{% if membership.is_active %}Ativo{% else %}Desativado{% endif %}</span></td>
                 {% if can_manage_team %}

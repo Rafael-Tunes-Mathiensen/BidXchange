@@ -1,3 +1,58 @@
 {% extends "workspace/base.html" %}
+
 {% block title %}Comparar propostas | BidXchange{% endblock %}
-{% block workspace_content %}<nav class="breadcrumbs" aria-label="Navegação estrutural"><a href="{% url 'proposals:list' %}">Propostas</a><span aria-hidden="true">/</span><span aria-current="page">Comparação</span></nav><header class="page-heading"><div><p class="eyebrow">Análise lado a lado</p><h1>{{ page_title }}</h1><p>{{ page_description }}</p></div><a class="button button--secondary" href="{% url 'core:votes' %}">Iniciar votação</a></header><div class="notice notice--info">A menor oferta não substitui a análise de prazo, reputação e condições comerciais.</div><section class="data-surface compare-surface" aria-label="Comparação de propostas"><div class="table-scroll"><table class="data-table compare-table"><thead><tr><th scope="col">Critério</th><th scope="col">Têxtil Norte <span class="status-badge status-badge--success">Menor valor</span></th><th scope="col">Uniformes Brasil <span class="status-badge status-badge--primary">Menor prazo</span></th><th scope="col">Confecções Aurora</th></tr></thead><tbody>{% for criterion, first, second, third in comparison %}<tr><th scope="row">{{ criterion }}</th><td>{{ first }}</td><td>{{ second }}</td><td>{{ third }}</td></tr>{% endfor %}</tbody></table></div></section><div class="form-actions"><button class="button button--secondary" type="button" disabled>Exportar comparação</button><button class="button" type="button" disabled>Selecionar proposta</button></div><p class="demo-disclaimer">Ações de exportação e seleção serão conectadas às permissões e aos modelos de propostas.</p>{% endblock %}
+
+{% block workspace_content %}
+  <nav class="breadcrumbs" aria-label="Navegação estrutural">
+    <a href="{% url 'quotes:detail' quote.id %}">{{ quote.code }}</a><span aria-hidden="true">/</span><span aria-current="page">Comparação</span>
+  </nav>
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Análise lado a lado</p>
+      <h1>{{ page_title }}</h1>
+      <p>{{ page_description }}</p>
+    </div>
+    {% if can_select and proposals %}<a class="button button--secondary" href="{{ poll_create_url }}">Iniciar votação</a>{% endif %}
+  </header>
+  <div class="notice notice--info">Considere valor, prazo, condições e documentação fiscal antes da decisão.</div>
+
+  <section class="data-surface compare-surface" aria-label="Comparação de propostas">
+    {% if proposals %}
+      <div class="table-scroll">
+        <table class="data-table compare-table">
+          <thead>
+            <tr>
+              <th scope="col">Critério</th>
+              {% for proposal in proposals %}<th scope="col">{{ proposal.supplier }}</th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Valor total</th>{% for proposal in proposals %}<td>R$ {{ proposal.amount }}</td>{% endfor %}</tr>
+            <tr><th scope="row">Entrega</th>{% for proposal in proposals %}<td>{{ proposal.delivery_date|date:"d/m/Y" }}</td>{% endfor %}</tr>
+            <tr><th scope="row">Pagamento</th>{% for proposal in proposals %}<td>{{ proposal.payment_terms }}</td>{% endfor %}</tr>
+            <tr><th scope="row">Marca</th>{% for proposal in proposals %}<td>{{ proposal.brand|default:"-" }}</td>{% endfor %}</tr>
+            <tr><th scope="row">Documento fiscal</th>{% for proposal in proposals %}<td>{% if proposal.issues_tax_document %}Sim{% else %}Não{% endif %}</td>{% endfor %}</tr>
+            <tr>
+              <th scope="row">Ação</th>
+              {% for proposal in proposals %}
+                <td>
+                  <a class="row-action" href="{% url 'proposals:detail' proposal.id %}">Detalhes</a>
+                  {% if can_select and proposal.status == "ACTIVE" %}
+                    <form class="inline-form" method="post" action="{% url 'proposals:select' proposal.id %}">
+                      {% csrf_token %}
+                      <button class="button button--small" type="submit">Selecionar</button>
+                    </form>
+                  {% elif proposal.status == "SELECTED" %}
+                    <span class="status-badge status-badge--success">Selecionada</span>
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><h2>Nenhuma proposta atual</h2><p>As ofertas recebidas aparecerão aqui.</p></div>
+    {% endif %}
+  </section>
+{% endblock %}

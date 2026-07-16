@@ -1,0 +1,14 @@
+{% extends "workspace/base.html" %}
+
+{% block title %}Nova votação | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <header class="page-heading"><div><p class="eyebrow">Decisão da equipe</p><h1>{{ page_title }}</h1><p>{{ quote.title }}</p></div><a class="button button--secondary" href="{% url 'proposals:compare' quote.id %}">Voltar</a></header>
+  <form class="form-surface form-stack form-stack--narrow" method="post">
+    {% csrf_token %}
+    {% for field in poll_form %}
+      <div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
+    {% endfor %}
+    <button class="button" type="submit">Abrir votação</button>
+  </form>
+{% endblock %}

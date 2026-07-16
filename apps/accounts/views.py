@@ -3,26 +3,85 @@
 import uuid
 
 from django.contrib import messages
+from django.contrib.auth import login
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.http import Http404
 from django.shortcuts import redirect
-from django.views.generic import TemplateView
+from django.urls import reverse_lazy
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
+from django.views.generic import FormView, TemplateView
 
 from apps.core.mixins import WorkspaceView
+from apps.core.models import AuditEvent
 
-from .forms import MANAGEABLE_ROLE_CHOICES, TeamMemberAddForm, TeamRoleForm
-from .models import OrganizationMembership
+from .forms import (
+    MANAGEABLE_ROLE_CHOICES,
+    OrganizationProfileForm,
+    OrganizationSignupForm,
+    TeamMemberAddForm,
+    TeamRoleForm,
+)
+from .models import Organization, OrganizationMembership
 
 
 class SignupChoiceView(TemplateView):
     template_name = "accounts/signup_choice.html"
 
 
-class SignupPreviewView(TemplateView):
-    """Apresente o formulario previsto sem persistir um dominio inexistente."""
+@method_decorator(never_cache, name="dispatch")
+class SignupView(FormView):
+    """Cadastre uma conta e sua organizacao em uma unica transacao."""
 
     template_name = "accounts/signup_preview.html"
+    form_class = OrganizationSignupForm
+    success_url = reverse_lazy("dashboard:index")
+    organization_kind = None
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            return redirect("dashboard:index")
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["organization_kind"] = self.organization_kind
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        is_institution = self.organization_kind == Organization.Kind.INSTITUTION
+        context.update(
+            {
+                "account_type": (
+                    "instituicao de ensino" if is_institution else "empresa fornecedora"
+                ),
+                "account_label": "Instituicao" if is_institution else "Fornecedor",
+            }
+        )
+        return context
+
+    def form_valid(self, form):
+        try:
+            user = form.save()
+        except IntegrityError:
+            form.add_error(
+                None,
+                "Nao foi possivel concluir o cadastro. Verifique os dados informados.",
+            )
+            return self.form_invalid(form)
+
+        login(self.request, user)
+        AuditEvent.objects.create(
+            actor=user,
+            action="account.created",
+            target_type="accounts.User",
+            target_id=str(user.pk),
+            metadata={"organization_kind": self.organization_kind},
+        )
+        messages.success(self.request, "Conta criada com sucesso. Bem-vindo!")
+        return super().form_valid(form)
 
 
 class ProfileView(WorkspaceView):
@@ -30,6 +89,62 @@ class ProfileView(WorkspaceView):
     active_section = "profile"
     page_title = "Perfil da organizacao"
     page_description = "Dados cadastrais, preferencias e seguranca da conta."
+
+    def get_organization_membership(self):
+        return (
+            self.request.user.organization_memberships.filter(
+                is_active=True,
+                organization__is_active=True,
+            )
+            .select_related("organization")
+            .order_by("organization__legal_name")
+            .first()
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        membership = self.get_organization_membership()
+        organization = membership.organization if membership else None
+        context.update(
+            {
+                "profile_membership": membership,
+                "organization": organization,
+                "can_edit_profile": bool(
+                    membership and membership.role == OrganizationMembership.Role.OWNER
+                ),
+                "profile_form": getattr(
+                    self,
+                    "profile_form",
+                    OrganizationProfileForm(instance=organization),
+                ),
+                "team_size": (
+                    organization.memberships.filter(is_active=True).count()
+                    if organization
+                    else 0
+                ),
+            }
+        )
+        return context
+
+    def post(self, request, *args, **kwargs):
+        membership = self.get_organization_membership()
+        if not membership or membership.role != OrganizationMembership.Role.OWNER:
+            raise PermissionDenied
+
+        form = OrganizationProfileForm(request.POST, instance=membership.organization)
+        if not form.is_valid():
+            self.profile_form = form
+            return self.render_to_response(self.get_context_data())
+
+        organization = form.save()
+        AuditEvent.objects.create(
+            actor=request.user,
+            action="organization.updated",
+            target_type="accounts.Organization",
+            target_id=str(organization.pk),
+        )
+        messages.success(request, "Dados da organizacao atualizados.")
+        return redirect("accounts:profile")
 
 
 class TeamView(WorkspaceView):
@@ -105,7 +220,7 @@ class TeamView(WorkspaceView):
             context.update(
                 {
                     "workspace_membership": self.active_membership,
-                    "workspace_privilege": self.active_membership.get_role_display(),
+                    "workspace_privilege": self.active_membership.role_label,
                 }
             )
 

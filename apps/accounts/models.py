@@ -108,3 +108,13 @@ class OrganizationMembership(UUIDTimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.user} - {self.organization} ({self.get_role_display()})"
+
+    @property
+    def role_label(self) -> str:
+        labels = {
+            self.Role.OWNER: "Administrador da organização",
+            self.Role.REQUESTER: "Solicitante",
+            self.Role.APPROVER: "Aprovador",
+            self.Role.MEMBER: "Membro",
+        }
+        return labels[self.role]

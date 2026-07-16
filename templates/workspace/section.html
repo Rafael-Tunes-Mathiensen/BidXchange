@@ -20,7 +20,7 @@
 
   <div class="section-toolbar" aria-label="Opções da lista">
     <p><strong>{{ rows|length }}</strong> registro{{ rows|length|pluralize }}</p>
-    <p class="demo-label">Dados demonstrativos do layout</p>
+    {% if is_demonstrative|default:True %}<p class="demo-label">Dados demonstrativos do layout</p>{% endif %}
   </div>
 
   <section class="data-surface" aria-label="{{ page_title }}">

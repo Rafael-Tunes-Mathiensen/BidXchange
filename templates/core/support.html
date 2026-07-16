@@ -1,0 +1,27 @@
+{% extends "workspace/base.html" %}
+
+{% block title %}Suporte | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <header class="page-heading"><div><p class="eyebrow">Atendimento</p><h1>{{ page_title }}</h1><p>{{ page_description }}</p></div></header>
+  <div class="detail-grid">
+    <section class="form-surface">
+      <h2>Nova solicitação</h2>
+      <form class="form-stack" method="post">
+        {% csrf_token %}
+        {% for field in support_form %}
+          <div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
+        {% endfor %}
+        <button class="button" type="submit">Enviar solicitação</button>
+      </form>
+    </section>
+    <section class="activity-panel">
+      <p class="eyebrow">Histórico</p><h2>Seus chamados</h2>
+      <ol>
+        {% for item in support_requests %}
+          <li><strong>{{ item.subject }}</strong><small>{{ item.get_status_display }} · {{ item.created_at|date:"d/m/Y H:i" }}</small>{% if item.response %}<p>{{ item.response }}</p>{% endif %}</li>
+        {% empty %}<li><strong>Nenhum chamado registrado</strong><small>Use o formulário para falar com a equipe.</small></li>{% endfor %}
+      </ol>
+    </section>
+  </div>
+{% endblock %}

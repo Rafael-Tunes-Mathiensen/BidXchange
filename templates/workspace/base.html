@@ -35,7 +35,7 @@
         </div>
         <nav class="topbar-actions" aria-label="Ações rápidas">
           <a href="{% url 'core:notifications' %}">Notificações</a>
-          <a href="{% url 'accounts:profile' %}">Perfil</a>
+          <a class="topbar-profile" href="{% url 'accounts:profile' %}"><span class="avatar" aria-hidden="true">{{ user.get_username|slice:':1'|upper }}</span><span>Perfil</span></a>
         </nav>
       </header>
       <main id="conteudo" class="workspace-main">

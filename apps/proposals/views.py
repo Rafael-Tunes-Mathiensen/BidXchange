@@ -1,94 +1,250 @@
-"""Layouts iniciais do fluxo de propostas."""
+"""Envio, comparacao e selecao transacional de propostas."""
 
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.utils import timezone
+from django.views import View
 
+from apps.accounts.models import Organization, OrganizationMembership
+from apps.chat.models import Conversation
 from apps.core.mixins import WorkspaceView
+from apps.core.models import AuditEvent, Notification
+from apps.core.presentation import format_brl
+from apps.quotes.models import FavoriteSupplier, Quote
+
+from .forms import ProposalForm
+from .models import Proposal
+
+
+def get_membership(user):
+    return (
+        user.organization_memberships.filter(
+            is_active=True,
+            organization__is_active=True,
+        )
+        .select_related("organization")
+        .order_by("organization__legal_name")
+        .first()
+    )
+
+
+def notify_organization(organization, *, title, description, kind):
+    memberships = organization.memberships.filter(
+        is_active=True,
+        user__is_active=True,
+    ).values_list("user_id", flat=True)
+    Notification.objects.bulk_create(
+        [
+            Notification(
+                recipient_id=user_id,
+                title=title,
+                description=description,
+                kind=kind,
+            )
+            for user_id in memberships
+        ]
+    )
 
 
 class ProposalListView(WorkspaceView):
     template_name = "workspace/section.html"
     active_section = "proposals"
     page_title = "Propostas"
-    page_description = (
-        "Compare condições comerciais sem perder o histórico da negociação."
-    )
+    page_description = "Acompanhe ofertas, condições e resultados das negociações."
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        membership = get_membership(self.request.user)
+        proposals = Proposal.objects.none()
+        if membership:
+            organization = membership.organization
+            if organization.kind == Organization.Kind.INSTITUTION:
+                proposals = Proposal.objects.filter(quote__institution=organization)
+            else:
+                proposals = Proposal.objects.filter(supplier=organization)
+
+        proposals = proposals.exclude(status=Proposal.Status.SUPERSEDED).select_related(
+            "supplier", "quote"
+        )
+        rows = tuple(
+            {
+                "cells": (
+                    proposal.supplier.trade_name or proposal.supplier.legal_name,
+                    proposal.quote.title,
+                    format_brl(proposal.amount),
+                    f"{proposal.delivery_date:%d/%m/%Y}",
+                ),
+                "status": proposal.get_status_display(),
+                "tone": (
+                    "success"
+                    if proposal.status == Proposal.Status.SELECTED
+                    else "primary"
+                    if proposal.status == Proposal.Status.ACTIVE
+                    else "neutral"
+                ),
+                "url": reverse("proposals:detail", kwargs={"proposal_id": proposal.pk}),
+            }
+            for proposal in proposals
+        )
         context.update(
             {
                 "eyebrow": "Negociação",
-                "primary_label": "Comparar propostas",
-                "primary_url_name": "proposals:compare",
-                "columns": ("Fornecedor", "Cotação", "Valor", "Prazo de entrega"),
-                "rows": (
-                    {
-                        "cells": (
-                            "Têxtil Norte",
-                            "Uniformes escolares 2027",
-                            "R$ 48.900,00",
-                            "25 dias",
-                        ),
-                        "status": "Menor valor",
-                        "tone": "success",
-                        "url": reverse(
-                            "proposals:detail",
-                            kwargs={"proposal_slug": "textil-norte-bx-1042"},
-                        ),
-                    },
-                    {
-                        "cells": (
-                            "Uniformes Brasil",
-                            "Uniformes escolares 2027",
-                            "R$ 51.200,00",
-                            "18 dias",
-                        ),
-                        "status": "Menor prazo",
-                        "tone": "primary",
-                        "url": reverse(
-                            "proposals:detail",
-                            kwargs={"proposal_slug": "uniformes-brasil-bx-1042"},
-                        ),
-                    },
-                    {
-                        "cells": (
-                            "Confecções Aurora",
-                            "Uniformes escolares 2027",
-                            "R$ 52.840,00",
-                            "22 dias",
-                        ),
-                        "status": "Em análise",
-                        "tone": "neutral",
-                        "url": reverse(
-                            "proposals:detail",
-                            kwargs={"proposal_slug": "confeccoes-aurora-bx-1042"},
-                        ),
-                    },
-                ),
+                "columns": ("Fornecedor", "Cotação", "Valor", "Entrega"),
+                "rows": rows,
+                "empty_message": "Nenhuma proposta registrada para esta organização.",
+                "is_demonstrative": False,
             }
         )
         return context
 
 
+class ProposalSubmitView(LoginRequiredMixin, View):
+    """Crie uma proposta ou preserve a anterior ao atualizar a oferta."""
+
+    def post(self, request, quote_id):
+        membership = get_membership(request.user)
+        if not membership or membership.organization.kind != Organization.Kind.SUPPLIER:
+            raise PermissionDenied
+
+        with transaction.atomic():
+            quote = get_object_or_404(
+                Quote.objects.select_for_update().select_related("institution"),
+                pk=quote_id,
+            )
+            if not quote.is_accepting_proposals:
+                raise PermissionDenied
+
+            form = ProposalForm(request.POST, quote=quote)
+            if not form.is_valid():
+                for errors in form.errors.values():
+                    for error in errors:
+                        messages.error(request, error)
+                return redirect("quotes:detail", quote_id=quote.pk)
+
+            previous = (
+                Proposal.objects.select_for_update()
+                .filter(
+                    quote=quote,
+                    supplier=membership.organization,
+                    status=Proposal.Status.ACTIVE,
+                )
+                .first()
+            )
+            if previous:
+                previous.status = Proposal.Status.SUPERSEDED
+                previous.save(update_fields=["status", "updated_at"])
+
+            proposal = form.save(commit=False)
+            proposal.quote = quote
+            proposal.supplier = membership.organization
+            proposal.submitted_by = request.user
+            proposal.supersedes = previous
+            proposal.status = Proposal.Status.ACTIVE
+            proposal.full_clean()
+            proposal.save()
+            AuditEvent.objects.create(
+                actor=request.user,
+                action="proposal.submitted",
+                target_type="proposals.Proposal",
+                target_id=str(proposal.pk),
+                metadata={"quote_id": str(quote.pk), "replaced": bool(previous)},
+            )
+            notify_organization(
+                quote.institution,
+                title="Nova proposta recebida",
+                description=(
+                    f"{membership.organization} enviou uma oferta para {quote.title}."
+                ),
+                kind="proposal.submitted",
+            )
+
+        messages.success(
+            request,
+            "Proposta atualizada com sucesso."
+            if previous
+            else "Proposta enviada com sucesso.",
+        )
+        return redirect("proposals:detail", proposal_id=proposal.pk)
+
+
 class ProposalDetailView(WorkspaceView):
     template_name = "proposals/detail.html"
     active_section = "proposals"
-    page_title = "Proposta · Têxtil Norte"
-    page_description = "Enviada para Uniformes escolares 2027 em 15 jul. 2026, 09:42."
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return super().dispatch(request, *args, **kwargs)
+        self.membership = get_membership(request.user)
+        self.proposal = self.get_proposal()
+        self.page_title = f"Proposta · {self.proposal.supplier}"
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_proposal(self):
+        proposal = get_object_or_404(
+            Proposal.objects.select_related("quote", "supplier", "submitted_by"),
+            pk=self.kwargs["proposal_id"],
+        )
+        if not self.membership:
+            raise Http404
+        organization = self.membership.organization
+        if (
+            proposal.quote.institution_id != organization.id
+            and proposal.supplier_id != organization.id
+        ):
+            raise Http404
+        return proposal
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        organization = self.membership.organization
+        is_institution = organization.kind == Organization.Kind.INSTITUTION
+        conversation = Conversation.objects.filter(proposal=self.proposal).first()
         context.update(
             {
-                "facts": (
-                    ("Valor total", "R$ 48.900,00"),
-                    ("Prazo", "25 dias"),
-                    ("Pagamento", "30 dias após entrega"),
-                    ("Documento fiscal", "Emite NF-e"),
+                "proposal": self.proposal,
+                "page_description": (
+                    f"Enviada para {self.proposal.quote.title} em "
+                    f"{timezone.localtime(self.proposal.created_at):%d/%m/%Y, %H:%M}."
                 ),
-                "compare_url": reverse("proposals:compare"),
-                "message_url": reverse(
-                    "chat:thread", kwargs={"thread_slug": "textil-norte"}
+                "facts": (
+                    ("Valor total", format_brl(self.proposal.amount)),
+                    ("Entrega", f"{self.proposal.delivery_date:%d/%m/%Y}"),
+                    ("Pagamento", self.proposal.payment_terms),
+                    (
+                        "Documento fiscal",
+                        "Emite" if self.proposal.issues_tax_document else "Não emite",
+                    ),
+                ),
+                "can_select": bool(
+                    is_institution
+                    and self.membership.role
+                    in {
+                        OrganizationMembership.Role.OWNER,
+                        OrganizationMembership.Role.APPROVER,
+                    }
+                    and self.proposal.status == Proposal.Status.ACTIVE
+                    and self.proposal.quote.status == Quote.Status.OPEN
+                ),
+                "compare_url": reverse(
+                    "proposals:compare",
+                    kwargs={"quote_id": self.proposal.quote_id},
+                ),
+                "message_url": (
+                    reverse("chat:thread", kwargs={"conversation_id": conversation.pk})
+                    if conversation
+                    else ""
+                ),
+                "is_favorite": bool(
+                    is_institution
+                    and FavoriteSupplier.objects.filter(
+                        institution=organization,
+                        supplier=self.proposal.supplier,
+                    ).exists()
                 ),
             }
         )
@@ -99,15 +255,110 @@ class ProposalCompareView(WorkspaceView):
     template_name = "proposals/compare.html"
     active_section = "proposals"
     page_title = "Comparar propostas"
-    page_description = "Uniformes escolares 2027 · 3 propostas selecionadas."
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return super().dispatch(request, *args, **kwargs)
+        self.membership = get_membership(request.user)
+        if (
+            not self.membership
+            or self.membership.organization.kind != Organization.Kind.INSTITUTION
+        ):
+            raise PermissionDenied
+        self.quote = get_object_or_404(
+            Quote,
+            pk=self.kwargs["quote_id"],
+            institution=self.membership.organization,
+        )
+        return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["comparison"] = (
-            ("Valor total", "R$ 48.900,00", "R$ 51.200,00", "R$ 52.840,00"),
-            ("Prazo", "25 dias", "18 dias", "22 dias"),
-            ("Pagamento", "30 dias", "20/40 dias", "À vista"),
-            ("Avaliação", "4,8 de 5", "4,6 de 5", "4,9 de 5"),
-            ("Emite NF-e", "Sim", "Sim", "Sim"),
+        proposals = list(
+            self.quote.proposals.filter(
+                status__in=[Proposal.Status.ACTIVE, Proposal.Status.SELECTED]
+            ).select_related("supplier")
+        )
+        context.update(
+            {
+                "quote": self.quote,
+                "proposals": proposals,
+                "page_description": (
+                    f"{self.quote.title} · {len(proposals)} proposta(s) atual(is)."
+                ),
+                "can_select": self.membership.role
+                in {
+                    OrganizationMembership.Role.OWNER,
+                    OrganizationMembership.Role.APPROVER,
+                },
+                "poll_create_url": reverse(
+                    "core:poll-create",
+                    kwargs={"quote_id": self.quote.pk},
+                ),
+            }
         )
         return context
+
+
+class ProposalSelectView(LoginRequiredMixin, View):
+    """Selecione a vencedora e abra a conversa em uma unica transacao."""
+
+    def post(self, request, proposal_id):
+        membership = get_membership(request.user)
+        if not membership or membership.role not in {
+            OrganizationMembership.Role.OWNER,
+            OrganizationMembership.Role.APPROVER,
+        }:
+            raise PermissionDenied
+
+        with transaction.atomic():
+            proposal = get_object_or_404(
+                Proposal.objects.select_for_update().select_related(
+                    "quote", "supplier"
+                ),
+                pk=proposal_id,
+                quote__institution=membership.organization,
+                status=Proposal.Status.ACTIVE,
+            )
+            quote = get_object_or_404(
+                Quote.objects.select_for_update(),
+                pk=proposal.quote_id,
+                status=Quote.Status.OPEN,
+            )
+            Proposal.objects.filter(
+                quote=quote,
+                status=Proposal.Status.ACTIVE,
+            ).exclude(pk=proposal.pk).update(status=Proposal.Status.REJECTED)
+            proposal.status = Proposal.Status.SELECTED
+            proposal.save(update_fields=["status", "updated_at"])
+            quote.winning_proposal = proposal
+            quote.status = Quote.Status.CLOSED_WITH_WINNER
+            quote.closed_at = timezone.now()
+            quote.save(
+                update_fields=[
+                    "winning_proposal",
+                    "status",
+                    "closed_at",
+                    "updated_at",
+                ]
+            )
+            conversation, _ = Conversation.objects.get_or_create(
+                proposal=proposal,
+                defaults={"opened_by": request.user},
+            )
+            AuditEvent.objects.create(
+                actor=request.user,
+                action="proposal.selected",
+                target_type="proposals.Proposal",
+                target_id=str(proposal.pk),
+                metadata={"quote_id": str(quote.pk)},
+            )
+            notify_organization(
+                proposal.supplier,
+                title="Sua proposta foi selecionada",
+                description=f"A proposta para {quote.title} foi escolhida.",
+                kind="proposal.selected",
+            )
+
+        messages.success(request, "Proposta selecionada e conversa liberada.")
+        return redirect("chat:thread", conversation_id=conversation.pk)

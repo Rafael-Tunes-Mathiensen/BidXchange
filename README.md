@@ -228,21 +228,21 @@ Entre os principais casos de uso do sistema estão:
 
 # 📈 Status do Projeto
 
-O BidXchange está na fase de MVP: a base técnica, os modelos de domínio e as
-telas principais já existem; os fluxos de negócio ainda estão sendo conectados
-ao banco de dados e às permissões de cada organização.
+O BidXchange está na fase de MVP funcional: cadastro, organizações, equipe,
+cotações, propostas, seleção, mensagens e fluxos transversais utilizam dados
+persistidos no PostgreSQL com permissões por organização.
 
 | Funcionalidade | Situação | Observação |
 |---|---|---|
 | Estrutura Django, PostgreSQL e deploy | Implementado | Configurações locais e de produção documentadas. |
 | Autenticação, recuperação e troca de senha | Implementado | Fluxos nativos do Django disponíveis. |
 | Modelos e migrations do domínio | Implementado | Organizações, cotações, propostas, mensagens e auditoria. |
-| Navegação, painel e telas de trabalho | Demonstrativo | Interface navegável com dados de exemplo. |
-| Cadastro de organizações | Demonstrativo | Formulário visual; persistência ainda será conectada. |
-| Criação e gestão de cotações | Planejado | A tela existe, mas o fluxo real de criação será implementado no MVP. |
-| Envio, comparação e seleção de propostas | Planejado | Depende da conexão dos fluxos de cotação e permissões. |
-| Chat de negociação | Planejado | Será liberado apenas para negociações autorizadas. |
-| Testes automatizados e CI | Implementado inicialmente | Cobertura será ampliada junto aos fluxos de negócio. |
+| Navegação, painel e telas de trabalho | Implementado | Indicadores e listas refletem os dados da organização autenticada. |
+| Cadastro de organizações | Implementado | Cria usuário, organização e administrador em uma transação. |
+| Criação e gestão de cotações | Implementado | Publicação, rascunho, prazos e encerramento persistidos. |
+| Envio, comparação e seleção de propostas | Implementado | Histórico de ofertas, comparação e escolha transacional. |
+| Chat de negociação | Implementado | Liberado automaticamente apenas para a proposta vencedora. |
+| Testes automatizados e CI | Implementado | Cobertura dos modelos, permissões e fluxo principal do marketplace. |
 
 ---
 
