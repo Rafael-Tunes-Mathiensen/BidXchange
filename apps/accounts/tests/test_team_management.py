@@ -57,7 +57,7 @@ class TeamManagementTests(TestCase):
 
         response = self.client.get(self.url)
 
-        self.assertContains(response, "Administrador da organizacao")
+        self.assertContains(response, "Administrador da organização")
         self.assertContains(response, "Adicionar membro")
 
     def test_member_cannot_manage_team(self):

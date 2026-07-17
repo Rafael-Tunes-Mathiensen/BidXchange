@@ -1,9 +1,10 @@
-"""Rotas de autenticação, cadastro e gestão da organização."""
+"""Rotas de autenticacao, cadastro e gestao da organizacao."""
 
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
-from .views import ProfileView, SignupChoiceView, SignupPreviewView, TeamView
+from .models import Organization
+from .views import ProfileView, SignupChoiceView, SignupView, TeamView
 
 app_name = "accounts"
 
@@ -24,22 +25,12 @@ urlpatterns = [
     path("cadastro/", SignupChoiceView.as_view(), name="signup"),
     path(
         "cadastro/instituicao/",
-        SignupPreviewView.as_view(
-            extra_context={
-                "account_type": "instituição de ensino",
-                "account_label": "Instituição",
-            }
-        ),
+        SignupView.as_view(organization_kind=Organization.Kind.INSTITUTION),
         name="signup-institution",
     ),
     path(
         "cadastro/fornecedor/",
-        SignupPreviewView.as_view(
-            extra_context={
-                "account_type": "empresa fornecedora",
-                "account_label": "Fornecedor",
-            }
-        ),
+        SignupView.as_view(organization_kind=Organization.Kind.SUPPLIER),
         name="signup-supplier",
     ),
     path(

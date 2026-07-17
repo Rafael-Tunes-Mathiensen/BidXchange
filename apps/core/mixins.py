@@ -26,7 +26,7 @@ class WorkspaceView(LoginRequiredMixin, TemplateView):
         if self.request.user.is_superuser:
             privilege = "Administrador do sistema"
         elif membership:
-            privilege = membership.get_role_display()
+            privilege = membership.role_label
         else:
             privilege = self.request.user.get_account_type_display()
         context.update(

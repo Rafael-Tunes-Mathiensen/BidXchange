@@ -1,3 +1,5 @@
+import uuid
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -52,12 +54,8 @@ class NavigationAccessTests(TestCase):
             reverse("dashboard:index"),
             reverse("quotes:list"),
             reverse("quotes:create"),
-            reverse("quotes:detail", kwargs={"quote_slug": "exemplo"}),
             reverse("proposals:list"),
-            reverse("proposals:compare"),
-            reverse("proposals:detail", kwargs={"proposal_slug": "proposta-exemplo"}),
             reverse("chat:inbox"),
-            reverse("chat:thread", kwargs={"thread_slug": "conversa-exemplo"}),
             reverse("core:favorites"),
             reverse("core:ratings"),
             reverse("core:notifications"),
@@ -66,6 +64,15 @@ class NavigationAccessTests(TestCase):
             reverse("accounts:profile"),
             reverse("accounts:team"),
             reverse("accounts:password-change"),
+        )
+
+    def private_object_urls(self):
+        identifier = uuid.uuid4()
+        return (
+            reverse("quotes:detail", kwargs={"quote_id": identifier}),
+            reverse("proposals:compare", kwargs={"quote_id": identifier}),
+            reverse("proposals:detail", kwargs={"proposal_id": identifier}),
+            reverse("chat:thread", kwargs={"conversation_id": identifier}),
         )
 
     def test_public_account_pages_are_available(self):
@@ -85,7 +92,7 @@ class NavigationAccessTests(TestCase):
     def test_anonymous_users_are_redirected_from_private_pages(self):
         login_url = reverse("accounts:login")
 
-        for url in self.private_urls():
+        for url in self.private_urls() + self.private_object_urls():
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 302)
@@ -96,7 +103,11 @@ class NavigationAccessTests(TestCase):
 
         for url in self.private_urls():
             with self.subTest(url=url):
-                self.assertEqual(self.client.get(url).status_code, 200)
+                response = self.client.get(url)
+                if url == reverse("quotes:create"):
+                    self.assertEqual(response.status_code, 403)
+                else:
+                    self.assertEqual(response.status_code, 200)
 
     def test_workspace_contains_main_navigation(self):
         self.client.force_login(self.user)
@@ -107,6 +118,7 @@ class NavigationAccessTests(TestCase):
         self.assertContains(response, reverse("proposals:list"))
         self.assertContains(response, reverse("chat:inbox"))
         self.assertContains(response, reverse("accounts:team"))
+        self.assertContains(response, "topbar-profile")
 
     def test_reports_require_staff_permission(self):
         reports_url = reverse("core:reports")

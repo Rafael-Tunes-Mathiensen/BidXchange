@@ -1,0 +1,25 @@
+{% extends "workspace/base.html" %}
+
+{% block title %}Notificações | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <header class="page-heading">
+    <div><p class="eyebrow">Atualizações</p><h1>{{ page_title }}</h1><p>{{ page_description }}</p></div>
+    {% if unread_count %}
+      <form method="post" action="{% url 'core:notifications-read-all' %}">
+        {% csrf_token %}<button class="button button--secondary" type="submit">Marcar todas como lidas</button>
+      </form>
+    {% endif %}
+  </header>
+  <section class="notification-list" aria-label="Notificações">
+    {% for notification in notifications %}
+      <article class="notification-item {% if not notification.read_at %}is-unread{% endif %}">
+        <span class="workspace-context__dot" aria-hidden="true"></span>
+        <div><strong>{{ notification.title }}</strong><p>{{ notification.description }}</p></div>
+        <time datetime="{{ notification.created_at|date:'c' }}">{{ notification.created_at|date:"d/m/Y H:i" }}</time>
+      </article>
+    {% empty %}
+      <div class="empty-state"><h2>Nenhuma notificação</h2><p>As atualizações da sua organização aparecerão aqui.</p></div>
+    {% endfor %}
+  </section>
+{% endblock %}

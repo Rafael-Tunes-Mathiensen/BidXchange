@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import F, Q
+from django.utils import timezone
 
 from apps.core.models import UUIDTimeStampedModel
 
@@ -131,6 +132,19 @@ class Quote(UUIDTimeStampedModel):
 
     def __str__(self) -> str:
         return self.title
+
+    @property
+    def code(self) -> str:
+        return f"BX-{str(self.pk).split('-')[0].upper()}"
+
+    @property
+    def is_accepting_proposals(self) -> bool:
+        now = timezone.now()
+        return (
+            self.status == self.Status.OPEN
+            and self.opens_at <= now
+            and self.closes_at > now
+        )
 
 
 class FavoriteSupplier(UUIDTimeStampedModel):

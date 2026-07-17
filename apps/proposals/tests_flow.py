@@ -1,0 +1,157 @@
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.accounts.models import Organization, OrganizationMembership
+from apps.chat.models import Conversation, Message
+from apps.proposals.models import Proposal
+from apps.quotes.models import Category, InternalPoll, PollVote, Quote
+
+
+class MarketplaceFlowTests(TestCase):
+    def setUp(self):
+        self.institution_user = get_user_model().objects.create_user(
+            username="institution-owner",
+            password="Strong-Local-Password-2026!",
+        )
+        self.supplier_user = get_user_model().objects.create_user(
+            username="supplier-owner",
+            password="Strong-Local-Password-2026!",
+        )
+        self.institution = Organization.objects.create(
+            kind=Organization.Kind.INSTITUTION,
+            legal_name="Instituicao Fluxo",
+            cnpj="11222333000181",
+            email="institution-flow@example.com",
+            address="Rua Instituicao, 1",
+        )
+        self.supplier = Organization.objects.create(
+            kind=Organization.Kind.SUPPLIER,
+            legal_name="Fornecedor Fluxo",
+            cnpj="45985433000106",
+            email="supplier-flow@example.com",
+            address="Rua Fornecedor, 2",
+        )
+        OrganizationMembership.objects.create(
+            organization=self.institution,
+            user=self.institution_user,
+            role=OrganizationMembership.Role.OWNER,
+        )
+        OrganizationMembership.objects.create(
+            organization=self.supplier,
+            user=self.supplier_user,
+            role=OrganizationMembership.Role.OWNER,
+        )
+        self.category = Category.objects.create(
+            name="Categoria Fluxo",
+            slug="categoria-fluxo",
+        )
+
+    def test_quote_proposal_selection_and_chat_flow(self):
+        now = timezone.localtime()
+        self.client.force_login(self.institution_user)
+        quote_response = self.client.post(
+            reverse("quotes:create"),
+            {
+                "title": "Equipamentos de rede",
+                "category": str(self.category.pk),
+                "description": "Switches gerenciaveis com garantia.",
+                "quantity": "10",
+                "unit": "unidades",
+                "urgency": Quote.Urgency.NORMAL,
+                "closes_at": (now + timedelta(days=3)).strftime("%Y-%m-%dT%H:%M"),
+                "delivery_deadline": (now + timedelta(days=10)).strftime("%Y-%m-%d"),
+                "action": "publish",
+            },
+        )
+        quote = Quote.objects.get(title="Equipamentos de rede")
+        self.assertRedirects(
+            quote_response,
+            reverse("quotes:detail", kwargs={"quote_id": quote.pk}),
+        )
+        self.assertEqual(quote.status, Quote.Status.OPEN)
+
+        self.client.force_login(self.supplier_user)
+        proposal_response = self.client.post(
+            reverse("proposals:submit", kwargs={"quote_id": quote.pk}),
+            {
+                "amount": "14990.00",
+                "delivery_date": (now + timedelta(days=9)).strftime("%Y-%m-%d"),
+                "payment_terms": "30 dias",
+                "brand": "Rede Segura",
+                "notes": "Frete e instalacao inclusos.",
+                "issues_tax_document": "on",
+            },
+        )
+        proposal = Proposal.objects.get(quote=quote, supplier=self.supplier)
+        self.assertRedirects(
+            proposal_response,
+            reverse("proposals:detail", kwargs={"proposal_id": proposal.pk}),
+        )
+
+        self.client.force_login(self.institution_user)
+        compare_response = self.client.get(
+            reverse("proposals:compare", kwargs={"quote_id": quote.pk})
+        )
+        self.assertContains(compare_response, "Fornecedor Fluxo")
+
+        membership = OrganizationMembership.objects.get(
+            organization=self.institution,
+            user=self.institution_user,
+        )
+        poll_response = self.client.post(
+            reverse("core:poll-create", kwargs={"quote_id": quote.pk}),
+            {
+                "title": "Escolha tecnica",
+                "description": "Validacao interna da proposta.",
+                "closes_at": (now + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M"),
+                "participants": [str(membership.pk)],
+            },
+        )
+        poll = InternalPoll.objects.get(quote=quote)
+        self.assertRedirects(
+            poll_response,
+            reverse("core:poll-detail", kwargs={"poll_id": poll.pk}),
+        )
+        option = poll.options.get(proposal=proposal)
+        vote_response = self.client.post(
+            reverse("core:poll-detail", kwargs={"poll_id": poll.pk}),
+            {"option": str(option.pk)},
+        )
+        self.assertRedirects(
+            vote_response,
+            reverse("core:poll-detail", kwargs={"poll_id": poll.pk}),
+        )
+        self.assertTrue(PollVote.objects.filter(option=option).exists())
+
+        select_response = self.client.post(
+            reverse("proposals:select", kwargs={"proposal_id": proposal.pk})
+        )
+        conversation = Conversation.objects.get(proposal=proposal)
+        self.assertRedirects(
+            select_response,
+            reverse("chat:thread", kwargs={"conversation_id": conversation.pk}),
+        )
+        quote.refresh_from_db()
+        proposal.refresh_from_db()
+        self.assertEqual(quote.winning_proposal, proposal)
+        self.assertEqual(proposal.status, Proposal.Status.SELECTED)
+
+        self.client.force_login(self.supplier_user)
+        message_response = self.client.post(
+            reverse("chat:thread", kwargs={"conversation_id": conversation.pk}),
+            {"content": "Confirmamos o inicio da negociacao."},
+        )
+        self.assertRedirects(
+            message_response,
+            reverse("chat:thread", kwargs={"conversation_id": conversation.pk}),
+        )
+        self.assertTrue(
+            Message.objects.filter(
+                conversation=conversation,
+                sender=self.supplier_user,
+            ).exists()
+        )

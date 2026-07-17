@@ -2,15 +2,132 @@
 
 from django import forms
 from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm
+from django.db import transaction
 from django.db.models import Q
 
-from .models import OrganizationMembership
+from .models import Organization, OrganizationMembership
 
-MANAGEABLE_ROLE_CHOICES = tuple(
-    choice
-    for choice in OrganizationMembership.Role.choices
-    if choice[0] != OrganizationMembership.Role.OWNER
+MANAGEABLE_ROLE_CHOICES = (
+    (OrganizationMembership.Role.REQUESTER, "Solicitante"),
+    (OrganizationMembership.Role.APPROVER, "Aprovador"),
+    (OrganizationMembership.Role.MEMBER, "Membro"),
 )
+
+
+def validate_cnpj(value):
+    """Normalize e valide os digitos verificadores de um CNPJ."""
+
+    digits = "".join(character for character in value if character.isdigit())
+    if len(digits) != 14 or len(set(digits)) == 1:
+        raise forms.ValidationError("Informe um CNPJ valido com 14 digitos.")
+
+    def check_digit(base, weights):
+        remainder = (
+            sum(
+                int(digit) * weight for digit, weight in zip(base, weights, strict=True)
+            )
+            % 11
+        )
+        return "0" if remainder < 2 else str(11 - remainder)
+
+    first = check_digit(digits[:12], (5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2))
+    second = check_digit(
+        digits[:12] + first,
+        (6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2),
+    )
+    if digits[-2:] != first + second:
+        raise forms.ValidationError("Informe um CNPJ valido.")
+    return digits
+
+
+class OrganizationSignupForm(UserCreationForm):
+    """Crie usuario, organizacao e vinculo administrador atomicamente."""
+
+    first_name = forms.CharField(label="Nome", max_length=150)
+    last_name = forms.CharField(label="Sobrenome", max_length=150)
+    email = forms.EmailField(label="E-mail do responsavel")
+    legal_name = forms.CharField(label="Razao social", max_length=150)
+    trade_name = forms.CharField(label="Nome fantasia", max_length=150, required=False)
+    cnpj = forms.CharField(label="CNPJ", max_length=18)
+    phone = forms.CharField(label="Telefone", max_length=20, required=False)
+    address = forms.CharField(label="Endereco", max_length=255)
+
+    class Meta(UserCreationForm.Meta):
+        model = get_user_model()
+        fields = (
+            "username",
+            "first_name",
+            "last_name",
+            "email",
+            "legal_name",
+            "trade_name",
+            "cnpj",
+            "phone",
+            "address",
+            "password1",
+            "password2",
+        )
+
+    def __init__(self, *args, organization_kind, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.organization_kind = organization_kind
+        self.fields["username"].label = "Usuario"
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if get_user_model().objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("Este e-mail ja esta cadastrado.")
+        return email
+
+    def clean_cnpj(self):
+        cnpj = validate_cnpj(self.cleaned_data["cnpj"])
+        if Organization.objects.filter(cnpj=cnpj).exists():
+            raise forms.ValidationError("Este CNPJ ja esta cadastrado.")
+        return cnpj
+
+    @transaction.atomic
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.account_type = (
+            get_user_model().AccountType.INSTITUTION
+            if self.organization_kind == Organization.Kind.INSTITUTION
+            else get_user_model().AccountType.SUPPLIER
+        )
+        if not commit:
+            return user
+
+        user.save()
+        organization = Organization.objects.create(
+            kind=self.organization_kind,
+            legal_name=self.cleaned_data["legal_name"],
+            trade_name=self.cleaned_data["trade_name"],
+            cnpj=self.cleaned_data["cnpj"],
+            email=self.cleaned_data["email"],
+            phone=self.cleaned_data["phone"],
+            address=self.cleaned_data["address"],
+        )
+        OrganizationMembership.objects.create(
+            organization=organization,
+            user=user,
+            role=OrganizationMembership.Role.OWNER,
+        )
+        return user
+
+
+class OrganizationProfileForm(forms.ModelForm):
+    """Atualize os dados operacionais da organizacao sem alterar seu CNPJ."""
+
+    class Meta:
+        model = Organization
+        fields = ("legal_name", "trade_name", "email", "phone", "address")
+        labels = {
+            "legal_name": "Razao social",
+            "trade_name": "Nome fantasia",
+            "email": "E-mail principal",
+            "phone": "Telefone",
+            "address": "Endereco",
+        }
 
 
 class TeamMemberAddForm(forms.Form):
