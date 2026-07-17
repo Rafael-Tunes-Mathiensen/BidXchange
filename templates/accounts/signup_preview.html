@@ -2,34 +2,55 @@
 
 {% block title %}Cadastro de {{ account_label }} | BidXchange{% endblock %}
 
-{% block content %}
-  <section class="auth-layout" aria-labelledby="signup-title">
-    <div class="auth-copy">
-      <p class="eyebrow">Cadastro · {{ account_label }}</p>
-      <h1 id="signup-title">Sua organização pronta para negociar.</h1>
-      <p>Crie o primeiro acesso administrativo da {{ account_type }}.</p>
-      <a class="back-link" href="{% url 'accounts:signup' %}">← Alterar tipo de conta</a>
-    </div>
-    <div class="auth-panel">
-      <h2>Dados da conta e da organização</h2>
-      {% if form.non_field_errors %}
-        <div class="notice notice--danger" role="alert">{{ form.non_field_errors }}</div>
-      {% endif %}
-      <form class="form-stack" method="post" novalidate>
-        {% csrf_token %}
-        <div class="field-grid">
-          {% for field in form %}
-            <div class="field-group {% if field.name == 'legal_name' or field.name == 'trade_name' or field.name == 'address' %}field-group--wide{% endif %}">
-              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-              {{ field }}
-              {% if field.help_text %}<small class="form-note">{{ field.help_text|safe }}</small>{% endif %}
-              {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-            </div>
-          {% endfor %}
-        </div>
-        <p class="form-note">Ao concluir, você será o administrador principal da organização.</p>
-        <button class="button button--full" type="submit">Criar conta</button>
-      </form>
-    </div>
-  </section>
+{% block body_class %}auth-page{% endblock %}
+
+{% block page %}
+  <main class="auth-shell auth-shell--signup" id="conteudo">
+    <section class="auth-story auth-story--details" aria-label="Cadastro BidXchange">
+      {% include "partials/auth_brand.html" %}
+      <div class="auth-story__content">
+        <p class="auth-kicker"><span></span> Perfil {{ account_label|lower }}</p>
+        <h1>Sua organização pronta para <em>negociar melhor.</em></h1>
+        <p class="auth-story__lead">Complete os dados principais. As informações cadastrais ajudam a manter o ecossistema seguro e confiável.</p>
+        <ul class="auth-checklist">
+          <li><i>✓</i><span><strong>Validação institucional</strong><small>Dados da organização verificados.</small></span></li>
+          <li><i>✓</i><span><strong>Acesso protegido</strong><small>Permissões separadas por usuário.</small></span></li>
+          <li><i>✓</i><span><strong>Rastreabilidade</strong><small>Histórico completo das negociações.</small></span></li>
+        </ul>
+      </div>
+      <div class="auth-trust"><span><i>01</i> Tipo de conta</span><span class="is-current"><i>02</i> Dados da organização</span></div>
+    </section>
+
+    <section class="auth-form-side" aria-labelledby="signup-preview-title">
+      <div class="auth-mobile-brand">{% include "partials/auth_brand.html" %}</div>
+      <div class="auth-form-card auth-form-card--wide">
+        <a class="auth-back" href="{% url 'accounts:signup' %}">← Alterar tipo de conta</a>
+        <header class="auth-form-card__header">
+          <span class="auth-step">Cadastro · Etapa 2 de 2</span>
+          <h2 id="signup-preview-title">Dados da {{ account_type }}</h2>
+          <p>Use os dados oficiais da organização e defina o primeiro acesso administrativo.</p>
+        </header>
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger auth-alert" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <form class="auth-form auth-form--signup" method="post" novalidate>
+          {% csrf_token %}
+          <div class="auth-signup-grid">
+            {% for field in form %}
+              <div class="auth-field {% if field.name in 'username email legal_name trade_name cnpj address password1 password2' %}auth-field--wide{% endif %}">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<small class="auth-form-note">{{ field.help_text|safe }}</small>{% endif %}
+                {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+              </div>
+            {% endfor %}
+          </div>
+          <p class="auth-form-note">Ao concluir, você será o administrador principal da organização.</p>
+          <button class="btn btn-primary auth-submit" type="submit">Criar conta <span aria-hidden="true">→</span></button>
+        </form>
+      </div>
+    </section>
+  </main>
 {% endblock %}
