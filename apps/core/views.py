@@ -6,7 +6,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import DatabaseError, connection, transaction
 from django.db.models import Avg, Count, Q
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -29,6 +29,16 @@ from apps.quotes.models import (
 from .forms import PollForm, SupportRequestForm
 from .mixins import StaffWorkspaceView, WorkspaceView
 from .models import AuditEvent, Notification, SupportRequest
+
+
+def page_not_found(request, exception=None):
+    """Renderize uma recuperacao de rota segura e coerente com a plataforma."""
+    return render(
+        request,
+        "404.html",
+        {"requested_path": request.path},
+        status=404,
+    )
 
 
 def get_membership(user):

@@ -1,7 +1,7 @@
 import uuid
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 
@@ -22,6 +22,18 @@ class HomeViewTests(TestCase):
         self.assertIn(
             "https://cdn.jsdelivr.net", response.headers["Content-Security-Policy"]
         )
+
+
+class ErrorPageTests(TestCase):
+    @override_settings(DEBUG=False)
+    def test_unknown_route_uses_custom_404_page(self):
+        response = self.client.get("/rota-que-nao-existe/")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateUsed(response, "404.html")
+        self.assertContains(response, "Esta rota saiu do mapa.", status_code=404)
+        self.assertContains(response, "/rota-que-nao-existe/", status_code=404)
+        self.assertContains(response, "js/error-page.js", status_code=404)
 
 
 class HealthCheckTests(TestCase):
