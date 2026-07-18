@@ -20,7 +20,12 @@
           {% for quote in recent_quotes %}
             <a href="{{ quote.url }}"><span><small>{{ quote.code }}</small><strong>{{ quote.title }}</strong></span><span>{{ quote.offers }}</span><span class="status-badge status-badge--{{ quote.tone }}">{{ quote.status }}</span><span aria-hidden="true">→</span></a>
           {% empty %}
-            <div class="empty-state"><h2>Nenhuma cotação ainda</h2><p>As negociações da organização aparecerão aqui.</p></div>
+            {% url 'quotes:create' as create_quote_url %}
+            {% if can_create_quote %}
+              {% include "partials/empty_state.html" with empty_icon="records" empty_title="Sua primeira cotação começa aqui" empty_message="Publique uma necessidade para receber e comparar propostas de fornecedores." empty_action_url=create_quote_url empty_action_label="Criar cotação" %}
+            {% else %}
+              {% include "partials/empty_state.html" with empty_icon="records" empty_title="Nenhuma cotação ainda" empty_message="As negociações da organização aparecerão aqui assim que forem publicadas." %}
+            {% endif %}
           {% endfor %}
         </div>
       </section>
@@ -32,6 +37,6 @@
       </aside>
     </div>
   {% else %}
-    <section class="empty-state"><h2>Nenhuma organização vinculada</h2><p>Entre em contato com um administrador para receber acesso à equipe.</p></section>
+    {% include "partials/empty_state.html" with empty_icon="organization" empty_eyebrow="Acesso pendente" empty_title="Nenhuma organização vinculada" empty_message="Entre em contato com um administrador para receber acesso à equipe." %}
   {% endif %}
 {% endblock %}

@@ -1146,13 +1146,19 @@ h3 {
 
 .topbar-actions {
   display: flex;
+  align-items: center;
   gap: 1.3rem;
 }
 
 .topbar-actions a {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  padding-block: 0.1rem;
   color: var(--muted);
   font-size: 0.8rem;
   font-weight: 700;
+  line-height: 1;
   text-decoration: none;
 }
 
@@ -1161,8 +1167,6 @@ h3 {
 }
 
 .topbar-actions .topbar-profile {
-  display: inline-flex;
-  align-items: center;
   gap: 0.55rem;
 }
 
@@ -1468,17 +1472,160 @@ h3 {
 }
 
 .empty-state {
-  padding: 4rem 2rem;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 360px;
+  place-items: center;
+  align-content: center;
+  overflow: hidden;
+  padding: clamp(2.5rem, 6vw, 5rem) 2rem;
+  background:
+    radial-gradient(circle at 50% 38%, rgb(31 132 255 / 12%), transparent 32%),
+    linear-gradient(180deg, rgb(14 28 46 / 30%), rgb(8 21 37 / 8%));
   text-align: center;
 }
 
-.empty-state h2 {
-  font-size: 1.5rem;
+.empty-state::after {
+  position: absolute;
+  z-index: -1;
+  inset: auto 12% 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  content: "";
 }
 
-.empty-state p {
+.empty-state__visual {
+  position: relative;
+  display: grid;
+  width: min(500px, 100%);
+  height: 150px;
+  margin-bottom: 1.2rem;
+  place-items: center;
+}
+
+.empty-state__ghosts {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  gap: 0.65rem;
+  opacity: 0.72;
+  mask-image: linear-gradient(90deg, transparent, #000 19%, #000 81%, transparent);
+}
+
+.empty-state__ghosts span {
+  display: grid;
+  width: 72%;
+  height: 2.55rem;
+  grid-template-columns: 1.5rem 1fr 25%;
+  align-items: center;
+  gap: 0.65rem;
+  margin-inline: auto;
+  padding: 0 0.8rem;
+  border: 1px solid rgb(59 91 123 / 44%);
+  border-radius: 0.6rem;
+  background: rgb(14 28 46 / 55%);
+}
+
+.empty-state__ghosts span:first-child {
+  width: 58%;
+  opacity: 0.42;
+  transform: translateX(-18%);
+}
+
+.empty-state__ghosts span:last-child {
+  width: 62%;
+  opacity: 0.3;
+  transform: translateX(16%);
+}
+
+.empty-state__ghosts i,
+.empty-state__ghosts b {
+  display: block;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: #29435e;
+}
+
+.empty-state__ghosts i {
+  width: 1.35rem;
+  height: 1.35rem;
+  background: #1b558b;
+}
+
+.empty-state__icon {
+  position: relative;
+  display: grid;
+  width: 4.8rem;
+  height: 4.8rem;
+  place-items: center;
+  border: 1px solid #286393;
+  border-radius: 1.35rem;
+  color: #71b6ff;
+  background: linear-gradient(145deg, #123b64, #0a2037);
+  box-shadow: 0 18px 45px rgb(0 0 0 / 32%), 0 0 0 10px rgb(31 132 255 / 6%);
+  transform: rotate(-3deg);
+}
+
+.empty-state__icon svg {
+  width: 2.25rem;
+  height: 2.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.empty-state h2 {
+  max-width: 600px;
   margin: 0;
+  font-size: clamp(1.3rem, 2.5vw, 1.75rem);
+}
+
+.empty-state .eyebrow {
+  margin: 0 0 0.55rem;
+}
+
+.empty-state .empty-state__description {
+  max-width: 560px;
+  margin: 0.65rem 0 0;
   color: var(--muted);
+  line-height: 1.65;
+}
+
+.empty-state .button {
+  margin-top: 1.25rem;
+}
+
+.empty-state--compact {
+  min-height: 260px;
+  padding: 2rem 1.25rem;
+}
+
+.empty-state--compact .empty-state__visual {
+  height: 96px;
+  margin-bottom: 0.85rem;
+}
+
+.empty-state--compact .empty-state__icon {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 1rem;
+}
+
+.empty-state--compact .empty-state__icon svg {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+
+.empty-state--compact .empty-state__ghosts span {
+  height: 2rem;
+}
+
+.empty-state--compact h2 {
+  font-size: 1.15rem;
 }
 
 .form-surface {

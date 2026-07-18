@@ -34,7 +34,7 @@
           <span>Ambiente da organização</span>
         </div>
         <nav class="topbar-actions" aria-label="Ações rápidas">
-          <a href="{% url 'core:notifications' %}">Notificações</a>
+          <a class="topbar-notifications" href="{% url 'core:notifications' %}">Notificações</a>
           <a class="topbar-profile" href="{% url 'accounts:profile' %}"><span class="avatar" aria-hidden="true">{{ user.full_name|default:user.email|slice:':1'|upper }}</span><span>Perfil</span></a>
         </nav>
       </header>

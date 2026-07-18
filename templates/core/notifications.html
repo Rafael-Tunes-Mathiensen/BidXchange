@@ -19,7 +19,7 @@
         <time datetime="{{ notification.created_at|date:'c' }}">{{ notification.created_at|date:"d/m/Y H:i" }}</time>
       </article>
     {% empty %}
-      <div class="empty-state"><h2>Nenhuma notificação</h2><p>As atualizações da sua organização aparecerão aqui.</p></div>
+      {% include "partials/empty_state.html" with empty_icon="notifications" empty_eyebrow="Tudo em dia" empty_title="Nenhuma notificação por enquanto" empty_message="Avisaremos aqui quando houver novas propostas, decisões ou atualizações da sua organização." %}
     {% endfor %}
   </section>
 {% endblock %}

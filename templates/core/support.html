@@ -17,11 +17,13 @@
     </section>
     <section class="activity-panel">
       <p class="eyebrow">Histórico</p><h2>Seus chamados</h2>
-      <ol>
+      {% if support_requests %}<ol>
         {% for item in support_requests %}
           <li><strong>{{ item.subject }}</strong><small>{{ item.get_status_display }} · {{ item.created_at|date:"d/m/Y H:i" }}</small>{% if item.response %}<p>{{ item.response }}</p>{% endif %}</li>
-        {% empty %}<li><strong>Nenhum chamado registrado</strong><small>Use o formulário para falar com a equipe.</small></li>{% endfor %}
-      </ol>
+        {% endfor %}
+      </ol>{% else %}
+        {% include "partials/empty_state.html" with empty_icon="support" empty_compact=True empty_title="Nenhum chamado aberto" empty_message="Quando você enviar uma solicitação, o andamento ficará organizado aqui." %}
+      {% endif %}
     </section>
   </div>
 {% endblock %}

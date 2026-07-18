@@ -118,17 +118,13 @@
                 {% endif %}
               </tr>
             {% empty %}
-              <tr><td colspan="{% if can_manage_team %}6{% else %}5{% endif %}">Nenhum membro foi encontrado nesta organizacao.</td></tr>
+              <tr><td colspan="{% if can_manage_team %}6{% else %}5{% endif %}">{% include "partials/empty_state.html" with empty_icon="people" empty_compact=True empty_title="Equipe ainda vazia" empty_message="Adicione pessoas para distribuir solicitações e aprovações." %}</td></tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
     </section>
   {% else %}
-    <section class="empty-state">
-      <p class="eyebrow">Equipe</p>
-      <h1>Nenhuma organizacao vinculada</h1>
-      <p>Quando sua conta for vinculada a uma organizacao, os acessos da equipe aparecerao aqui.</p>
-    </section>
+    {% include "partials/empty_state.html" with empty_icon="people" empty_eyebrow="Equipe" empty_title="Nenhuma organização vinculada" empty_message="Quando sua conta for vinculada a uma organização, os acessos da equipe aparecerão aqui." %}
   {% endif %}
 {% endblock %}

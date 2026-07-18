@@ -40,7 +40,14 @@
         </table>
       </div>
     {% else %}
-      <div class="empty-state"><h2>Nada por aqui ainda</h2><p>{{ empty_message }}</p></div>
+      {% if primary_url %}
+        {% include "partials/empty_state.html" with empty_icon="records" empty_title="Nada por aqui ainda" empty_message=empty_message empty_action_url=primary_url empty_action_label=primary_label %}
+      {% elif primary_url_name %}
+        {% url primary_url_name as empty_primary_url %}
+        {% include "partials/empty_state.html" with empty_icon="records" empty_title="Nada por aqui ainda" empty_message=empty_message empty_action_url=empty_primary_url empty_action_label=primary_label %}
+      {% else %}
+        {% include "partials/empty_state.html" with empty_icon="records" empty_title="Nada por aqui ainda" empty_message=empty_message %}
+      {% endif %}
     {% endif %}
   </section>
 {% endblock %}

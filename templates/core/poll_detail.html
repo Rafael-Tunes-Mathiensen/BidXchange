@@ -18,7 +18,7 @@
           <form method="post">{% csrf_token %}<input type="hidden" name="option" value="{{ option.id }}"><button class="button button--small" type="submit">{% if current_vote and current_vote.option_id == option.id %}Voto atual{% else %}Votar{% endif %}</button></form>
         {% endif %}
       </article>
-    {% empty %}<div class="empty-state"><h2>Sem opções</h2><p>Não há propostas atuais nesta votação.</p></div>{% endfor %}
+    {% empty %}{% include "partials/empty_state.html" with empty_icon="poll" empty_title="Votação sem opções" empty_message="Ainda não há propostas disponíveis para participar desta decisão." %}{% endfor %}
   </section>
   {% if not participant %}<p class="notice notice--info">Você pode acompanhar o resultado, mas não foi incluído como participante.</p>{% endif %}
 {% endblock %}

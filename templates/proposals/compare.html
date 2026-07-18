@@ -52,7 +52,7 @@
         </table>
       </div>
     {% else %}
-      <div class="empty-state"><h2>Nenhuma proposta atual</h2><p>As ofertas recebidas aparecerão aqui.</p></div>
+      {% include "partials/empty_state.html" with empty_icon="records" empty_title="Aguardando as primeiras propostas" empty_message="As ofertas dos fornecedores aparecerão aqui, prontas para comparação, assim que forem enviadas." %}
     {% endif %}
   </section>
 {% endblock %}

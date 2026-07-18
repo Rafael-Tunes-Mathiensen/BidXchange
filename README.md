@@ -167,6 +167,17 @@ projeto e abre a pasta no VS Code.
 
 Veja os detalhes em [docs/SETUP_WINDOWS.md](docs/SETUP_WINDOWS.md).
 
+## Dados de demonstração
+
+Depois de preparar o ambiente, execute `carregar-dados-exemplo.cmd` com duplo
+clique para incluir um cenário completo de demonstração. A carga é idempotente:
+ela verifica e reutiliza e-mails, CNPJs, categorias, cotações e demais vínculos,
+portanto pode ser executada novamente sem duplicar os registros.
+
+As novas contas usam a senha local `BidXchange-Demo-2026!`. Para escolher outra
+senha, defina antes a variável de ambiente `BIDXCHANGE_DEMO_PASSWORD`. Contas que
+já existirem nunca têm sua senha alterada pela carga.
+
 ## Mapa de arquitetura com Graphify
 
 O Graphify faz parte do fluxo de desenvolvimento do projeto. Ele gera localmente
