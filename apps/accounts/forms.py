@@ -119,9 +119,7 @@ class EmailAuthenticationForm(AuthenticationForm):
 
     username = forms.EmailField(
         label="E-mail",
-        widget=forms.EmailInput(
-            attrs={"autofocus": True, "autocomplete": "email"}
-        ),
+        widget=forms.EmailInput(attrs={"autofocus": True, "autocomplete": "email"}),
     )
 
 
