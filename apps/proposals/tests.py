@@ -12,7 +12,9 @@ from apps.quotes.models import Category, Quote
 
 class ProposalConstraintsTests(TestCase):
     def setUp(self):
-        self.user = get_user_model().objects.create_user(username="supplier-user")
+        self.user = get_user_model().objects.create_user(
+            email="supplier-user@example.com", full_name="Supplier User"
+        )
         self.institution = Organization.objects.create(
             kind=Organization.Kind.INSTITUTION,
             legal_name="Instituicao Teste",

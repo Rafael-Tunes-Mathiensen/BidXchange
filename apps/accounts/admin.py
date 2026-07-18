@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
+from .forms import AdminUserChangeForm, AdminUserCreationForm
 from .models import Organization, OrganizationMembership, User
 
 
@@ -8,11 +9,43 @@ from .models import Organization, OrganizationMembership, User
 class BidXchangeUserAdmin(UserAdmin):
     """Administracao do modelo de usuario do projeto."""
 
-    list_display = ("username", "email", "account_type", "is_staff", "is_active")
+    form = AdminUserChangeForm
+    add_form = AdminUserCreationForm
+    list_display = ("email", "full_name", "account_type", "is_staff", "is_active")
     list_filter = ("account_type", "is_staff", "is_superuser", "is_active")
-    fieldsets = UserAdmin.fieldsets + (("BidXchange", {"fields": ("account_type",)}),)
-    add_fieldsets = UserAdmin.add_fieldsets + (
-        ("BidXchange", {"fields": ("email", "account_type")}),
+    ordering = ("email",)
+    search_fields = ("email", "full_name")
+    fieldsets = (
+        (None, {"fields": ("email", "password")}),
+        ("Dados pessoais", {"fields": ("full_name", "account_type")}),
+        (
+            "Permissoes",
+            {
+                "fields": (
+                    "is_active",
+                    "is_staff",
+                    "is_superuser",
+                    "groups",
+                    "user_permissions",
+                )
+            },
+        ),
+        ("Datas importantes", {"fields": ("last_login", "date_joined")}),
+    )
+    add_fieldsets = (
+        (
+            None,
+            {
+                "classes": ("wide",),
+                "fields": (
+                    "email",
+                    "full_name",
+                    "account_type",
+                    "password1",
+                    "password2",
+                ),
+            },
+        ),
     )
 
 
@@ -27,4 +60,4 @@ class OrganizationAdmin(admin.ModelAdmin):
 class OrganizationMembershipAdmin(admin.ModelAdmin):
     list_display = ("user", "organization", "role", "is_active")
     list_filter = ("role", "is_active")
-    search_fields = ("user__username", "user__email", "organization__legal_name")
+    search_fields = ("user__full_name", "user__email", "organization__legal_name")

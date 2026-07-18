@@ -1,0 +1,13 @@
+{% load static %}
+<span class="brand-logo{% if brand_variant %} brand-logo--{{ brand_variant }}{% endif %}" aria-hidden="true">
+  <span class="brand-logo__mark">
+    <img src="{% static 'images/IconeBranco.svg' %}" alt="" width="48" height="48">
+  </span>
+  <img
+    class="brand-logo__wordmark"
+    src="{% static 'images/TextoEstilizadoBidXchangeBranco.svg' %}"
+    alt=""
+    width="160"
+    height="48"
+  >
+</span>

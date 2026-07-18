@@ -215,7 +215,7 @@ class TeamView(WorkspaceView):
             team_members = list(
                 self.active_membership.organization.memberships.select_related(
                     "user"
-                ).order_by("role", "user__username")
+                ).order_by("role", "user__full_name", "user__email")
             )
             context.update(
                 {

@@ -21,16 +21,16 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options) -> None:
-        username = required_env("DJANGO_SUPERUSER_USERNAME")
         email = required_env("DJANGO_SUPERUSER_EMAIL")
+        full_name = os.getenv("DJANGO_SUPERUSER_NAME", "Administrador").strip()
         password = required_env("DJANGO_SUPERUSER_PASSWORD")
         user_model = get_user_model()
 
         user, created = user_model.objects.select_for_update().get_or_create(
-            username=username,
-            defaults={"email": email},
+            email=email.lower(),
+            defaults={"full_name": full_name},
         )
-        user.email = email
+        user.full_name = full_name
         user.is_active = True
         user.is_staff = True
         user.is_superuser = True
@@ -51,4 +51,4 @@ class Command(BaseCommand):
         user.save()
 
         action = "criado" if created else "atualizado"
-        self.stdout.write(self.style.SUCCESS(f"Superusuario {username} {action}."))
+        self.stdout.write(self.style.SUCCESS(f"Superusuario {email} {action}."))

@@ -62,13 +62,14 @@ Adicione temporariamente no web service:
 
 ```text
 DJANGO_BOOTSTRAP_SUPERUSER=true
-DJANGO_SUPERUSER_USERNAME=<usuario-administrador>
 DJANGO_SUPERUSER_EMAIL=<e-mail-administrador>
+DJANGO_SUPERUSER_NAME=<nome-completo-administrador>
 DJANGO_SUPERUSER_PASSWORD=<senha-temporaria>
 ```
 
 Inicie um deploy e confirme no log a mensagem de criacao. Em seguida, remova as
-quatro variaveis do Render. Troque a senha no primeiro acesso. Nunca coloque
+quatro variaveis do Render. O e-mail e a credencial de acesso; o UUID permanece
+como identificador tecnico da conta. Troque a senha no primeiro acesso. Nunca coloque
 essas credenciais em `.env.example`, `render.yaml`, logs, commits ou capturas de
 tela.
 

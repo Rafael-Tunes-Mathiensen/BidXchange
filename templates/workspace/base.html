@@ -6,13 +6,13 @@
   <div class="workspace-shell">
     <aside class="workspace-sidebar" aria-label="Navegação do espaço de trabalho">
       <a class="workspace-brand" href="{% url 'dashboard:index' %}" aria-label="BidXchange — painel">
-        <span class="wordmark wordmark--light"><span>Bid</span>Xchange</span>
+        {% include "partials/brand_logo.html" with brand_variant="workspace" %}
       </a>
       {% include "workspace/navigation.html" %}
       <div class="workspace-sidebar__footer">
         <a href="{% url 'accounts:profile' %}">
-          <span class="avatar" aria-hidden="true">{{ user.get_username|slice:':1'|upper }}</span>
-          <span><strong>{{ user.get_full_name|default:user.get_username }}</strong><small>{{ workspace_privilege }}</small></span>
+          <span class="avatar" aria-hidden="true">{{ user.full_name|default:user.email|slice:':1'|upper }}</span>
+          <span><strong>{{ user.full_name|default:user.email }}</strong><small>{{ workspace_privilege }}</small></span>
         </a>
         <form action="{% url 'accounts:logout' %}" method="post">
           {% csrf_token %}
@@ -35,7 +35,7 @@
         </div>
         <nav class="topbar-actions" aria-label="Ações rápidas">
           <a href="{% url 'core:notifications' %}">Notificações</a>
-          <a class="topbar-profile" href="{% url 'accounts:profile' %}"><span class="avatar" aria-hidden="true">{{ user.get_username|slice:':1'|upper }}</span><span>Perfil</span></a>
+          <a class="topbar-profile" href="{% url 'accounts:profile' %}"><span class="avatar" aria-hidden="true">{{ user.full_name|default:user.email|slice:':1'|upper }}</span><span>Perfil</span></a>
         </nav>
       </header>
       <main id="conteudo" class="workspace-main">

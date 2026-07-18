@@ -1,7 +1,9 @@
 <footer class="site-footer">
   <div class="site-footer__inner">
     <div>
-      <strong>BidXchange</strong>
+      <a class="site-footer__brand" href="{% url 'core:home' %}" aria-label="BidXchange — início">
+        {% include "partials/brand_logo.html" with brand_variant="footer" %}
+      </a>
       <p>Cotações institucionais mais claras, competitivas e rastreáveis.</p>
     </div>
     <nav aria-label="Links do rodapé">

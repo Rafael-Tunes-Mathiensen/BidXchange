@@ -8,18 +8,20 @@ from apps.accounts.models import Organization, OrganizationMembership
 class TeamManagementTests(TestCase):
     def setUp(self):
         self.owner = get_user_model().objects.create_user(
-            username="owner", email="owner@example.com", password="test-password"
+            email="owner@example.com", full_name="Owner", password="test-password"
         )
         self.member = get_user_model().objects.create_user(
-            username="member", email="member@example.com", password="test-password"
+            email="member@example.com", full_name="Member", password="test-password"
         )
         self.new_member = get_user_model().objects.create_user(
-            username="new-member",
             email="new-member@example.com",
+            full_name="New Member",
             password="test-password",
         )
         self.outsider = get_user_model().objects.create_user(
-            username="outsider", email="outsider@example.com", password="test-password"
+            email="outsider@example.com",
+            full_name="Outsider",
+            password="test-password",
         )
         self.organization = Organization.objects.create(
             kind=Organization.Kind.INSTITUTION,
@@ -68,7 +70,7 @@ class TeamManagementTests(TestCase):
             {
                 "action": "add",
                 "organization": str(self.organization.id),
-                "identifier": self.new_member.username,
+                "identifier": self.new_member.email,
                 "role": OrganizationMembership.Role.APPROVER,
             },
         )

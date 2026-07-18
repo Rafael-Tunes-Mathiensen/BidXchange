@@ -7,7 +7,9 @@
     <div class="hero__glow" aria-hidden="true"></div>
     <div class="hero__inner">
       <div class="hero__content">
-        <p class="hero__brandline"><span class="wordmark wordmark--hero"><span>Bid</span>Xchange</span></p>
+        <div class="hero__brandline">
+          {% include "partials/brand_logo.html" with brand_variant="hero" %}
+        </div>
         <p class="eyebrow">Cotação reversa para instituições de ensino</p>
         <h1 id="hero-title">Fornecedores disputam.<br><span>Sua equipe decide melhor.</span></h1>
         <p class="hero__description">

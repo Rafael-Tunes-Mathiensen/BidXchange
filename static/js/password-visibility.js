@@ -18,16 +18,74 @@ document.addEventListener("DOMContentLoaded", () => {
     toggle.setAttribute("aria-controls", field.id);
     toggle.setAttribute("aria-label", "Mostrar senha");
     toggle.setAttribute("aria-pressed", "false");
-    toggle.textContent = "👁";
+    toggle.setAttribute("title", "Mostrar senha");
+    toggle.innerHTML = `
+      <svg class="password-visibility-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"></path>
+        <circle cx="12" cy="12" r="2.75"></circle>
+        <path class="password-visibility-icon__slash" d="m4 4 16 16"></path>
+      </svg>
+    `;
 
     toggle.addEventListener("click", () => {
       const reveal = field.type === "password";
       field.type = reveal ? "text" : "password";
       toggle.setAttribute("aria-pressed", String(reveal));
       toggle.setAttribute("aria-label", reveal ? "Ocultar senha" : "Mostrar senha");
+      toggle.setAttribute("title", reveal ? "Ocultar senha" : "Mostrar senha");
       toggle.classList.toggle("is-revealed", reveal);
     });
 
     wrapper.appendChild(toggle);
   });
+
+  const primaryPassword = document.querySelector('input[name="password1"]');
+  const confirmationPassword = document.querySelector('input[name="password2"]');
+  const guidance = document.querySelector("[data-password-guidance]");
+  const matchWarning = document.querySelector("[data-password-match]");
+
+  if (!primaryPassword || !confirmationPassword || !guidance || !matchWarning) {
+    return;
+  }
+
+  const normalize = (value) =>
+    value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+
+  const personalTokens = () => {
+    const fullName = document.querySelector('input[name="full_name"]')?.value || "";
+    const email = document.querySelector('input[name="email"]')?.value || "";
+    return normalize(`${fullName} ${email.split("@", 1)[0]}`)
+      .split(/[^a-z0-9]+/)
+      .filter((token) => token.length >= 3);
+  };
+
+  const updatePasswordGuidance = () => {
+    const password = primaryPassword.value;
+    const normalizedPassword = normalize(password);
+    const missingRules = {
+      length: password.length < 12,
+      numeric: /^\d+$/.test(password),
+      personal: personalTokens().some((token) => normalizedPassword.includes(token)),
+    };
+
+    let missingCount = 0;
+    guidance.querySelectorAll("[data-password-rule]").forEach((rule) => {
+      const isMissing = missingRules[rule.dataset.passwordRule];
+      rule.hidden = !isMissing;
+      missingCount += Number(isMissing);
+    });
+
+    guidance.hidden = password.length === 0 || missingCount === 0;
+    matchWarning.hidden =
+      confirmationPassword.value.length === 0 ||
+      confirmationPassword.value === password;
+  };
+
+  primaryPassword.addEventListener("input", updatePasswordGuidance);
+  confirmationPassword.addEventListener("input", updatePasswordGuidance);
+  document.querySelector('input[name="full_name"]')?.addEventListener("input", updatePasswordGuidance);
+  document.querySelector('input[name="email"]')?.addEventListener("input", updatePasswordGuidance);
 });

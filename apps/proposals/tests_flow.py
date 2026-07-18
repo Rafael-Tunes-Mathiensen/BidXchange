@@ -14,11 +14,13 @@ from apps.quotes.models import Category, InternalPoll, PollVote, Quote
 class MarketplaceFlowTests(TestCase):
     def setUp(self):
         self.institution_user = get_user_model().objects.create_user(
-            username="institution-owner",
+            email="institution-owner@example.com",
+            full_name="Institution Owner",
             password="Strong-Local-Password-2026!",
         )
         self.supplier_user = get_user_model().objects.create_user(
-            username="supplier-owner",
+            email="supplier-owner@example.com",
+            full_name="Supplier Owner",
             password="Strong-Local-Password-2026!",
         )
         self.institution = Organization.objects.create(

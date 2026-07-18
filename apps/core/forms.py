@@ -44,7 +44,7 @@ class PollForm(forms.ModelForm):
         self.fields["participants"].queryset = (
             organization.memberships.filter(is_active=True, user__is_active=True)
             .select_related("user")
-            .order_by("user__first_name", "user__username")
+            .order_by("user__full_name", "user__email")
         )
 
     def clean_closes_at(self):

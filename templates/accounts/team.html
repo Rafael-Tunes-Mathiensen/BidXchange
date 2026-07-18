@@ -38,7 +38,7 @@
         <div>
           <p class="eyebrow">Administracao</p>
           <h2 id="add-member-title">Adicionar membro</h2>
-          <p>Informe o e-mail ou usuario de uma conta existente e escolha o cargo.</p>
+          <p>Informe o e-mail de uma conta existente e escolha o cargo.</p>
         </div>
         <form class="form-stack team-add-form" method="post">
           {% csrf_token %}
@@ -81,7 +81,7 @@
           <tbody>
             {% for membership in team_members %}
               <tr>
-                <th scope="row"><strong>{{ membership.user.get_full_name|default:membership.user.get_username }}</strong></th>
+                <th scope="row"><strong>{{ membership.user.full_name|default:membership.user.email }}</strong></th>
                 <td>{{ membership.user.email|default:"-" }}</td>
                 <td>{{ membership.role_label }}</td>
                 <td>{% if membership.user.last_login %}{{ membership.user.last_login|date:"d/m/Y H:i" }}{% else %}-{% endif %}</td>
@@ -97,7 +97,7 @@
                           <input type="hidden" name="action" value="change-role">
                           <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
                           <input type="hidden" name="membership" value="{{ membership.id }}">
-                          <label class="visually-hidden" for="role-{{ membership.id }}">Cargo de {{ membership.user.get_username }}</label>
+                          <label class="visually-hidden" for="role-{{ membership.id }}">Cargo de {{ membership.user.full_name|default:membership.user.email }}</label>
                           <select id="role-{{ membership.id }}" name="role">
                             {% for value, label in manageable_roles %}<option value="{{ value }}" {% if value == membership.role %}selected{% endif %}>{{ label }}</option>{% endfor %}
                           </select>

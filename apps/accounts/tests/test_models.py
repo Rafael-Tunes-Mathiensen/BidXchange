@@ -12,7 +12,8 @@ from apps.accounts.models import Organization, OrganizationMembership
 class UserModelTests(TestCase):
     def test_user_uses_uuid_and_hashes_password(self):
         user = get_user_model().objects.create_user(
-            username="instituicao",
+            email="instituicao@example.com",
+            full_name="Instituicao Teste",
             password="a-local-test-password",
         )
 
@@ -21,8 +22,12 @@ class UserModelTests(TestCase):
         self.assertTrue(user.check_password("a-local-test-password"))
 
     def test_only_one_active_owner_is_allowed_per_organization(self):
-        first = get_user_model().objects.create_user(username="owner-one")
-        second = get_user_model().objects.create_user(username="owner-two")
+        first = get_user_model().objects.create_user(
+            email="owner-one@example.com", full_name="Owner One"
+        )
+        second = get_user_model().objects.create_user(
+            email="owner-two@example.com", full_name="Owner Two"
+        )
         organization = Organization.objects.create(
             kind=Organization.Kind.INSTITUTION,
             legal_name="Escola Teste",
@@ -45,15 +50,16 @@ class UserModelTests(TestCase):
 
     def test_ensure_superuser_uses_environment_without_plaintext_storage(self):
         environment = {
-            "DJANGO_SUPERUSER_USERNAME": "Admin",
             "DJANGO_SUPERUSER_EMAIL": "admin@example.com",
+            "DJANGO_SUPERUSER_NAME": "Administrador BidXchange",
             "DJANGO_SUPERUSER_PASSWORD": "Temporary-Test-Password-123!",
         }
 
         with patch.dict("os.environ", environment, clear=False):
             call_command("ensure_superuser")
 
-        admin = get_user_model().objects.get(username="Admin")
+        admin = get_user_model().objects.get(email="admin@example.com")
+        self.assertEqual(admin.full_name, "Administrador BidXchange")
         self.assertTrue(admin.is_staff)
         self.assertTrue(admin.is_superuser)
         self.assertEqual(admin.account_type, get_user_model().AccountType.ADMIN)

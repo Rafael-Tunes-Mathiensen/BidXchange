@@ -2,9 +2,12 @@
 
 from django import forms
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import (
+    AuthenticationForm,
+    UserChangeForm,
+    UserCreationForm,
+)
 from django.db import transaction
-from django.db.models import Q
 
 from .models import Organization, OrganizationMembership
 
@@ -44,8 +47,7 @@ def validate_cnpj(value):
 class OrganizationSignupForm(UserCreationForm):
     """Crie usuario, organizacao e vinculo administrador atomicamente."""
 
-    first_name = forms.CharField(label="Nome", max_length=150)
-    last_name = forms.CharField(label="Sobrenome", max_length=150)
+    full_name = forms.CharField(label="Nome completo", max_length=150)
     email = forms.EmailField(label="E-mail do responsavel")
     legal_name = forms.CharField(label="Razao social", max_length=150)
     trade_name = forms.CharField(label="Nome fantasia", max_length=150, required=False)
@@ -56,9 +58,7 @@ class OrganizationSignupForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = get_user_model()
         fields = (
-            "username",
-            "first_name",
-            "last_name",
+            "full_name",
             "email",
             "legal_name",
             "trade_name",
@@ -72,7 +72,6 @@ class OrganizationSignupForm(UserCreationForm):
     def __init__(self, *args, organization_kind, **kwargs):
         super().__init__(*args, **kwargs)
         self.organization_kind = organization_kind
-        self.fields["username"].label = "Usuario"
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
@@ -115,6 +114,29 @@ class OrganizationSignupForm(UserCreationForm):
         return user
 
 
+class EmailAuthenticationForm(AuthenticationForm):
+    """Apresente e valide o identificador de acesso como e-mail."""
+
+    username = forms.EmailField(
+        label="E-mail",
+        widget=forms.EmailInput(
+            attrs={"autofocus": True, "autocomplete": "email"}
+        ),
+    )
+
+
+class AdminUserCreationForm(UserCreationForm):
+    class Meta:
+        model = get_user_model()
+        fields = ("email", "full_name", "account_type")
+
+
+class AdminUserChangeForm(UserChangeForm):
+    class Meta:
+        model = get_user_model()
+        fields = "__all__"
+
+
 class OrganizationProfileForm(forms.ModelForm):
     """Atualize os dados operacionais da organizacao sem alterar seu CNPJ."""
 
@@ -133,23 +155,15 @@ class OrganizationProfileForm(forms.ModelForm):
 class TeamMemberAddForm(forms.Form):
     """Adicione somente contas existentes a uma organizacao."""
 
-    identifier = forms.CharField(
-        label="E-mail ou usuário",
-        max_length=150,
+    identifier = forms.EmailField(
+        label="E-mail",
         help_text="A conta precisa já existir no BidXchange.",
     )
     role = forms.ChoiceField(label="Cargo", choices=MANAGEABLE_ROLE_CHOICES)
 
     def clean_identifier(self):
         identifier = self.cleaned_data["identifier"].strip()
-        user_model = get_user_model()
-        user = (
-            user_model.objects.filter(
-                Q(username__iexact=identifier) | Q(email__iexact=identifier)
-            )
-            .order_by("username")
-            .first()
-        )
+        user = get_user_model().objects.filter(email__iexact=identifier).first()
         if user is None:
             raise forms.ValidationError("Nenhuma conta ativa foi encontrada.")
         if not user.is_active:

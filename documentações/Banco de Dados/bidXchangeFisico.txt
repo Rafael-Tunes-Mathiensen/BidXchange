@@ -66,10 +66,8 @@ CREATE TABLE public.accounts_user (
     password character varying(128) NOT NULL,
     last_login timestamp with time zone,
     is_superuser boolean NOT NULL,
-    username character varying(150) NOT NULL,
-    first_name character varying(150) NOT NULL,
-    last_name character varying(150) NOT NULL,
     email character varying(254) NOT NULL,
+    full_name character varying(150) NOT NULL,
     is_staff boolean NOT NULL,
     is_active boolean NOT NULL,
     date_joined timestamp with time zone NOT NULL,
@@ -639,11 +637,11 @@ ALTER TABLE ONLY public.accounts_user_user_permissions
 
 
 --
--- Name: accounts_user accounts_user_username_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: accounts_user accounts_user_email_b2644a56_uniq; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.accounts_user
-    ADD CONSTRAINT accounts_user_username_key UNIQUE (username);
+    ADD CONSTRAINT accounts_user_email_b2644a56_uniq UNIQUE (email);
 
 
 --
@@ -1028,10 +1026,10 @@ CREATE INDEX accounts_user_user_permissions_user_id_e4f0a161 ON public.accounts_
 
 
 --
--- Name: accounts_user_username_6088629e_like; Type: INDEX; Schema: public; Owner: -
+-- Name: accounts_user_email_b2644a56_like; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX accounts_user_username_6088629e_like ON public.accounts_user USING btree (username varchar_pattern_ops);
+CREATE INDEX accounts_user_email_b2644a56_like ON public.accounts_user USING btree (email varchar_pattern_ops);
 
 
 --

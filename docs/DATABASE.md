@@ -8,7 +8,9 @@ consulta academica.
 ## Modelo de dominio
 
 - `accounts`: usuarios, organizacoes e membros com papeis de solicitante,
-  aprovador, administrador da organizacao ou membro.
+  aprovador, administrador da organizacao ou membro. Usuarios sao identificados
+  tecnicamente por UUID, autenticados por e-mail unico e exibidos por nome completo;
+  nao existe identificador publico de usuario separado.
 - `quotes`: categorias, cotacoes, fornecedores favoritos e votacoes internas.
 - `proposals`: historico de propostas, proposta ativa e avaliacao do fornecedor
   vencedor.

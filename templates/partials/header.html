@@ -1,7 +1,7 @@
 <header class="site-header">
   <div class="site-header__inner">
     <a class="brand" href="{% url 'core:home' %}" aria-label="BidXchange — início">
-      <span class="wordmark"><span>Bid</span>Xchange</span>
+      {% include "partials/brand_logo.html" with brand_variant="header" %}
     </a>
 
     <nav class="desktop-nav" aria-label="Navegação principal">

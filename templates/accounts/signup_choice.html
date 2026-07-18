@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Criar conta | BidXchange{% endblock %}
 
@@ -13,7 +14,11 @@
         <h1>Um mercado mais <em>eficiente</em> para todos.</h1>
         <p class="auth-story__lead">Escolha como sua organização participa e configure um ambiente preparado para o seu fluxo.</p>
         <div class="auth-network" aria-hidden="true">
-          <div class="auth-network__center"><span class="auth-brand__mark"><span></span><span></span></span></div>
+          <div class="auth-network__center">
+            <span class="brand-logo__mark brand-logo__mark--network">
+              <img src="{% static 'images/IconeBranco.svg' %}" alt="" width="48" height="48">
+            </span>
+          </div>
           <div class="auth-network__node auth-network__node--one"><b>IE</b><small>Instituição</small></div>
           <div class="auth-network__node auth-network__node--two"><b>F1</b><small>Fornecedor</small></div>
           <div class="auth-network__node auth-network__node--three"><b>F2</b><small>Fornecedor</small></div>

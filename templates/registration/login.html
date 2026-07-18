@@ -49,13 +49,13 @@
         </header>
 
         {% if form.non_field_errors %}
-          <div class="alert alert-danger auth-alert" role="alert">Não foi possível entrar. Revise seu usuário e sua senha.</div>
+          <div class="alert alert-danger auth-alert" role="alert">Não foi possível entrar. Revise seu e-mail e sua senha.</div>
         {% endif %}
 
         <form class="auth-form" method="post" novalidate>
           {% csrf_token %}
           <div class="auth-field">
-            <label for="{{ form.username.id_for_label }}">Usuário</label>
+            <label for="{{ form.username.id_for_label }}">E-mail</label>
             <div class="auth-input-wrap">
               <span class="auth-input-icon" aria-hidden="true">@</span>
               {{ form.username }}

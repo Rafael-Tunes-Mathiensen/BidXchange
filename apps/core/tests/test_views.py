@@ -40,11 +40,13 @@ class HealthCheckTests(TestCase):
 class NavigationAccessTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
-            username="compras",
+            email="compras@example.com",
+            full_name="Equipe de Compras",
             password="uma-senha-local-forte",
         )
         self.staff_user = get_user_model().objects.create_user(
-            username="gestao",
+            email="gestao@example.com",
+            full_name="Equipe de Gestao",
             password="outra-senha-local-forte",
             is_staff=True,
         )

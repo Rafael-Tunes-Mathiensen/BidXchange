@@ -41,7 +41,8 @@
         <p class="eyebrow">Conta</p>
         <h2>Acesso e equipe</h2>
         <dl>
-          <div><dt>Usuário</dt><dd>{{ user.get_username }}</dd></div>
+          <div><dt>Nome</dt><dd>{{ user.full_name }}</dd></div>
+          <div><dt>E-mail</dt><dd>{{ user.email }}</dd></div>
           <div><dt>Privilégio</dt><dd>{{ workspace_privilege }}</dd></div>
           <div><dt>Status</dt><dd>{% if organization.is_active %}Ativo{% else %}Inativo{% endif %}</dd></div>
           <div><dt>Equipe</dt><dd>{{ team_size }} membro{{ team_size|pluralize:"s" }}</dd></div>
