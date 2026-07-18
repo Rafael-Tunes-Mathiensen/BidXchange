@@ -11,7 +11,7 @@
   </section>
   <section class="poll-options" aria-label="Opções da votação">
     {% for option in options %}
-      <article class="poll-option {% if current_vote and current_vote.option_id == option.id %}is-selected{% endif %}">
+      <article class="poll-option {% if current_vote and current_vote.option_id == option.id %}is-selected{% endif %}" data-votes="{{ option.vote_count }}">
         <div><strong>{{ option.label }}</strong><p>R$ {{ option.proposal.amount }} · entrega {{ option.proposal.delivery_date|date:"d/m/Y" }}</p></div>
         <span>{{ option.vote_count }} voto{{ option.vote_count|pluralize:"s" }}</span>
         {% if can_vote %}

@@ -34,7 +34,11 @@
           <span>Ambiente da organização</span>
         </div>
         <nav class="topbar-actions" aria-label="Ações rápidas">
-          <a class="topbar-notifications" href="{% url 'core:notifications' %}">Notificações</a>
+          <a class="topbar-notifications" href="{% url 'core:notifications' %}" {% if active_section == "notifications" %}aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+            <span class="topbar-notifications__label">Notificações</span>
+            {% if unread_count %}<span class="topbar-notifications__badge" aria-label="{{ unread_count }} não lida{{ unread_count|pluralize:'s' }}">{{ unread_count }}</span>{% endif %}
+          </a>
           <a class="topbar-profile" href="{% url 'accounts:profile' %}"><span class="avatar" aria-hidden="true">{{ user.full_name|default:user.email|slice:':1'|upper }}</span><span>Perfil</span></a>
         </nav>
       </header>

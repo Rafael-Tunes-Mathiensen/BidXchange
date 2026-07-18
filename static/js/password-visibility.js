@@ -48,6 +48,18 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
+  guidance.id ||= "password-guidance";
+  matchWarning.id ||= "password-match";
+  const describeWith = (field, id) => {
+    const ids = new Set(
+      (field.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean),
+    );
+    ids.add(id);
+    field.setAttribute("aria-describedby", [...ids].join(" "));
+  };
+  describeWith(primaryPassword, guidance.id);
+  describeWith(confirmationPassword, matchWarning.id);
+
   const normalize = (value) =>
     value
       .normalize("NFD")
@@ -79,9 +91,17 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     guidance.hidden = password.length === 0 || missingCount === 0;
-    matchWarning.hidden =
+    if (password.length > 0 && missingCount > 0) {
+      primaryPassword.setAttribute("aria-invalid", "true");
+    } else {
+      primaryPassword.removeAttribute("aria-invalid");
+    }
+    const passwordsMatchOrEmpty =
       confirmationPassword.value.length === 0 ||
       confirmationPassword.value === password;
+    matchWarning.hidden = passwordsMatchOrEmpty;
+    if (passwordsMatchOrEmpty) confirmationPassword.removeAttribute("aria-invalid");
+    else confirmationPassword.setAttribute("aria-invalid", "true");
   };
 
   primaryPassword.addEventListener("input", updatePasswordGuidance);

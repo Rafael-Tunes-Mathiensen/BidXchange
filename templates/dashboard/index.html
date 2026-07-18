@@ -32,7 +32,7 @@
       <aside class="priority-panel" aria-labelledby="priority-title">
         <p class="eyebrow">Próximas ações</p><h2 id="priority-title">Prioridades</h2>
         <ol>
-          {% for item in priorities %}<li><a href="{{ item.url }}"><strong>{{ item.title }}</strong><small>{{ item.meta }}</small></a></li>{% empty %}<li><span><strong>Nenhuma pendência imediata</strong><small>O ambiente está em dia.</small></span></li>{% endfor %}
+          {% for item in priorities %}<li><a href="{{ item.url }}"><strong>{{ item.title }}</strong><small>{{ item.meta }}</small></a></li>{% empty %}<li class="priority-empty"><i aria-hidden="true">✓</i><span><strong>Nenhuma pendência imediata</strong><small>O ambiente está em dia.</small></span></li>{% endfor %}
         </ol>
       </aside>
     </div>

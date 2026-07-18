@@ -25,7 +25,7 @@
           <div><strong>{{ selected_thread.name }}</strong><small>{{ selected_thread.subject }}</small></div>
           <span class="status-badge {% if selected_thread.closed %}status-badge--neutral{% else %}status-badge--success{% endif %}">{% if selected_thread.closed %}Encerrada{% else %}Canal autorizado{% endif %}</span>
         </header>
-        <div class="message-stream" aria-live="polite">
+        <div class="message-stream" data-message-stream aria-live="polite">
           {% for message in selected_thread.messages %}
             <article class="message {% if message.sender_id == user.id %}message--mine{% endif %}">
               <strong>{% if message.sender_id == user.id %}Você{% else %}{{ message.sender }}{% endif %}</strong>
@@ -37,7 +37,7 @@
           {% endfor %}
         </div>
         {% if not selected_thread.closed %}
-          <form class="message-composer" method="post">
+          <form class="message-composer" data-message-composer method="post">
             {% csrf_token %}
             <label for="{{ message_form.content.id_for_label }}">{{ message_form.content.label }}</label>
             {{ message_form.content }}

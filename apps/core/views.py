@@ -282,7 +282,7 @@ class RatingCreateView(WorkspaceView):
 class NotificationsView(WorkspaceView):
     template_name = "core/notifications.html"
     active_section = "notifications"
-    page_title = "Notificacoes"
+    page_title = "Notificações"
     page_description = "Atualizações importantes de cotações, propostas e equipe."
 
     def get_context_data(self, **kwargs):
@@ -315,7 +315,7 @@ class NotificationMarkAllReadView(LoginRequiredMixin, View):
         Notification.objects.filter(query, read_at__isnull=True).update(
             read_at=timezone.now()
         )
-        messages.success(request, "Notificacoes marcadas como lidas.")
+        messages.success(request, "Notificações marcadas como lidas.")
         return redirect("core:notifications")
 
 

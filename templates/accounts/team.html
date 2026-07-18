@@ -1,11 +1,11 @@
 {% extends "workspace/base.html" %}
 
-{% block title %}Equipe e permissoes | BidXchange{% endblock %}
+{% block title %}Equipe e permissões | BidXchange{% endblock %}
 
 {% block workspace_content %}
   <header class="section-heading">
     <div>
-      <p class="eyebrow">Organizacao</p>
+      <p class="eyebrow">Organização</p>
       <h1>Equipe e acessos</h1>
       <p>{{ page_description }}</p>
     </div>
@@ -14,7 +14,7 @@
   {% if active_membership %}
     {% if organization_memberships|length > 1 %}
       <form class="organization-switcher" method="get">
-        <label for="organization">Organizacao</label>
+        <label for="organization">Organização</label>
         <select id="organization" name="organization">
           {% for membership in organization_memberships %}
             <option value="{{ membership.organization_id }}" {% if membership.organization_id == active_membership.organization_id %}selected{% endif %}>{{ membership.organization }}</option>
@@ -24,12 +24,12 @@
       </form>
     {% endif %}
 
-    <section class="team-notice" aria-label="Seu nivel de acesso">
+    <section class="team-notice" aria-label="Seu nível de acesso">
       <span class="status-badge status-badge--primary">{{ workspace_privilege }}</span>
       {% if can_manage_team %}
-        <p>Como administrador, voce pode adicionar membros, definir cargos e desativar acessos.</p>
+        <p>Como administrador, você pode adicionar membros, definir cargos e desativar acessos.</p>
       {% else %}
-        <p>Seu cargo e exibido aqui. Somente o administrador da organizacao pode alterar acessos.</p>
+        <p>Seu cargo é exibido aqui. Somente o administrador da organização pode alterar acessos.</p>
       {% endif %}
     </section>
 
@@ -73,9 +73,9 @@
               <th scope="col">Membro</th>
               <th scope="col">E-mail</th>
               <th scope="col">Cargo</th>
-              <th scope="col">Ultimo acesso</th>
+          <th scope="col">Último acesso</th>
               <th scope="col">Status</th>
-              {% if can_manage_team %}<th scope="col">Acoes</th>{% endif %}
+          {% if can_manage_team %}<th scope="col">Ações</th>{% endif %}
             </tr>
           </thead>
           <tbody>
