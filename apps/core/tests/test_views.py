@@ -24,6 +24,26 @@ class HomeViewTests(TestCase):
         )
 
 
+class DesignLabPreviewTests(TestCase):
+    @override_settings(DEBUG=True)
+    def test_design_lab_index_and_home_are_available_in_development(self):
+        for url in (
+            "/__design__/",
+            "/__design__/home/",
+            "/__design__/market-room/",
+        ):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.headers["Cache-Control"], "no-store")
+
+    @override_settings(DEBUG=False)
+    def test_design_lab_is_not_available_outside_development(self):
+        response = self.client.get("/__design__/")
+
+        self.assertEqual(response.status_code, 404)
+
+
 class ErrorPageTests(TestCase):
     @override_settings(DEBUG=False)
     def test_unknown_route_uses_custom_404_page(self):
@@ -33,7 +53,8 @@ class ErrorPageTests(TestCase):
         self.assertTemplateUsed(response, "404.html")
         self.assertContains(response, "Esta rota saiu do mapa.", status_code=404)
         self.assertContains(response, "/rota-que-nao-existe/", status_code=404)
-        self.assertContains(response, "js/error-page.js", status_code=404)
+        self.assertContains(response, "editorial-error", status_code=404)
+        self.assertContains(response, "css/editorial-theme.css", status_code=404)
 
 
 class HealthCheckTests(TestCase):

@@ -1,91 +1,34 @@
 {% extends "base.html" %}
-{% load static %}
 
 {% block title %}Página não encontrada | BidXchange{% endblock %}
-{% block body_class %}error-page error-page--404{% endblock %}
-
-{% block extra_styles %}
-  <link rel="stylesheet" href="{% static 'css/error-pages.css' %}?v=20260718-404-2">
-{% endblock %}
-
-{% block extra_scripts %}
-  <script src="{% static 'js/error-page.js' %}?v=20260718-404" defer></script>
-{% endblock %}
+{% block body_class %}error-page{% endblock %}
 
 {% block page %}
-  {% if user.is_authenticated %}
-    {% url 'dashboard:index' as recovery_url %}
-  {% else %}
-    {% url 'core:home' as recovery_url %}
-  {% endif %}
-
-  <main id="conteudo" class="error-shell" data-error-page>
-    <header class="error-header">
-      <a class="error-brand" href="{{ recovery_url }}" aria-label="BidXchange — voltar ao início">
-        {% include "partials/brand_logo.html" with brand_variant="error" %}
+  <div class="editorial-error">
+    <header class="editorial-error__header">
+      <a href="{{ recovery_url }}" aria-label="BidXchange — voltar ao início">
+        {% include "partials/brand_logo.html" with brand_variant="header" %}
       </a>
-      <span class="error-system-status"><i aria-hidden="true"></i> Plataforma disponível</span>
+      <span class="eyebrow">Erro de rota · 404</span>
     </header>
 
-    <section class="error-content" aria-labelledby="error-title">
-      <div class="error-copy">
-        <p class="error-kicker"><span>Erro de rota</span><b>Código 404</b></p>
-        <div class="error-code" aria-label="Erro 404">
-          <span data-error-digit>4</span>
-          <span class="error-code__zero" data-error-digit>0<i aria-hidden="true"></i></span>
-          <span data-error-digit>4</span>
-        </div>
-        <h1 id="error-title">Esta rota saiu do mapa.</h1>
-        <p class="error-description">
-          O endereço pode ter mudado, expirado ou nunca ter existido. Sua sessão e seus dados continuam seguros.
-        </p>
-
-        <div class="error-request-path">
-          <span>Endereço procurado</span>
-          <code title="{{ requested_path }}">{{ requested_path }}</code>
-        </div>
-
-        <div class="error-actions">
-          <a class="button" href="{{ recovery_url }}">
-            {% if user.is_authenticated %}Voltar ao painel{% else %}Voltar ao início{% endif %}
-            <span aria-hidden="true">→</span>
-          </a>
-          <a class="button button--secondary" href="{{ recovery_url }}" data-error-back>Retornar à página anterior</a>
+    <main class="editorial-error__content" id="conteudo">
+      <div class="editorial-error__code" aria-hidden="true">404</div>
+      <div class="editorial-error__copy">
+        <p class="eyebrow">Página não encontrada</p>
+        <h1>Esta rota saiu do mapa.</h1>
+        <p>O endereço pode ter mudado ou não estar mais disponível. Volte para uma área segura e continue sua navegação.</p>
+        {% if requested_path %}<p><small>Endereço solicitado: {{ requested_path }}</small></p>{% endif %}
+        <div class="editorial-error__actions">
+          <a class="button" href="{{ recovery_url }}">Voltar ao início</a>
+          <a class="button button--secondary" href="{% url 'core:support' %}">Falar com o suporte</a>
         </div>
       </div>
+    </main>
 
-      <div class="error-map" data-error-map aria-hidden="true">
-        <div class="error-map__grid"></div>
-        <div class="error-map__glow"></div>
-        <div class="error-map__orbit error-map__orbit--one"></div>
-        <div class="error-map__orbit error-map__orbit--two"></div>
-
-        <svg class="error-route" viewBox="0 0 620 520" role="presentation">
-          <path class="error-route__base" d="M72 402C164 402 157 293 236 293S318 369 378 302 449 132 552 132"/>
-          <path class="error-route__active" d="M72 402C164 402 157 293 236 293S318 369 378 302 449 132 552 132"/>
-          <path class="error-route__lost" d="M305 329c40-32 42-78 5-104-31-22-29-58 4-79"/>
-        </svg>
-
-        <span class="error-node error-node--origin"><i>01</i><b>Origem</b></span>
-        <span class="error-node error-node--quote"><i>02</i><b>Cotação</b></span>
-        <span class="error-node error-node--destination"><i>03</i><b>Destino</b></span>
-
-        <div class="error-node error-node--lost">
-          <span>!</span>
-          <strong>404</strong>
-          <small>Rota interrompida</small>
-        </div>
-
-        <div class="error-map__telemetry">
-          <span data-error-status>Recalculando o caminho...</span>
-          <code>BX / ERR-404</code>
-        </div>
-      </div>
-    </section>
-
-    <footer class="error-footer">
-      <p><i aria-hidden="true"></i> Não encontramos esta página, mas o restante da plataforma continua funcionando normalmente.</p>
-      <span>BidXchange · Navegação protegida</span>
+    <footer class="editorial-error__footer">
+      <span>BIDXCHANGE · NAVEGAÇÃO SEGURA</span>
+      <span>PLATAFORMA DISPONÍVEL</span>
     </footer>
-  </main>
+  </div>
 {% endblock %}

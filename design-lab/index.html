@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101217" />
+    <title>BidXchange — laboratório de design</title>
+    <style>
+      :root { color-scheme: dark; --ink: #d9dfec; --muted: #8791a8; --line: #2a303d; --blue: #2d63ff; --surface: #171b23; }
+      * { box-sizing: border-box; }
+      body { min-height: 100svh; margin: 0; display: grid; place-items: center; padding: 28px; color: var(--ink); background: #101217; font: 500 16px/1.45 Arial, sans-serif; }
+      main { width: min(100%, 720px); }
+      .eyebrow { margin: 0 0 16px; color: var(--blue); font: 700 11px/1 Arial, sans-serif; letter-spacing: .13em; text-transform: uppercase; }
+      h1 { max-width: 620px; margin: 0 0 18px; font: 700 clamp(44px, 8vw, 84px)/.93 Georgia, serif; letter-spacing: -.06em; }
+      .intro { max-width: 490px; margin: 0 0 42px; color: var(--muted); }
+      nav { border-top: 1px solid var(--line); }
+      a { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 22px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; transition: color .2s ease, padding-left .2s ease; }
+      a:hover, a:focus-visible { padding-left: 12px; color: var(--blue); outline: 0; }
+      a span { color: var(--muted); font-size: 13px; }
+      footer { margin-top: 30px; color: var(--muted); font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">BidXchange / estudos temporários</p>
+      <h1>Laboratório de design.</h1>
+      <p class="intro">Páginas isoladas para testar proporção, interação e responsividade antes de qualquer mudança na home pública.</p>
+      <nav aria-label="Estudos disponíveis">
+        <a href="home/"><strong>Home — direção editorial</strong><span>abrir estudo →</span></a>
+        <a href="market-room/"><strong>Sala de mercado</strong><span>abrir estudo →</span></a>
+      </nav>
+      <footer>Disponível somente com DEBUG=True. Pode ser removido integralmente ao finalizar a escolha.</footer>
+    </main>
+  </body>
+</html>
