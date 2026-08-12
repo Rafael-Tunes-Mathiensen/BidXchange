@@ -2,7 +2,13 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
 from .forms import AdminUserChangeForm, AdminUserCreationForm
-from .models import Organization, OrganizationMembership, User
+from .models import (
+    EmailVerificationToken,
+    Organization,
+    OrganizationMembership,
+    TeamInvitation,
+    User,
+)
 
 
 @admin.register(User)
@@ -11,13 +17,23 @@ class BidXchangeUserAdmin(UserAdmin):
 
     form = AdminUserChangeForm
     add_form = AdminUserCreationForm
-    list_display = ("email", "full_name", "account_type", "is_staff", "is_active")
+    list_display = (
+        "email",
+        "full_name",
+        "account_type",
+        "email_verified_at",
+        "is_staff",
+        "is_active",
+    )
     list_filter = ("account_type", "is_staff", "is_superuser", "is_active")
     ordering = ("email",)
     search_fields = ("email", "full_name")
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Dados pessoais", {"fields": ("full_name", "account_type")}),
+        (
+            "Dados pessoais",
+            {"fields": ("full_name", "account_type", "email_verified_at")},
+        ),
         (
             "Permissoes",
             {
@@ -61,3 +77,26 @@ class OrganizationMembershipAdmin(admin.ModelAdmin):
     list_display = ("user", "organization", "role", "is_active")
     list_filter = ("role", "is_active")
     search_fields = ("user__full_name", "user__email", "organization__legal_name")
+
+
+@admin.register(TeamInvitation)
+class TeamInvitationAdmin(admin.ModelAdmin):
+    list_display = (
+        "email",
+        "organization",
+        "role",
+        "sent_at",
+        "expires_at",
+        "accepted_at",
+        "revoked_at",
+    )
+    list_filter = ("role", "accepted_at", "revoked_at")
+    search_fields = ("email", "organization__legal_name")
+    readonly_fields = ("token_hash", "sent_at", "accepted_at", "revoked_at")
+
+
+@admin.register(EmailVerificationToken)
+class EmailVerificationTokenAdmin(admin.ModelAdmin):
+    list_display = ("user", "created_at", "expires_at", "used_at")
+    search_fields = ("user__email",)
+    readonly_fields = ("token_hash", "created_at", "updated_at")

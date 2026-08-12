@@ -35,6 +35,8 @@ DJANGO_SECURE_SSL_REDIRECT=true
 DJANGO_HSTS_SECONDS=31536000
 DJANGO_HSTS_INCLUDE_SUBDOMAINS=true
 DJANGO_HSTS_PRELOAD=true
+RESEND_API_KEY=<chave-com-permissao-somente-de-envio>
+DEFAULT_FROM_EMAIL=BidXchange <nao-responda@seu-dominio-verificado.com>
 PYTHON_VERSION=3.14.3
 ```
 
@@ -91,7 +93,8 @@ Referencias operacionais: [limites do plano gratuito](https://render.com/docs/fr
 [backup do Render Postgres](https://render.com/docs/postgresql-backups) e
 [especificacao do Blueprint](https://render.com/docs/blueprint-spec).
 
-As telas de recuperação de senha exigem um provedor de e-mail antes de serem
-usadas publicamente. O plano gratuito do Render bloqueia portas SMTP de saída;
-integre um provedor por API HTTP (por exemplo, Resend ou Postmark) quando essa
-funcionalidade for ativada.
+Os e-mails de confirmação, recuperação de senha e convite usam a API HTTPS do
+Resend porque o plano gratuito do Render bloqueia as portas SMTP usuais. Antes
+do deploy, verifique o domínio remetente no Resend, crie uma chave restrita a
+**sending access** e grave-a somente como `RESEND_API_KEY` no ambiente. Nunca
+use uma chave de acesso total nem versione a credencial.

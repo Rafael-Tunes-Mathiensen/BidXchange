@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Confirmar e-mail | BidXchange{% endblock %}
+
+{% block content %}
+  <section class="status-page" aria-labelledby="email-confirm-title">
+    {% if verification_valid %}
+      <p class="eyebrow">Identidade · confirmação</p>
+      <h1 id="email-confirm-title">Ative sua conta BidXchange.</h1>
+      <p>Confirme o endereço <strong>{{ verification.user.email }}</strong>. Esta ação é definitiva e o link não poderá ser reutilizado.</p>
+      <form method="post">
+        {% csrf_token %}
+        <button class="button" type="submit">Confirmar e acessar</button>
+      </form>
+    {% else %}
+      <p class="eyebrow">Link indisponível</p>
+      <h1 id="email-confirm-title">Esta confirmação não é mais válida.</h1>
+      <p>O link pode ter expirado, já ter sido usado ou ter sido substituído por uma confirmação mais recente.</p>
+      <a class="button" href="{% url 'accounts:email-verification-sent' %}">Solicitar novo link</a>
+    {% endif %}
+  </section>
+{% endblock %}

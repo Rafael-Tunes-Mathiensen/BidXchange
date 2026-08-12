@@ -37,3 +37,7 @@ services:
         value: "true"
       - key: DJANGO_HSTS_PRELOAD
         value: "true"
+      - key: RESEND_API_KEY
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false

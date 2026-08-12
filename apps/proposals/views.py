@@ -279,10 +279,28 @@ class ProposalCompareView(WorkspaceView):
                 status__in=[Proposal.Status.ACTIVE, Proposal.Status.SELECTED]
             ).select_related("supplier")
         )
+        today = timezone.localdate()
+        comparison_data = [
+            {
+                "id": str(proposal.pk),
+                "supplier": str(proposal.supplier),
+                "amount": str(proposal.amount),
+                "amount_display": format_brl(proposal.amount),
+                "delivery_date": proposal.delivery_date.isoformat(),
+                "delivery_display": proposal.delivery_date.strftime("%d/%m/%Y"),
+                "delivery_days": max((proposal.delivery_date - today).days, 0),
+                "issues_tax_document": proposal.issues_tax_document,
+                "payment_terms": proposal.payment_terms,
+                "brand": proposal.brand or "-",
+                "status": proposal.status,
+            }
+            for proposal in proposals
+        ]
         context.update(
             {
                 "quote": self.quote,
                 "proposals": proposals,
+                "comparison_data": comparison_data,
                 "page_description": (
                     f"{self.quote.title} · {len(proposals)} proposta(s) atual(is)."
                 ),
@@ -310,6 +328,17 @@ class ProposalSelectView(LoginRequiredMixin, View):
             OrganizationMembership.Role.APPROVER,
         }:
             raise PermissionDenied
+        if request.POST.get("confirm_selection") != "1":
+            messages.error(
+                request,
+                "Confirme explicitamente a proposta antes de concluir a seleção.",
+            )
+            proposal = get_object_or_404(
+                Proposal.objects.select_related("quote"),
+                pk=proposal_id,
+                quote__institution=membership.organization,
+            )
+            return redirect("proposals:compare", quote_id=proposal.quote_id)
 
         with transaction.atomic():
             proposal = get_object_or_404(

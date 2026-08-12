@@ -129,8 +129,21 @@ class MarketplaceFlowTests(TestCase):
         )
         self.assertTrue(PollVote.objects.filter(option=option).exists())
 
-        select_response = self.client.post(
+        unconfirmed_response = self.client.post(
             reverse("proposals:select", kwargs={"proposal_id": proposal.pk})
+        )
+        self.assertRedirects(
+            unconfirmed_response,
+            reverse("proposals:compare", kwargs={"quote_id": quote.pk}),
+        )
+        quote.refresh_from_db()
+        proposal.refresh_from_db()
+        self.assertIsNone(quote.winning_proposal)
+        self.assertEqual(proposal.status, Proposal.Status.ACTIVE)
+
+        select_response = self.client.post(
+            reverse("proposals:select", kwargs={"proposal_id": proposal.pk}),
+            {"confirm_selection": "1"},
         )
         conversation = Conversation.objects.get(proposal=proposal)
         self.assertRedirects(

@@ -27,7 +27,7 @@
     <section class="team-notice" aria-label="Seu nível de acesso">
       <span class="status-badge status-badge--primary">{{ workspace_privilege }}</span>
       {% if can_manage_team %}
-        <p>Como administrador, você pode adicionar membros, definir cargos e desativar acessos.</p>
+          <p>Como administrador, você pode convidar membros, definir cargos e desativar acessos.</p>
       {% else %}
         <p>Seu cargo é exibido aqui. Somente o administrador da organização pode alterar acessos.</p>
       {% endif %}
@@ -37,8 +37,8 @@
       <section class="team-management form-surface" aria-labelledby="add-member-title">
         <div>
           <p class="eyebrow">Administracao</p>
-          <h2 id="add-member-title">Adicionar membro</h2>
-          <p>Informe o e-mail de uma conta existente e escolha o cargo.</p>
+          <h2 id="add-member-title">Convidar membro</h2>
+          <p>Informe um e-mail e escolha o cargo. Se a pessoa ainda não tiver conta, ela será criada com segurança durante o aceite.</p>
         </div>
         <form class="form-stack team-add-form" method="post">
           {% csrf_token %}
@@ -53,9 +53,54 @@
             </div>
           {% endfor %}
           {% for error in add_member_form.non_field_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-          <button class="button" type="submit">Adicionar a equipe</button>
+          <button class="button" type="submit">Enviar convite</button>
         </form>
       </section>
+
+      {% if pending_invitations %}
+        <section class="data-surface" aria-labelledby="pending-invitations-title">
+          <div class="section-toolbar">
+            <div>
+              <p class="eyebrow">Aguardando aceite</p>
+              <h2 id="pending-invitations-title">Convites pendentes</h2>
+            </div>
+            <p>{{ pending_invitations|length }} convite{{ pending_invitations|pluralize:"s" }}</p>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th scope="col">E-mail</th><th scope="col">Cargo</th><th scope="col">Enviado</th><th scope="col">Validade</th><th scope="col">Ações</th></tr></thead>
+              <tbody>
+                {% for invitation in pending_invitations %}
+                  <tr>
+                    <th scope="row">{{ invitation.email }}</th>
+                    <td>{{ invitation.get_role_display }}</td>
+                    <td>{{ invitation.sent_at|date:"d/m/Y H:i" }}</td>
+                    <td><span class="status-badge {% if invitation.expires_at > now %}status-badge--primary{% else %}status-badge--warning{% endif %}">{{ invitation.expires_at|date:"d/m/Y H:i" }}</span></td>
+                    <td>
+                      <div class="team-actions">
+                        <form method="post">
+                          {% csrf_token %}
+                          <input type="hidden" name="action" value="resend-invitation">
+                          <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
+                          <input type="hidden" name="invitation" value="{{ invitation.id }}">
+                          <button class="row-action" type="submit">Reenviar</button>
+                        </form>
+                        <form method="post">
+                          {% csrf_token %}
+                          <input type="hidden" name="action" value="cancel-invitation">
+                          <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
+                          <input type="hidden" name="invitation" value="{{ invitation.id }}">
+                          <button class="row-action row-action--danger" type="submit">Cancelar</button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      {% endif %}
     {% endif %}
 
     <section class="data-surface" aria-labelledby="members-title">

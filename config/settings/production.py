@@ -58,6 +58,13 @@ DATABASES = {
     )
 }
 
+# O Render gratuito bloqueia as portas SMTP usuais. A API HTTPS do Resend
+# preserva a interface de e-mail do Django e exige apenas permissao de envio.
+EMAIL_BACKEND = "anymail.backends.resend.EmailBackend"
+ANYMAIL = {"RESEND_API_KEY": required_env("RESEND_API_KEY")}
+DEFAULT_FROM_EMAIL = required_env("DEFAULT_FROM_EMAIL")
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+
 # WhiteNoise serve apenas arquivos estáticos coletados; uploads continuam fora
 # desse fluxo e não devem depender do filesystem efêmero do Render.
 MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")  # noqa: F405

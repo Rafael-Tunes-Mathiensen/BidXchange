@@ -1,10 +1,14 @@
+import re
+
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.core import mail
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from apps.accounts.models import Organization, OrganizationMembership
+from apps.accounts.models import Organization, OrganizationMembership, TeamInvitation
 
 
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class TeamManagementTests(TestCase):
     def setUp(self):
         self.owner = get_user_model().objects.create_user(
@@ -60,7 +64,7 @@ class TeamManagementTests(TestCase):
         response = self.client.get(self.url)
 
         self.assertContains(response, "Administrador da organização")
-        self.assertContains(response, "Adicionar membro")
+        self.assertContains(response, "Convidar membro")
 
     def test_member_cannot_manage_team(self):
         self.client.force_login(self.member)
@@ -82,7 +86,7 @@ class TeamManagementTests(TestCase):
             ).exists()
         )
 
-    def test_owner_can_add_and_assign_non_owner_role(self):
+    def test_owner_can_invite_existing_account_and_member_accepts(self):
         self.client.force_login(self.owner)
 
         response = self.client.post(
@@ -97,11 +101,35 @@ class TeamManagementTests(TestCase):
 
         expected_url = f"{self.url}?organization={self.organization.id}"
         self.assertRedirects(response, expected_url)
+        invitation = TeamInvitation.objects.get(
+            organization=self.organization,
+            email=self.new_member.email,
+        )
+        self.assertEqual(invitation.role, OrganizationMembership.Role.APPROVER)
+        self.assertFalse(
+            OrganizationMembership.objects.filter(
+                organization=self.organization,
+                user=self.new_member,
+            ).exists()
+        )
+        self.assertEqual(len(mail.outbox), 1)
+        invitation_path = re.search(
+            r"http://testserver(/conta/convites/[^\s]+/)",
+            mail.outbox[0].body,
+        ).group(1)
+
+        self.client.force_login(self.new_member)
+        accept_response = self.client.post(invitation_path)
+
+        self.assertRedirects(accept_response, reverse("dashboard:index"))
         membership = OrganizationMembership.objects.get(
             organization=self.organization, user=self.new_member
         )
         self.assertEqual(membership.role, OrganizationMembership.Role.APPROVER)
         self.assertTrue(membership.is_active)
+        invitation.refresh_from_db()
+        self.assertEqual(invitation.accepted_by, self.new_member)
+        self.assertIsNotNone(invitation.accepted_at)
 
     def test_owner_can_change_or_deactivate_non_owner_member(self):
         self.client.force_login(self.owner)
@@ -133,6 +161,48 @@ class TeamManagementTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.member_membership.refresh_from_db()
         self.assertFalse(self.member_membership.is_active)
+
+    def test_invitation_creates_verified_account_for_new_member(self):
+        self.client.force_login(self.owner)
+        invited_email = "pessoa-convidada@example.com"
+
+        response = self.client.post(
+            self.url,
+            {
+                "action": "add",
+                "organization": str(self.organization.id),
+                "identifier": invited_email,
+                "role": OrganizationMembership.Role.REQUESTER,
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(get_user_model().objects.filter(email=invited_email).exists())
+        invitation_path = re.search(
+            r"http://testserver(/conta/convites/[^\s]+/)",
+            mail.outbox[0].body,
+        ).group(1)
+        self.client.logout()
+
+        accept_response = self.client.post(
+            invitation_path,
+            {
+                "full_name": "Pessoa Convidada",
+                "password1": "Senha-Segura-Convite-2026!",
+                "password2": "Senha-Segura-Convite-2026!",
+            },
+        )
+
+        self.assertRedirects(accept_response, reverse("dashboard:index"))
+        user = get_user_model().objects.get(email=invited_email)
+        self.assertTrue(user.is_active)
+        self.assertIsNotNone(user.email_verified_at)
+        membership = OrganizationMembership.objects.get(
+            organization=self.organization,
+            user=user,
+        )
+        self.assertEqual(membership.role, OrganizationMembership.Role.REQUESTER)
+        self.assertEqual(self.client.post(invitation_path).status_code, 400)
 
     def test_owner_cannot_change_the_owner_or_external_membership(self):
         self.client.force_login(self.owner)

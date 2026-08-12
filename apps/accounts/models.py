@@ -61,6 +61,11 @@ class User(AbstractUser):
         choices=AccountType,
         default=AccountType.INSTITUTION,
     )
+    email_verified_at = models.DateTimeField(
+        "e-mail confirmado em",
+        blank=True,
+        null=True,
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["full_name"]
@@ -165,3 +170,71 @@ class OrganizationMembership(UUIDTimeStampedModel):
             self.Role.MEMBER: "Membro",
         }
         return labels[self.role]
+
+
+class EmailVerificationToken(UUIDTimeStampedModel):
+    """Token opaco, armazenado apenas como resumo, para confirmar um e-mail."""
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="email_verification_tokens",
+    )
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "used_at", "expires_at"])]
+
+    def __str__(self) -> str:
+        return f"Confirmacao de {self.user.email}"
+
+
+class TeamInvitation(UUIDTimeStampedModel):
+    """Convite de acesso que vincula ou cria uma conta somente no aceite."""
+
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="team_invitations",
+    )
+    email = models.EmailField()
+    role = models.CharField(max_length=20, choices=OrganizationMembership.Role)
+    invited_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        related_name="team_invitations_sent",
+        blank=True,
+        null=True,
+    )
+    accepted_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        related_name="team_invitations_accepted",
+        blank=True,
+        null=True,
+    )
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    expires_at = models.DateTimeField()
+    sent_at = models.DateTimeField()
+    accepted_at = models.DateTimeField(blank=True, null=True)
+    revoked_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "email"],
+                condition=models.Q(accepted_at__isnull=True, revoked_at__isnull=True),
+                name="accounts_one_pending_invite_per_org_email",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["organization", "accepted_at", "revoked_at"]),
+            models.Index(fields=["email", "expires_at"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"Convite para {self.email} - {self.organization}"

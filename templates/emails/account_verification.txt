@@ -1,0 +1,7 @@
+Olá, {{ user.get_short_name|default:user.email }}.
+
+Confirme seu e-mail para ativar sua conta BidXchange:
+{{ confirmation_url }}
+
+O link expira em {{ expires_at|timeuntil }} e só pode ser usado uma vez.
+Se você não criou esta conta, ignore esta mensagem.

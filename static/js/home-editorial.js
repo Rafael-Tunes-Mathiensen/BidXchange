@@ -27,6 +27,8 @@
     const paperScene = document.querySelector('.paper-scene');
     const papers = [...document.querySelectorAll('.paper')];
     const paperZones = [papers[0], papers[2], papers[1]];
+    const hoverDelay = 85;
+    const leaveDelay = 150;
     let hoverCandidate = null;
     let hoverTimer = null;
     let leaveTimer = null;
@@ -41,7 +43,7 @@
         papers.forEach((item) => item.classList.remove('is-active'));
         paper.classList.add('is-hovered');
         hoverTimer = null;
-      }, 50);
+      }, hoverDelay);
     };
 
     paperScene.addEventListener('pointermove', (event) => {
@@ -55,7 +57,7 @@
     paperScene.addEventListener('pointerleave', () => {
       window.clearTimeout(hoverTimer);
       hoverCandidate = null;
-      leaveTimer = window.setTimeout(clearHoveredPaper, 70);
+      leaveTimer = window.setTimeout(clearHoveredPaper, leaveDelay);
     });
 
     papers.forEach((paper) => paper.addEventListener('click', (event) => {

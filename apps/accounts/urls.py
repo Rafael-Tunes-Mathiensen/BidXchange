@@ -5,7 +5,17 @@ from django.urls import path, reverse_lazy
 
 from .forms import EmailAuthenticationForm
 from .models import Organization
-from .views import ProfileView, SignupChoiceView, SignupView, TeamView
+from .views import (
+    EmailConfirmationView,
+    EmailVerificationResendView,
+    EmailVerificationSentView,
+    ProfileView,
+    SecurePasswordResetView,
+    SignupChoiceView,
+    SignupView,
+    TeamInvitationAcceptView,
+    TeamView,
+)
 
 app_name = "accounts"
 
@@ -36,13 +46,28 @@ urlpatterns = [
         name="signup-supplier",
     ),
     path(
+        "confirmar-email/enviado/",
+        EmailVerificationSentView.as_view(),
+        name="email-verification-sent",
+    ),
+    path(
+        "confirmar-email/reenviar/",
+        EmailVerificationResendView.as_view(),
+        name="email-verification-resend",
+    ),
+    path(
+        "confirmar-email/<str:token>/",
+        EmailConfirmationView.as_view(),
+        name="email-confirm",
+    ),
+    path(
+        "convites/<str:token>/",
+        TeamInvitationAcceptView.as_view(),
+        name="invitation-accept",
+    ),
+    path(
         "recuperar-senha/",
-        auth_views.PasswordResetView.as_view(
-            template_name="registration/password_reset_form.html",
-            email_template_name="registration/password_reset_email.html",
-            subject_template_name="registration/password_reset_subject.txt",
-            success_url=reverse_lazy("accounts:password-reset-done"),
-        ),
+        SecurePasswordResetView.as_view(),
         name="password-reset",
     ),
     path(

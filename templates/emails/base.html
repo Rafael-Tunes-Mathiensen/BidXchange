@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block email_title %}BidXchange{% endblock %}</title>
+  </head>
+  <body style="margin:0;background:#0e1114;color:#e9e7df;font-family:Arial,Helvetica,sans-serif;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{% block preheader %}{% endblock %}</div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#0e1114;">
+      <tr>
+        <td align="center" style="padding:32px 16px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:620px;border:1px solid #2a3036;background:#171b1f;">
+            <tr>
+              <td style="padding:24px 32px;border-bottom:1px solid #2a3036;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td style="font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:bold;color:#f3f0e8;">Bid<span style="color:#7294dc;">X</span>change</td>
+                    <td align="right" style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#8f99a3;">Decisões melhores</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:40px 32px 32px;">
+                <p style="margin:0 0 16px;font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#7898df;">{% block eyebrow %}Mensagem segura{% endblock %}</p>
+                <h1 style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-size:34px;line-height:1.12;font-weight:normal;color:#f3f0e8;">{% block heading %}{% endblock %}</h1>
+                <div style="font-size:16px;line-height:1.65;color:#b9bec3;">{% block email_content %}{% endblock %}</div>
+                {% block email_action %}{% endblock %}
+                {% block email_note %}{% endblock %}
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:22px 32px;border-top:1px solid #2a3036;font-size:12px;line-height:1.6;color:#7f8992;">
+                Esta é uma mensagem transacional do BidXchange. Se você não reconhece esta solicitação, ignore o e-mail e não compartilhe o link.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

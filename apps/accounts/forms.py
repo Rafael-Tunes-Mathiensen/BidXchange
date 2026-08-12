@@ -93,6 +93,7 @@ class OrganizationSignupForm(UserCreationForm):
             if self.organization_kind == Organization.Kind.INSTITUTION
             else get_user_model().AccountType.SUPPLIER
         )
+        user.is_active = False
         if not commit:
             return user
 
@@ -123,6 +124,15 @@ class EmailAuthenticationForm(AuthenticationForm):
     )
 
 
+class EmailVerificationResendForm(forms.Form):
+    """Valide o endereco sem revelar o estado da conta correspondente."""
+
+    email = forms.EmailField(max_length=254)
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
+
+
 class AdminUserCreationForm(UserCreationForm):
     class Meta:
         model = get_user_model()
@@ -151,22 +161,39 @@ class OrganizationProfileForm(forms.ModelForm):
 
 
 class TeamMemberAddForm(forms.Form):
-    """Adicione somente contas existentes a uma organizacao."""
+    """Convide um e-mail, exista ou nao uma conta para ele."""
 
     identifier = forms.EmailField(
         label="E-mail",
-        help_text="A conta precisa já existir no BidXchange.",
+        help_text="Enviaremos um convite seguro para este endereco.",
     )
     role = forms.ChoiceField(label="Cargo", choices=MANAGEABLE_ROLE_CHOICES)
 
+    def __init__(self, *args, organization=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.organization = organization
+
     def clean_identifier(self):
-        identifier = self.cleaned_data["identifier"].strip()
-        user = get_user_model().objects.filter(email__iexact=identifier).first()
-        if user is None:
-            raise forms.ValidationError("Nenhuma conta ativa foi encontrada.")
-        if not user.is_active:
-            raise forms.ValidationError("Esta conta está desativada.")
-        return user
+        identifier = self.cleaned_data["identifier"].strip().lower()
+        if self.organization:
+            already_active = OrganizationMembership.objects.filter(
+                organization=self.organization,
+                user__email__iexact=identifier,
+                is_active=True,
+            ).exists()
+            if already_active:
+                raise forms.ValidationError("Este e-mail ja faz parte da equipe.")
+        return identifier
+
+
+class InvitationSignupForm(UserCreationForm):
+    """Colete somente os dados necessarios para aceitar um convite."""
+
+    full_name = forms.CharField(label="Nome completo", max_length=150)
+
+    class Meta(UserCreationForm.Meta):
+        model = get_user_model()
+        fields = ("full_name", "password1", "password2")
 
 
 class TeamRoleForm(forms.Form):

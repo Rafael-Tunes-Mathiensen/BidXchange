@@ -67,6 +67,8 @@ $env:DJANGO_SETTINGS_MODULE = "config.settings.production"
 $env:DJANGO_SECRET_KEY = "valor-do-gerenciador-de-segredos"
 $env:DJANGO_ALLOWED_HOSTS = "example.com,www.example.com"
 $env:DATABASE_URL = "postgresql://usuario:senha@host:5432/banco"
+$env:RESEND_API_KEY = "chave-com-permissao-somente-de-envio"
+$env:DEFAULT_FROM_EMAIL = "BidXchange <nao-responda@dominio-verificado.com>"
 python manage.py check --deploy
 ```
 
@@ -80,6 +82,10 @@ gunicorn config.wsgi:application
 TLS, limites de corpo para uploads e restricoes de rede para `/admin/` devem
 ser configurados tambem no proxy. Nunca versione `.env`, URLs privadas, chaves,
 senhas ou tokens.
+
+Em desenvolvimento, os e-mails sao exibidos no console. Em producao, eles sao
+enviados pela API HTTPS do Resend; o domínio do remetente deve estar verificado
+e a chave deve possuir somente permissao de envio.
 
 ## Organizacao
 

@@ -286,7 +286,13 @@
       text-align: left;
       cursor: pointer;
       transform-origin: 50% 100%;
-      transition: transform .48s cubic-bezier(.22, .9, .35, 1.06), box-shadow .38s ease, border-color .32s ease;
+      backface-visibility: hidden;
+      will-change: transform, box-shadow;
+      transition:
+        transform .72s cubic-bezier(.16, 1, .3, 1),
+        box-shadow .62s cubic-bezier(.16, 1, .3, 1),
+        border-color .42s ease,
+        filter .42s ease;
     }
 
     .paper-back {
@@ -325,8 +331,9 @@
     .paper-back.is-active {
       z-index: 6;
       border-color: rgba(212, 210, 202, .36);
-      transform: rotate(-7deg) translate(-27px, -28px);
+      transform: rotate(-7deg) translate(-27px, -28px) scale(1.018);
       box-shadow: 0 25px 70px rgba(0, 0, 0, .34);
+      filter: brightness(1.035);
     }
 
     .paper-middle.is-hovered,
@@ -334,8 +341,9 @@
     .paper-middle.is-active {
       z-index: 6;
       border-color: rgba(177, 189, 214, .5);
-      transform: rotate(6deg) translate(27px, -28px);
+      transform: rotate(6deg) translate(27px, -28px) scale(1.018);
       box-shadow: 0 25px 70px rgba(0, 0, 0, .34);
+      filter: brightness(1.035);
     }
 
     .paper-front.is-hovered,
@@ -343,8 +351,9 @@
     .paper-front.is-active {
       z-index: 6;
       border-color: rgba(212, 210, 202, .36);
-      transform: rotate(-.5deg) translateY(-30px);
+      transform: rotate(-.5deg) translateY(-30px) scale(1.018);
       box-shadow: 0 28px 76px rgba(0, 0, 0, .38);
+      filter: brightness(1.035);
     }
 
     .paper-header {
@@ -398,12 +407,17 @@
       font-size: 10px;
       line-height: 1.5;
       opacity: .68;
+      transform: translateY(3px);
+      transition:
+        opacity .48s cubic-bezier(.16, 1, .3, 1),
+        transform .58s cubic-bezier(.16, 1, .3, 1);
     }
 
     .paper.is-hovered .paper-note,
     .paper:focus-visible .paper-note,
     .paper.is-active .paper-note {
       opacity: .92;
+      transform: translateY(0);
     }
 
     .paper-seal {
@@ -977,19 +991,19 @@
       .paper-back.is-hovered,
       .paper-back:focus-visible,
       .paper-back.is-active {
-        transform: rotate(-8deg) translate(-12px, -18px);
+        transform: rotate(-8deg) translate(-12px, -18px) scale(1.012);
       }
 
       .paper-middle.is-hovered,
       .paper-middle:focus-visible,
       .paper-middle.is-active {
-        transform: rotate(6deg) translate(12px, -18px);
+        transform: rotate(6deg) translate(12px, -18px) scale(1.012);
       }
 
       .paper-front.is-hovered,
       .paper-front:focus-visible,
       .paper-front.is-active {
-        transform: rotate(-.5deg) translateY(-20px);
+        transform: rotate(-.5deg) translateY(-20px) scale(1.012);
       }
 
       .statement,

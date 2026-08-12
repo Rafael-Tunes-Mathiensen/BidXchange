@@ -1,0 +1,8 @@
+Você recebeu um convite para o BidXchange.
+
+{{ invited_by.get_full_name|default:invited_by.email }} convidou você para participar de {{ organization }} como {{ invitation.get_role_display }}.
+
+Revise e aceite o convite:
+{{ invitation_url }}
+
+O link expira em {{ invitation.expires_at|timeuntil }} e só pode ser usado uma vez.

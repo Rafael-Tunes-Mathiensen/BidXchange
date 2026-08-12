@@ -1,0 +1,17 @@
+{% extends "emails/base.html" %}
+{% block email_title %}Convite para {{ organization }} | BidXchange{% endblock %}
+{% block preheader %}Você recebeu um convite para participar da equipe {{ organization }}.{% endblock %}
+{% block eyebrow %}Equipe · convite de acesso{% endblock %}
+{% block heading %}Sua equipe está esperando por você.{% endblock %}
+{% block email_content %}
+  <p style="margin:0 0 16px;">{{ invited_by.get_full_name|default:invited_by.email }} convidou você para participar de <strong style="color:#f3f0e8;">{{ organization }}</strong> no BidXchange.</p>
+  <p style="margin:0;">Seu perfil terá o cargo <strong style="color:#f3f0e8;">{{ invitation.get_role_display }}</strong>. Se ainda não tiver uma conta, você poderá criá-la diretamente pelo convite.</p>
+{% endblock %}
+{% block email_action %}
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:28px 0;">
+    <tr><td style="background:#3f68bf;"><a href="{{ invitation_url }}" style="display:inline-block;padding:15px 24px;color:#fff;text-decoration:none;font-size:14px;font-weight:bold;">Revisar e aceitar convite&nbsp; →</a></td></tr>
+  </table>
+{% endblock %}
+{% block email_note %}
+  <p style="margin:0;padding-top:20px;border-top:1px solid #2a3036;font-size:12px;line-height:1.6;color:#7f8992;">O link expira em {{ invitation.expires_at|timeuntil }}, é individual e deixa de funcionar após o aceite ou cancelamento.</p>
+{% endblock %}
