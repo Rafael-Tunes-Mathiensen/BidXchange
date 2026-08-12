@@ -250,7 +250,7 @@ class TeamInvitationAcceptView(TemplateView):
     def get_invitation(self, *, lock=False):
         queryset = TeamInvitation.objects.select_related("organization", "invited_by")
         if lock:
-            queryset = queryset.select_for_update()
+            queryset = queryset.select_for_update(of=("self",))
         return queryset.filter(token_hash=digest_token(self.raw_token)).first()
 
     @staticmethod
