@@ -33,9 +33,9 @@
         </div>
       </div>
       <div class="auth-trust">
-        <span><i>✓</i> Dados protegidos</span>
-        <span><i>✓</i> Histórico auditável</span>
-        <span><i>✓</i> Acesso por perfil</span>
+        <span><i>{% include "partials/icon.html" with icon="check" %}</i> Dados protegidos</span>
+        <span><i>{% include "partials/icon.html" with icon="check" %}</i> Histórico auditável</span>
+        <span><i>{% include "partials/icon.html" with icon="check" %}</i> Acesso por perfil</span>
       </div>
     </section>
 
@@ -49,7 +49,7 @@
         </header>
 
         {% if form.non_field_errors %}
-          <div class="alert alert-danger auth-alert" role="alert">Não foi possível entrar. Revise seu e-mail e sua senha.</div>
+          <div class="alert alert-danger auth-alert" role="alert">Não foi possível entrar. Revise seus dados; após tentativas repetidas, aguarde alguns minutos.</div>
         {% endif %}
 
         <form class="auth-form" method="post" novalidate>
@@ -75,7 +75,7 @@
           </div>
           {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
           <button class="btn btn-primary auth-submit" type="submit">
-            Entrar na plataforma <span aria-hidden="true">→</span>
+            Entrar na plataforma <span aria-hidden="true">{% include "partials/icon.html" with icon="arrow" %}</span>
           </button>
         </form>
 

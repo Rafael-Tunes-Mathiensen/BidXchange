@@ -4,7 +4,7 @@
 {% block title %}Comparar propostas | BidXchange{% endblock %}
 
 {% block extra_scripts %}
-  <script src="{% static 'js/proposal-comparison.js' %}?v=20260723-ranking" defer></script>
+  <script src="{% static 'js/proposal-comparison.js' %}?v=20260812-quality-pass" defer></script>
 {% endblock %}
 
 {% block workspace_content %}
@@ -46,7 +46,7 @@
           </div>
           <label>
             Importância
-            <select data-criterion-weight="invoice">
+            <select data-criterion-weight="invoice" aria-label="Importância de documento fiscal">
               <option value="3" selected>Máxima</option>
               <option value="2">Alta</option>
               <option value="1">Média</option>
@@ -54,7 +54,7 @@
             </select>
           </label>
           <label class="criterion-required">
-            <input type="checkbox" data-criterion-required="invoice" checked>
+            <input type="checkbox" data-criterion-required="invoice" aria-label="Documento fiscal obrigatório" checked>
             <span>Obrigatório</span>
           </label>
         </article>
@@ -66,7 +66,7 @@
           </div>
           <label>
             Importância
-            <select data-criterion-weight="price">
+            <select data-criterion-weight="price" aria-label="Importância de melhor preço">
               <option value="3">Máxima</option>
               <option value="2" selected>Alta</option>
               <option value="1">Média</option>
@@ -74,19 +74,19 @@
             </select>
           </label>
           <label class="criterion-required">
-            <input type="checkbox" data-criterion-required="price">
+            <input type="checkbox" data-criterion-required="price" aria-label="Melhor preço obrigatório">
             <span>Obrigatório</span>
           </label>
         </article>
 
         <article class="criterion-card" data-criterion="delivery">
           <div class="criterion-card__heading">
-            <span class="criterion-icon" aria-hidden="true">→</span>
+            <span class="criterion-icon" aria-hidden="true">{% include "partials/icon.html" with icon="delivery" %}</span>
             <div><strong>Entrega mais rápida</strong><small>Menor prazo informado</small></div>
           </div>
           <label>
             Importância
-            <select data-criterion-weight="delivery">
+            <select data-criterion-weight="delivery" aria-label="Importância de entrega mais rápida">
               <option value="3">Máxima</option>
               <option value="2">Alta</option>
               <option value="1" selected>Média</option>
@@ -94,7 +94,7 @@
             </select>
           </label>
           <label class="criterion-required">
-            <input type="checkbox" data-criterion-required="delivery">
+            <input type="checkbox" data-criterion-required="delivery" aria-label="Entrega mais rápida obrigatória">
             <span>Obrigatório</span>
           </label>
         </article>
@@ -112,19 +112,21 @@
           <p class="eyebrow">Resultado ponderado</p>
           <h2 id="ranking-title">Propostas mais aderentes</h2>
         </div>
-        <p class="ranking-summary" data-ranking-summary aria-live="polite"></p>
+        <p class="ranking-summary" data-ranking-summary></p>
+        <p class="visually-hidden" data-ranking-announcement aria-live="polite" aria-atomic="true"></p>
       </header>
 
       <div class="proposal-ranking__grid" data-ranking-list>
         {% for proposal in proposals %}
-          <article class="proposal-rank-card" data-proposal-card="{{ proposal.id }}">
+          <article class="proposal-rank-card" data-proposal-card="{{ proposal.id }}"
+            aria-labelledby="proposal-card-title-{{ proposal.id }}">
             <div class="proposal-rank-card__topline">
               <span class="proposal-rank-card__position" data-rank-position>—</span>
               <span class="proposal-rank-card__score" data-rank-score>Calculando…</span>
             </div>
             <div>
               <p class="proposal-rank-card__label">Fornecedor</p>
-              <h3>{{ proposal.supplier }}</h3>
+              <h3 id="proposal-card-title-{{ proposal.id }}">{{ proposal.supplier }}</h3>
             </div>
             <div class="proposal-highlights" data-proposal-highlights></div>
             <dl class="proposal-rank-card__facts">
@@ -134,13 +136,15 @@
             </dl>
             <p class="proposal-requirement-status" data-requirement-status></p>
             <div class="proposal-rank-card__actions">
-              <a class="row-action" href="{% url 'proposals:detail' proposal.id %}">Ver detalhes</a>
+              <a class="row-action" href="{% url 'proposals:detail' proposal.id %}"
+                aria-label="Ver detalhes da proposta de {{ proposal.supplier }}">Ver detalhes</a>
               {% if can_select and proposal.status == "ACTIVE" %}
                 <button
                   class="button button--small"
                   type="button"
                   data-select-proposal="{{ proposal.id }}"
                   data-select-url="{% url 'proposals:select' proposal.id %}"
+                  aria-label="Selecionar a proposta de {{ proposal.supplier }}"
                 >Selecionar</button>
               {% elif proposal.status == "SELECTED" %}
                 <span class="status-badge status-badge--success">Selecionada</span>
@@ -199,13 +203,15 @@
               <th scope="row">Ação</th>
               {% for proposal in proposals %}
                 <td data-proposal-column="{{ proposal.id }}">
-                  <a class="row-action" href="{% url 'proposals:detail' proposal.id %}">Detalhes</a>
+                  <a class="row-action" href="{% url 'proposals:detail' proposal.id %}"
+                    aria-label="Ver detalhes da proposta de {{ proposal.supplier }}">Detalhes</a>
                   {% if can_select and proposal.status == "ACTIVE" %}
                     <button
                       class="button button--small"
                       type="button"
                       data-select-proposal="{{ proposal.id }}"
                       data-select-url="{% url 'proposals:select' proposal.id %}"
+                      aria-label="Selecionar a proposta de {{ proposal.supplier }}"
                     >Selecionar</button>
                   {% elif proposal.status == "SELECTED" %}
                     <span class="status-badge status-badge--success">Selecionada</span>
@@ -221,9 +227,13 @@
     {% if can_select %}
       <dialog class="selection-dialog" data-selection-dialog aria-labelledby="selection-dialog-title">
         <form method="dialog" class="selection-dialog__close-form">
-          <button type="submit" aria-label="Fechar confirmação">×</button>
+          <button type="submit" aria-label="Fechar confirmação">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </button>
         </form>
-        <div class="selection-dialog__icon" aria-hidden="true">✓</div>
+        <div class="selection-dialog__icon" aria-hidden="true">{% include "partials/icon.html" with icon="check" %}</div>
         <p class="eyebrow">Decisão final</p>
         <h2 id="selection-dialog-title">Confirmar proposta vencedora?</h2>
         <p>

@@ -13,9 +13,9 @@
         <h1>Sua organização pronta para <em>negociar melhor.</em></h1>
         <p class="auth-story__lead">Complete os dados principais. As informações cadastrais ajudam a manter o ecossistema seguro e confiável.</p>
         <ul class="auth-checklist">
-          <li><i>✓</i><span><strong>Validação institucional</strong><small>Dados da organização verificados.</small></span></li>
-          <li><i>✓</i><span><strong>Acesso protegido</strong><small>Permissões separadas por usuário.</small></span></li>
-          <li><i>✓</i><span><strong>Rastreabilidade</strong><small>Histórico completo das negociações.</small></span></li>
+          <li><i>{% include "partials/icon.html" with icon="check" %}</i><span><strong>Validação institucional</strong><small>Dados da organização verificados.</small></span></li>
+          <li><i>{% include "partials/icon.html" with icon="check" %}</i><span><strong>Acesso protegido</strong><small>Permissões separadas por usuário.</small></span></li>
+          <li><i>{% include "partials/icon.html" with icon="check" %}</i><span><strong>Rastreabilidade</strong><small>Histórico completo das negociações.</small></span></li>
         </ul>
       </div>
       <div class="auth-trust"><span><i>01</i> Tipo de conta</span><span class="is-current"><i>02</i> Dados da organização</span></div>
@@ -59,7 +59,7 @@
             {% endfor %}
           </div>
           <p class="auth-form-note">Ao concluir, você será o administrador principal da organização.</p>
-          <button class="btn btn-primary auth-submit" type="submit">Criar conta <span aria-hidden="true">→</span></button>
+          <button class="btn btn-primary auth-submit" type="submit">Criar conta <span aria-hidden="true">{% include "partials/icon.html" with icon="arrow" %}</span></button>
         </form>
       </div>
     </section>

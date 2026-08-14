@@ -215,6 +215,18 @@ class InternalPoll(UUIDTimeStampedModel):
     def __str__(self) -> str:
         return self.title
 
+    @property
+    def is_open(self) -> bool:
+        """Treat an expired poll as closed without waiting for a background job."""
+
+        return self.status == self.Status.OPEN and self.closes_at > timezone.now()
+
+    @property
+    def effective_status_label(self) -> str:
+        if self.status == self.Status.OPEN and not self.is_open:
+            return self.Status.CLOSED.label
+        return self.get_status_display()
+
 
 class PollOption(UUIDTimeStampedModel):
     poll = models.ForeignKey(

@@ -31,6 +31,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
@@ -47,6 +51,10 @@ jobs:
           python manage.py makemigrations --check --dry-run
           ruff check .
           ruff format --check .
+          node --check static/js/app-interactions.js
+          node --check static/js/home-editorial.js
+          node --check static/js/password-visibility.js
+          node --check static/js/proposal-comparison.js
       - name: Run tests
         env:
           DATABASE_URL: postgresql://bidxchange:bidxchange-local@127.0.0.1:5432/bidxchange

@@ -1,8 +1,12 @@
 import uuid
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
+
+from apps.core.models import Notification
+from apps.core.views import permission_denied
+from apps.core.views import server_error as render_500
 
 
 class HomeViewTests(TestCase):
@@ -19,7 +23,7 @@ class HomeViewTests(TestCase):
         self.assertEqual(response.headers["X-Frame-Options"], "DENY")
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertIn("default-src 'self'", response.headers["Content-Security-Policy"])
-        self.assertIn(
+        self.assertNotIn(
             "https://cdn.jsdelivr.net", response.headers["Content-Security-Policy"]
         )
 
@@ -61,6 +65,16 @@ class ErrorPageTests(TestCase):
             status_code=404,
         )
 
+    def test_error_previews_use_branded_403_and_500_pages(self):
+        request = RequestFactory().get("/")
+        forbidden = permission_denied(request)
+        server_error = render_500(request)
+
+        self.assertEqual(forbidden.status_code, 403)
+        self.assertIn("outro nível de acesso", forbidden.content.decode())
+        self.assertEqual(server_error.status_code, 500)
+        self.assertIn("Falha temporária", server_error.content.decode())
+
 
 class HealthCheckTests(TestCase):
     def test_health_check_returns_minimal_payload(self):
@@ -73,6 +87,23 @@ class HealthCheckTests(TestCase):
         response = self.client.post(reverse("core:health-check"))
 
         self.assertEqual(response.status_code, 405)
+
+
+class PublicHelpPagesTests(TestCase):
+    def test_support_and_status_are_public_html_pages(self):
+        support = self.client.get(reverse("core:support"))
+        status = self.client.get(reverse("core:system-status"))
+
+        self.assertEqual(support.status_code, 200)
+        self.assertContains(support, "Como podemos ajudar?")
+        self.assertEqual(status.status_code, 200)
+        self.assertContains(status, "Status da plataforma")
+
+    def test_private_support_requests_still_require_login(self):
+        response = self.client.get(reverse("core:support-requests"))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith(reverse("accounts:login")))
 
 
 class NavigationAccessTests(TestCase):
@@ -100,7 +131,7 @@ class NavigationAccessTests(TestCase):
             reverse("core:ratings"),
             reverse("core:notifications"),
             reverse("core:votes"),
-            reverse("core:support"),
+            reverse("core:support-requests"),
             reverse("accounts:profile"),
             reverse("accounts:team"),
             reverse("accounts:password-change"),
@@ -159,6 +190,27 @@ class NavigationAccessTests(TestCase):
         self.assertContains(response, reverse("chat:inbox"))
         self.assertContains(response, reverse("accounts:team"))
         self.assertContains(response, "topbar-profile")
+
+    def test_workspace_always_shows_unread_notification_count(self):
+        Notification.objects.create(
+            recipient=self.user,
+            title="Nova atualização",
+            description="Uma cotação foi atualizada.",
+            kind="quote.updated",
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("dashboard:index"))
+
+        self.assertEqual(response.context["unread_count"], 1)
+        self.assertContains(response, "topbar-notifications__badge")
+
+    def test_real_sections_do_not_show_demonstrative_label(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("quotes:list"))
+
+        self.assertNotContains(response, "Dados demonstrativos do layout")
 
     def test_reports_require_staff_permission(self):
         reports_url = reverse("core:reports")

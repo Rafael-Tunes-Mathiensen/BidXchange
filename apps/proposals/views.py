@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
+from apps.accounts.membership import get_active_membership
 from apps.accounts.models import Organization, OrganizationMembership
 from apps.chat.models import Conversation
 from apps.core.mixins import WorkspaceView
@@ -19,18 +20,6 @@ from apps.quotes.models import FavoriteSupplier, Quote
 
 from .forms import ProposalForm
 from .models import Proposal
-
-
-def get_membership(user):
-    return (
-        user.organization_memberships.filter(
-            is_active=True,
-            organization__is_active=True,
-        )
-        .select_related("organization")
-        .order_by("organization__legal_name")
-        .first()
-    )
 
 
 def notify_organization(organization, *, title, description, kind):
@@ -59,7 +48,7 @@ class ProposalListView(WorkspaceView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        membership = get_membership(self.request.user)
+        membership = get_active_membership(self.request)
         proposals = Proposal.objects.none()
         if membership:
             organization = membership.organization
@@ -107,8 +96,16 @@ class ProposalSubmitView(LoginRequiredMixin, View):
     """Crie uma proposta ou preserve a anterior ao atualizar a oferta."""
 
     def post(self, request, quote_id):
-        membership = get_membership(request.user)
-        if not membership or membership.organization.kind != Organization.Kind.SUPPLIER:
+        membership = get_active_membership(request)
+        if (
+            not membership
+            or membership.organization.kind != Organization.Kind.SUPPLIER
+            or membership.role
+            not in {
+                OrganizationMembership.Role.OWNER,
+                OrganizationMembership.Role.REQUESTER,
+            }
+        ):
             raise PermissionDenied
 
         with transaction.atomic():
@@ -179,7 +176,7 @@ class ProposalDetailView(WorkspaceView):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return super().dispatch(request, *args, **kwargs)
-        self.membership = get_membership(request.user)
+        self.membership = get_active_membership(request)
         self.proposal = self.get_proposal()
         self.page_title = f"Proposta · {self.proposal.supplier}"
         return super().dispatch(request, *args, **kwargs)
@@ -204,6 +201,22 @@ class ProposalDetailView(WorkspaceView):
         organization = self.membership.organization
         is_institution = organization.kind == Organization.Kind.INSTITUTION
         conversation = Conversation.objects.filter(proposal=self.proposal).first()
+        can_select = bool(
+            is_institution
+            and self.membership.role
+            in {
+                OrganizationMembership.Role.OWNER,
+                OrganizationMembership.Role.APPROVER,
+            }
+            and self.proposal.status == Proposal.Status.ACTIVE
+            and self.proposal.quote.status == Quote.Status.OPEN
+        )
+        can_compare = bool(
+            is_institution
+            and self.proposal.quote.proposals.filter(
+                status__in=[Proposal.Status.ACTIVE, Proposal.Status.SELECTED]
+            ).exists()
+        )
         context.update(
             {
                 "proposal": self.proposal,
@@ -220,15 +233,9 @@ class ProposalDetailView(WorkspaceView):
                         "Emite" if self.proposal.issues_tax_document else "Não emite",
                     ),
                 ),
-                "can_select": bool(
-                    is_institution
-                    and self.membership.role
-                    in {
-                        OrganizationMembership.Role.OWNER,
-                        OrganizationMembership.Role.APPROVER,
-                    }
-                    and self.proposal.status == Proposal.Status.ACTIVE
-                    and self.proposal.quote.status == Quote.Status.OPEN
+                "can_compare": can_compare,
+                "comparison_cta_label": (
+                    "Revisar e selecionar" if can_select else "Revisar comparação"
                 ),
                 "compare_url": reverse(
                     "proposals:compare",
@@ -259,7 +266,7 @@ class ProposalCompareView(WorkspaceView):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return super().dispatch(request, *args, **kwargs)
-        self.membership = get_membership(request.user)
+        self.membership = get_active_membership(request)
         if (
             not self.membership
             or self.membership.organization.kind != Organization.Kind.INSTITUTION
@@ -296,6 +303,15 @@ class ProposalCompareView(WorkspaceView):
             }
             for proposal in proposals
         ]
+        can_select = bool(
+            self.quote.status == Quote.Status.OPEN
+            and any(proposal.status == Proposal.Status.ACTIVE for proposal in proposals)
+            and self.membership.role
+            in {
+                OrganizationMembership.Role.OWNER,
+                OrganizationMembership.Role.APPROVER,
+            }
+        )
         context.update(
             {
                 "quote": self.quote,
@@ -304,11 +320,7 @@ class ProposalCompareView(WorkspaceView):
                 "page_description": (
                     f"{self.quote.title} · {len(proposals)} proposta(s) atual(is)."
                 ),
-                "can_select": self.membership.role
-                in {
-                    OrganizationMembership.Role.OWNER,
-                    OrganizationMembership.Role.APPROVER,
-                },
+                "can_select": can_select,
                 "poll_create_url": reverse(
                     "core:poll-create",
                     kwargs={"quote_id": self.quote.pk},
@@ -322,7 +334,7 @@ class ProposalSelectView(LoginRequiredMixin, View):
     """Selecione a vencedora e abra a conversa em uma unica transacao."""
 
     def post(self, request, proposal_id):
-        membership = get_membership(request.user)
+        membership = get_active_membership(request)
         if not membership or membership.role not in {
             OrganizationMembership.Role.OWNER,
             OrganizationMembership.Role.APPROVER,

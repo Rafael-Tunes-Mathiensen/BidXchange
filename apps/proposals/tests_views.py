@@ -1,0 +1,199 @@
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.accounts.models import Organization, OrganizationMembership
+from apps.proposals.forms import ProposalForm
+from apps.proposals.models import Proposal
+from apps.quotes.models import Category, Quote
+
+
+class ProposalViewRulesTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.institution_owner = user_model.objects.create_user(
+            email="institution-owner-rules@example.com",
+            full_name="Institution Owner",
+        )
+        self.supplier_owner = user_model.objects.create_user(
+            email="supplier-owner-rules@example.com",
+            full_name="Supplier Owner",
+        )
+        self.supplier_requester = user_model.objects.create_user(
+            email="supplier-requester-rules@example.com",
+            full_name="Supplier Requester",
+        )
+        self.supplier_member = user_model.objects.create_user(
+            email="supplier-member-rules@example.com",
+            full_name="Supplier Member",
+        )
+        self.institution = Organization.objects.create(
+            kind=Organization.Kind.INSTITUTION,
+            legal_name="Instituição Regras",
+            cnpj="12345678000201",
+            email="institution-rules@example.com",
+            address="Rua da Instituição, 1",
+        )
+        self.supplier = Organization.objects.create(
+            kind=Organization.Kind.SUPPLIER,
+            legal_name="Fornecedor Regras",
+            cnpj="12345678000202",
+            email="supplier-rules@example.com",
+            address="Rua do Fornecedor, 2",
+        )
+        OrganizationMembership.objects.create(
+            organization=self.institution,
+            user=self.institution_owner,
+            role=OrganizationMembership.Role.OWNER,
+        )
+        OrganizationMembership.objects.create(
+            organization=self.supplier,
+            user=self.supplier_owner,
+            role=OrganizationMembership.Role.OWNER,
+        )
+        OrganizationMembership.objects.create(
+            organization=self.supplier,
+            user=self.supplier_requester,
+            role=OrganizationMembership.Role.REQUESTER,
+        )
+        OrganizationMembership.objects.create(
+            organization=self.supplier,
+            user=self.supplier_member,
+            role=OrganizationMembership.Role.MEMBER,
+        )
+        self.category = Category.objects.create(
+            name="Categoria Regras",
+            slug="categoria-regras",
+        )
+        now = timezone.now()
+        self.quote = Quote.objects.create(
+            institution=self.institution,
+            category=self.category,
+            created_by=self.institution_owner,
+            title="Cotação com regras",
+            description="Cotação para validar as regras de propostas.",
+            quantity=10,
+            unit="unidades",
+            opens_at=now - timedelta(hours=1),
+            closes_at=now + timedelta(days=3),
+            delivery_deadline=(now + timedelta(days=10)).date(),
+            status=Quote.Status.OPEN,
+        )
+        self.proposal = Proposal.objects.create(
+            quote=self.quote,
+            supplier=self.supplier,
+            submitted_by=self.supplier_owner,
+            amount="1000.00",
+            delivery_date=(now + timedelta(days=8)).date(),
+            payment_terms="30 dias",
+            issues_tax_document=True,
+        )
+
+    def proposal_payload(self):
+        return {
+            "amount": "950.00",
+            "delivery_date": self.quote.delivery_deadline.isoformat(),
+            "payment_terms": "À vista",
+            "brand": "Marca Teste",
+            "notes": "Entrega inclusa.",
+            "issues_tax_document": "on",
+        }
+
+    def test_delivery_date_cannot_exceed_quote_deadline(self):
+        form = ProposalForm(
+            {
+                **self.proposal_payload(),
+                "delivery_date": (
+                    self.quote.delivery_deadline + timedelta(days=1)
+                ).isoformat(),
+            },
+            quote=self.quote,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("prazo limite da cotação", form.errors["delivery_date"][0])
+
+    def test_detail_only_offers_safe_comparison_to_institution(self):
+        detail_url = reverse(
+            "proposals:detail", kwargs={"proposal_id": self.proposal.pk}
+        )
+        compare_url = reverse("proposals:compare", kwargs={"quote_id": self.quote.pk})
+        select_url = reverse(
+            "proposals:select", kwargs={"proposal_id": self.proposal.pk}
+        )
+
+        self.client.force_login(self.supplier_owner)
+        supplier_response = self.client.get(detail_url)
+        self.assertEqual(supplier_response.status_code, 200)
+        self.assertNotContains(supplier_response, compare_url)
+
+        self.client.force_login(self.institution_owner)
+        institution_response = self.client.get(detail_url)
+        self.assertContains(institution_response, "Revisar e selecionar")
+        self.assertContains(institution_response, compare_url)
+        self.assertNotContains(institution_response, select_url)
+
+    def test_compare_disables_selection_when_quote_is_not_open(self):
+        self.quote.status = Quote.Status.CLOSED_WITHOUT_WINNER
+        self.quote.save(update_fields=["status", "updated_at"])
+        self.client.force_login(self.institution_owner)
+
+        response = self.client.get(
+            reverse("proposals:compare", kwargs={"quote_id": self.quote.pk})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.context["can_select"])
+
+    def test_compare_disables_selection_without_active_proposal(self):
+        self.proposal.status = Proposal.Status.REJECTED
+        self.proposal.save(update_fields=["status", "updated_at"])
+        self.client.force_login(self.institution_owner)
+
+        response = self.client.get(
+            reverse("proposals:compare", kwargs={"quote_id": self.quote.pk})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.context["can_select"])
+
+    def test_member_cannot_submit_or_see_submission_form(self):
+        self.client.force_login(self.supplier_member)
+
+        detail_response = self.client.get(
+            reverse("quotes:detail", kwargs={"quote_id": self.quote.pk})
+        )
+        submit_response = self.client.post(
+            reverse("proposals:submit", kwargs={"quote_id": self.quote.pk}),
+            self.proposal_payload(),
+        )
+
+        self.assertFalse(detail_response.context["can_submit_proposal"])
+        self.assertEqual(submit_response.status_code, 403)
+        self.assertEqual(
+            Proposal.objects.filter(quote=self.quote, supplier=self.supplier).count(),
+            1,
+        )
+
+    def test_requester_can_submit_proposal(self):
+        self.client.force_login(self.supplier_requester)
+
+        response = self.client.post(
+            reverse("proposals:submit", kwargs={"quote_id": self.quote.pk}),
+            self.proposal_payload(),
+        )
+
+        replacement = Proposal.objects.get(
+            quote=self.quote,
+            supplier=self.supplier,
+            status=Proposal.Status.ACTIVE,
+        )
+        self.assertRedirects(
+            response,
+            reverse("proposals:detail", kwargs={"proposal_id": replacement.pk}),
+        )
+        self.proposal.refresh_from_db()
+        self.assertEqual(self.proposal.status, Proposal.Status.SUPERSEDED)

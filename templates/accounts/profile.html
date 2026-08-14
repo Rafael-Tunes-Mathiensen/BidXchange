@@ -48,7 +48,7 @@
           <div><dt>Equipe</dt><dd>{{ team_size }} membro{{ team_size|pluralize:"s" }}</dd></div>
           <div><dt>Verificação</dt><dd>{% if organization.is_verified %}Verificada{% else %}Pendente{% endif %}</dd></div>
         </dl>
-        <a class="text-link" href="{% url 'accounts:team' %}">Gerenciar equipe →</a>
+        <a class="text-link" href="{% url 'accounts:team' %}">Gerenciar equipe {% include "partials/icon.html" with icon="arrow" %}</a>
       </aside>
     </div>
   {% else %}

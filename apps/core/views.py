@@ -15,6 +15,7 @@ from django.views import View
 from django.views.decorators.http import require_GET
 from django.views.generic import TemplateView
 
+from apps.accounts.membership import get_active_membership
 from apps.accounts.models import Organization, OrganizationMembership
 from apps.proposals.forms import SupplierReviewForm
 from apps.proposals.models import Proposal, SupplierReview
@@ -70,20 +71,44 @@ def page_not_found(request, exception=None):
     )
 
 
-def get_membership(user):
-    return (
-        user.organization_memberships.filter(
-            is_active=True,
-            organization__is_active=True,
-        )
-        .select_related("organization")
-        .order_by("organization__legal_name")
-        .first()
-    )
+def permission_denied(request, exception=None):
+    """Render a useful, branded response for authorization failures."""
+
+    return render(request, "403.html", status=403)
+
+
+def server_error(request):
+    """Render a minimal error page without leaking exception details."""
+
+    return render(request, "500.html", status=500)
+
+
+def get_membership(request):
+    return get_active_membership(request)
 
 
 class HomeView(TemplateView):
     template_name = "core/home.html"
+
+
+class PublicSupportView(TemplateView):
+    template_name = "core/support_public.html"
+
+
+class SystemStatusView(TemplateView):
+    template_name = "core/system_status.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1")
+        except DatabaseError:
+            available = False
+        else:
+            available = True
+        context["system_available"] = available
+        return context
 
 
 class SectionView(WorkspaceView):
@@ -120,12 +145,13 @@ class FavoritesView(SectionView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        membership = get_membership(self.request.user)
+        membership = get_membership(self.request)
         favorites = FavoriteSupplier.objects.none()
         if membership and membership.organization.kind == Organization.Kind.INSTITUTION:
             favorites = (
                 FavoriteSupplier.objects.filter(institution=membership.organization)
                 .select_related("supplier")
+                .prefetch_related("supplier__supplier_categories__category")
                 .annotate(rating=Avg("supplier__reviews_received__rating"))
             )
         context["rows"] = tuple(
@@ -133,8 +159,9 @@ class FavoritesView(SectionView):
                 "cells": (
                     favorite.supplier.trade_name or favorite.supplier.legal_name,
                     ", ".join(
-                        favorite.supplier.supplier_categories.values_list(
-                            "category__name", flat=True
+                        supplier_category.category.name
+                        for supplier_category in (
+                            favorite.supplier.supplier_categories.all()
                         )
                     )
                     or "Sem categorias",
@@ -155,7 +182,7 @@ class FavoritesView(SectionView):
 
 class FavoriteToggleView(LoginRequiredMixin, View):
     def post(self, request, supplier_id):
-        membership = get_membership(request.user)
+        membership = get_membership(request)
         if (
             not membership
             or membership.organization.kind != Organization.Kind.INSTITUTION
@@ -207,7 +234,7 @@ class RatingsView(SectionView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        membership = get_membership(self.request.user)
+        membership = get_membership(self.request)
         rows = []
         if membership and membership.organization.kind == Organization.Kind.INSTITUTION:
             quotes = Quote.objects.filter(
@@ -266,7 +293,7 @@ class RatingCreateView(WorkspaceView):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return super().dispatch(request, *args, **kwargs)
-        self.membership = get_membership(request.user)
+        self.membership = get_membership(request)
         if not self.membership or self.membership.role not in {
             OrganizationMembership.Role.OWNER,
             OrganizationMembership.Role.APPROVER,
@@ -326,7 +353,7 @@ class NotificationsView(WorkspaceView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        membership = get_membership(self.request.user)
+        membership = get_membership(self.request)
         organization = membership.organization if membership else None
         notifications = (
             Notification.objects.filter(
@@ -338,7 +365,6 @@ class NotificationsView(WorkspaceView):
         context.update(
             {
                 "notifications": notifications,
-                "unread_count": notifications.filter(read_at__isnull=True).count(),
             }
         )
         return context
@@ -346,7 +372,7 @@ class NotificationsView(WorkspaceView):
 
 class NotificationMarkAllReadView(LoginRequiredMixin, View):
     def post(self, request):
-        membership = get_membership(request.user)
+        membership = get_membership(request)
         organization = membership.organization if membership else None
         query = Q(recipient=request.user)
         if organization:
@@ -367,7 +393,7 @@ class VotesView(SectionView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        membership = get_membership(self.request.user)
+        membership = get_membership(self.request)
         polls = InternalPoll.objects.none()
         if membership and membership.organization.kind == Organization.Kind.INSTITUTION:
             polls = (
@@ -383,10 +409,8 @@ class VotesView(SectionView):
                     str(poll.participants.count()),
                     f"{timezone.localtime(poll.closes_at):%d/%m/%Y %H:%M}",
                 ),
-                "status": poll.get_status_display(),
-                "tone": "primary"
-                if poll.status == InternalPoll.Status.OPEN
-                else "neutral",
+                "status": poll.effective_status_label,
+                "tone": "primary" if poll.is_open else "neutral",
                 "url": reverse("core:poll-detail", kwargs={"poll_id": poll.pk}),
             }
             for poll in polls
@@ -403,7 +427,7 @@ class PollCreateView(WorkspaceView):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return super().dispatch(request, *args, **kwargs)
-        self.membership = get_membership(request.user)
+        self.membership = get_membership(request)
         if not self.membership or self.membership.role not in {
             OrganizationMembership.Role.OWNER,
             OrganizationMembership.Role.APPROVER,
@@ -485,7 +509,7 @@ class PollDetailView(WorkspaceView):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return super().dispatch(request, *args, **kwargs)
-        self.membership = get_membership(request.user)
+        self.membership = get_membership(request)
         if not self.membership:
             raise PermissionDenied
         self.poll = get_object_or_404(
@@ -515,21 +539,13 @@ class PollDetailView(WorkspaceView):
                 "options": options,
                 "participant": self.participant,
                 "current_vote": current_vote,
-                "can_vote": bool(
-                    self.participant
-                    and self.poll.status == InternalPoll.Status.OPEN
-                    and self.poll.closes_at > timezone.now()
-                ),
+                "can_vote": bool(self.participant and self.poll.is_open),
             }
         )
         return context
 
     def post(self, request, *args, **kwargs):
-        if not (
-            self.participant
-            and self.poll.status == InternalPoll.Status.OPEN
-            and self.poll.closes_at > timezone.now()
-        ):
+        if not (self.participant and self.poll.is_open):
             raise PermissionDenied
         option = get_object_or_404(
             PollOption,
@@ -583,7 +599,7 @@ class SupportView(WorkspaceView):
         support_request.requester = request.user
         support_request.save()
         messages.success(request, "Solicitacao de suporte registrada.")
-        return redirect("core:support")
+        return redirect("core:support-requests")
 
 
 class ReportsView(StaffWorkspaceView):

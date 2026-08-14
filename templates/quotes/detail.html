@@ -16,9 +16,9 @@
       {% if can_manage_quote and quote.status == "DRAFT" %}<a class="button" href="{% url 'quotes:update' quote.id %}">Editar e publicar</a>{% endif %}
       {% if can_compare %}<a class="button" href="{{ compare_url }}">Comparar propostas</a>{% endif %}
       {% if can_manage_quote and quote.status == "OPEN" or can_manage_quote and quote.status == "DRAFT" %}
-        <form method="post" action="{% url 'quotes:close' quote.id %}">
+        <form method="post" action="{% url 'quotes:close' quote.id %}" data-confirm-message="{% if quote.status == 'DRAFT' %}Cancelar este rascunho? Ele não poderá ser recuperado.{% else %}Encerrar esta cotação? Ela deixará de receber novas propostas.{% endif %}">
           {% csrf_token %}
-          <button class="button button--secondary" type="submit">Encerrar cotação</button>
+          <button class="button button--secondary" type="submit">{% if quote.status == "DRAFT" %}Cancelar rascunho{% else %}Encerrar cotação{% endif %}</button>
         </form>
       {% endif %}
     </div>
@@ -62,7 +62,7 @@
         <p class="eyebrow">Sua proposta</p>
         <h2>{{ current_proposal.get_status_display }}</h2>
         <p>Valor enviado: {{ current_proposal.amount }}</p>
-        <a class="text-link" href="{% url 'proposals:detail' current_proposal.id %}">Ver proposta →</a>
+        <a class="text-link" href="{% url 'proposals:detail' current_proposal.id %}">Ver proposta {% include "partials/icon.html" with icon="arrow" %}</a>
       </aside>
     {% else %}
       <aside class="activity-panel">

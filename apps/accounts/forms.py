@@ -165,7 +165,7 @@ class TeamMemberAddForm(forms.Form):
 
     identifier = forms.EmailField(
         label="E-mail",
-        help_text="Enviaremos um convite seguro para este endereco.",
+        help_text="Enviaremos um convite seguro para este endereço.",
     )
     role = forms.ChoiceField(label="Cargo", choices=MANAGEABLE_ROLE_CHOICES)
 

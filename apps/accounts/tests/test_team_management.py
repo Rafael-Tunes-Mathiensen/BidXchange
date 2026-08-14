@@ -66,6 +66,24 @@ class TeamManagementTests(TestCase):
         self.assertContains(response, "Administrador da organização")
         self.assertContains(response, "Convidar membro")
 
+    def test_selected_organization_persists_across_workspace_pages(self):
+        alternate_membership = OrganizationMembership.objects.create(
+            organization=self.other_organization,
+            user=self.owner,
+            role=OrganizationMembership.Role.MEMBER,
+        )
+        self.client.force_login(self.owner)
+
+        response = self.client.get(
+            self.url,
+            {"organization": str(self.other_organization.id)},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["active_membership"], alternate_membership)
+
+        response = self.client.get(reverse("dashboard:index"))
+        self.assertEqual(response.context["workspace_membership"], alternate_membership)
+
     def test_member_cannot_manage_team(self):
         self.client.force_login(self.member)
 
@@ -84,6 +102,19 @@ class TeamManagementTests(TestCase):
             OrganizationMembership.objects.filter(
                 organization=self.organization, user=self.new_member
             ).exists()
+        )
+
+    def test_non_owner_profile_fields_are_read_only(self):
+        self.client.force_login(self.member)
+
+        response = self.client.get(reverse("accounts:profile"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(
+            all(
+                field.disabled
+                for field in response.context["profile_form"].fields.values()
+            )
         )
 
     def test_owner_can_invite_existing_account_and_member_accepts(self):

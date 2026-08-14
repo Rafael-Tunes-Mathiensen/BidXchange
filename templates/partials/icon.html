@@ -1,0 +1,13 @@
+<svg class="ui-icon ui-icon--{{ icon }}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  {% if icon == "check" %}
+    <path d="m5 12.5 4.2 4.2L19 7" />
+  {% elif icon == "building" %}
+    <path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6M8 10h.01M12 10h.01M16 10h.01" />
+  {% elif icon == "supplier" %}
+    <path d="M4 21V10h16v11M7 10V6h10v4M8 14h2M14 14h2M8 18h2M14 18h2" />
+  {% elif icon == "delivery" %}
+    <path d="M3 7h11v10H3zM14 11h4l3 3v3h-7zM7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
+  {% else %}
+    <path d="M5 12h14M14 7l5 5-5 5" />
+  {% endif %}
+</svg>

@@ -3,13 +3,13 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
-from .forms import EmailAuthenticationForm
 from .models import Organization
 from .views import (
     EmailConfirmationView,
     EmailVerificationResendView,
     EmailVerificationSentView,
     ProfileView,
+    RateLimitedLoginView,
     SecurePasswordResetView,
     SignupChoiceView,
     SignupView,
@@ -22,11 +22,7 @@ app_name = "accounts"
 urlpatterns = [
     path(
         "entrar/",
-        auth_views.LoginView.as_view(
-            template_name="registration/login.html",
-            redirect_authenticated_user=True,
-            authentication_form=EmailAuthenticationForm,
-        ),
+        RateLimitedLoginView.as_view(),
         name="login",
     ),
     path(

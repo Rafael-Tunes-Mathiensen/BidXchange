@@ -27,6 +27,7 @@ from apps.core.models import AuditEvent
 from .emails import digest_token, send_email_verification, send_team_invitation
 from .forms import (
     MANAGEABLE_ROLE_CHOICES,
+    EmailAuthenticationForm,
     EmailVerificationResendForm,
     InvitationSignupForm,
     OrganizationProfileForm,
@@ -34,6 +35,7 @@ from .forms import (
     TeamMemberAddForm,
     TeamRoleForm,
 )
+from .membership import available_memberships, get_active_membership
 from .models import (
     EmailVerificationToken,
     Organization,
@@ -42,6 +44,48 @@ from .models import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+class RateLimitedLoginView(auth_views.LoginView):
+    """Throttle repeated authentication failures without disclosing accounts."""
+
+    template_name = "registration/login.html"
+    redirect_authenticated_user = True
+    authentication_form = EmailAuthenticationForm
+
+    def get_rate_limit_key(self):
+        email = self.request.POST.get("username", "").strip().lower()
+        remote_address = self.request.META.get("REMOTE_ADDR", "unknown")
+        digest = hashlib.sha256(f"{remote_address}|{email}".encode()).hexdigest()
+        return f"login-rate:{digest}"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.method == "POST":
+            attempts = cache.get(self.get_rate_limit_key(), 0)
+            if attempts >= settings.LOGIN_RATE_LIMIT:
+                self.rate_limited = True
+                form = self.get_form()
+                form.add_error(
+                    None,
+                    "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
+                )
+                return self.form_invalid(form)
+        return super().dispatch(request, *args, **kwargs)
+
+    def form_invalid(self, form):
+        if not getattr(self, "rate_limited", False):
+            key = self.get_rate_limit_key()
+            attempts = cache.get(key, 0)
+            cache.set(
+                key,
+                attempts + 1,
+                timeout=settings.LOGIN_RATE_WINDOW,
+            )
+        return super().form_invalid(form)
+
+    def form_valid(self, form):
+        cache.delete(self.get_rate_limit_key())
+        return super().form_valid(form)
 
 
 class SignupChoiceView(TemplateView):
@@ -396,32 +440,30 @@ class ProfileView(WorkspaceView):
     page_description = "Dados cadastrais, preferencias e seguranca da conta."
 
     def get_organization_membership(self):
-        return (
-            self.request.user.organization_memberships.filter(
-                is_active=True,
-                organization__is_active=True,
-            )
-            .select_related("organization")
-            .order_by("organization__legal_name")
-            .first()
-        )
+        return get_active_membership(self.request)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         membership = self.get_organization_membership()
         organization = membership.organization if membership else None
+        can_edit_profile = bool(
+            membership and membership.role == OrganizationMembership.Role.OWNER
+        )
+        profile_form = getattr(
+            self,
+            "profile_form",
+            OrganizationProfileForm(instance=organization),
+        )
+        if not can_edit_profile:
+            for field in profile_form.fields.values():
+                field.disabled = True
+
         context.update(
             {
                 "profile_membership": membership,
                 "organization": organization,
-                "can_edit_profile": bool(
-                    membership and membership.role == OrganizationMembership.Role.OWNER
-                ),
-                "profile_form": getattr(
-                    self,
-                    "profile_form",
-                    OrganizationProfileForm(instance=organization),
-                ),
+                "can_edit_profile": can_edit_profile,
+                "profile_form": profile_form,
                 "team_size": (
                     organization.memberships.filter(is_active=True).count()
                     if organization
@@ -467,30 +509,14 @@ class TeamView(WorkspaceView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_active_membership(self):
-        memberships = (
-            self.request.user.organization_memberships.filter(
-                is_active=True,
-                organization__is_active=True,
-            )
-            .select_related("organization")
-            .order_by("organization__legal_name")
-        )
         organization_id = self.request.GET.get("organization")
         if self.request.method == "POST":
             organization_id = self.request.POST.get("organization")
-
-        if not organization_id:
-            return memberships.first()
-
-        try:
-            organization_id = uuid.UUID(organization_id)
-        except (TypeError, ValueError, AttributeError) as exc:
-            raise Http404("Organizacao nao encontrada.") from exc
-
-        membership = memberships.filter(organization_id=organization_id).first()
-        if membership is None:
-            raise Http404("Organizacao nao encontrada.")
-        return membership
+        return get_active_membership(
+            self.request,
+            organization_id=organization_id,
+            strict=organization_id is not None,
+        )
 
     @property
     def can_manage_team(self):
@@ -507,14 +533,7 @@ class TeamView(WorkspaceView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        memberships = list(
-            self.request.user.organization_memberships.filter(
-                is_active=True,
-                organization__is_active=True,
-            )
-            .select_related("organization")
-            .order_by("organization__legal_name")
-        )
+        memberships = list(available_memberships(self.request.user))
         team_members = []
         pending_invitations = []
         if self.active_membership:

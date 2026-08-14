@@ -3,7 +3,7 @@
 {% block title %}{{ poll.title }} | BidXchange{% endblock %}
 
 {% block workspace_content %}
-  <header class="page-heading"><div><p class="eyebrow">{{ poll.get_status_display }}</p><h1>{{ poll.title }}</h1><p>{{ poll.description }}</p></div><a class="button button--secondary" href="{% url 'core:votes' %}">Todas as votações</a></header>
+  <header class="page-heading"><div><p class="eyebrow">{{ poll.effective_status_label }}</p><h1>{{ poll.title }}</h1><p>{{ poll.description }}</p></div><a class="button button--secondary" href="{% url 'core:votes' %}">Todas as votações</a></header>
   <section class="summary-strip" aria-label="Resumo da votação">
     <div><p>Cotação</p><strong class="summary-strip__compact">{{ poll.quote.title }}</strong></div>
     <div><p>Encerramento</p><strong class="summary-strip__compact">{{ poll.closes_at|date:"d/m/Y H:i" }}</strong></div>

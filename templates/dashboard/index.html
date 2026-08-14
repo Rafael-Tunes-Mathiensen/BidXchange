@@ -18,7 +18,7 @@
         <div class="section-heading"><div><p class="eyebrow">Acompanhamento</p><h2 id="recent-title">Cotações recentes</h2></div><a href="{% url 'quotes:list' %}">Ver todas</a></div>
         <div class="quote-list">
           {% for quote in recent_quotes %}
-            <a href="{{ quote.url }}"><span><small>{{ quote.code }}</small><strong>{{ quote.title }}</strong></span><span>{{ quote.offers }}</span><span class="status-badge status-badge--{{ quote.tone }}">{{ quote.status }}</span><span aria-hidden="true">→</span></a>
+            <a href="{{ quote.url }}"><span><small>{{ quote.code }}</small><strong>{{ quote.title }}</strong></span><span>{{ quote.offers }}</span><span class="status-badge status-badge--{{ quote.tone }}">{{ quote.status }}</span><span aria-hidden="true">{% include "partials/icon.html" with icon="arrow" %}</span></a>
           {% empty %}
             {% url 'quotes:create' as create_quote_url %}
             {% if can_create_quote %}
@@ -32,7 +32,7 @@
       <aside class="priority-panel" aria-labelledby="priority-title">
         <p class="eyebrow">Próximas ações</p><h2 id="priority-title">Prioridades</h2>
         <ol>
-          {% for item in priorities %}<li><a href="{{ item.url }}"><strong>{{ item.title }}</strong><small>{{ item.meta }}</small></a></li>{% empty %}<li class="priority-empty"><i aria-hidden="true">✓</i><span><strong>Nenhuma pendência imediata</strong><small>O ambiente está em dia.</small></span></li>{% endfor %}
+          {% for item in priorities %}<li><a href="{{ item.url }}"><strong>{{ item.title }}</strong><small>{{ item.meta }}</small></a></li>{% empty %}<li class="priority-empty"><i aria-hidden="true">{% include "partials/icon.html" with icon="check" %}</i><span><strong>Nenhuma pendência imediata</strong><small>O ambiente está em dia.</small></span></li>{% endfor %}
         </ol>
       </aside>
     </div>

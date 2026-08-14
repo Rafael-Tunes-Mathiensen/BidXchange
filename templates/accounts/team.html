@@ -35,10 +35,12 @@
 
     {% if can_manage_team %}
       <section class="team-management form-surface" aria-labelledby="add-member-title">
-        <div>
-          <p class="eyebrow">Administracao</p>
-          <h2 id="add-member-title">Convidar membro</h2>
-          <p>Informe um e-mail e escolha o cargo. Se a pessoa ainda não tiver conta, ela será criada com segurança durante o aceite.</p>
+        <div class="team-management__intro">
+          <div class="team-management__heading">
+            <p class="eyebrow">Administração</p>
+            <h2 id="add-member-title">Convidar membro</h2>
+          </div>
+          <p class="team-management__description">Informe um e-mail e escolha o cargo. Se a pessoa ainda não tiver conta, ela será criada com segurança durante o aceite.</p>
         </div>
         <form class="form-stack team-add-form" method="post">
           {% csrf_token %}
@@ -53,18 +55,18 @@
             </div>
           {% endfor %}
           {% for error in add_member_form.non_field_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-          <button class="button" type="submit">Enviar convite</button>
+          <button class="button team-add-form__submit" type="submit">Enviar convite</button>
         </form>
       </section>
 
       {% if pending_invitations %}
-        <section class="data-surface" aria-labelledby="pending-invitations-title">
-          <div class="section-toolbar">
+        <section class="data-surface team-data-surface" aria-labelledby="pending-invitations-title">
+          <div class="section-toolbar team-section-toolbar">
             <div>
               <p class="eyebrow">Aguardando aceite</p>
               <h2 id="pending-invitations-title">Convites pendentes</h2>
             </div>
-            <p>{{ pending_invitations|length }} convite{{ pending_invitations|pluralize:"s" }}</p>
+            <p class="team-section-toolbar__count">{{ pending_invitations|length }} convite{{ pending_invitations|pluralize:"s" }}</p>
           </div>
           <div class="table-scroll">
             <table class="data-table">
@@ -85,7 +87,7 @@
                           <input type="hidden" name="invitation" value="{{ invitation.id }}">
                           <button class="row-action" type="submit">Reenviar</button>
                         </form>
-                        <form method="post">
+                        <form method="post" data-confirm-message="Cancelar este convite pendente? O link enviado deixará de funcionar.">
                           {% csrf_token %}
                           <input type="hidden" name="action" value="cancel-invitation">
                           <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
@@ -103,13 +105,13 @@
       {% endif %}
     {% endif %}
 
-    <section class="data-surface" aria-labelledby="members-title">
-      <div class="section-toolbar">
+    <section class="data-surface team-data-surface" aria-labelledby="members-title">
+      <div class="section-toolbar team-section-toolbar">
         <div>
           <p class="eyebrow">{{ active_membership.organization }}</p>
           <h2 id="members-title">Membros da equipe</h2>
         </div>
-        <p>{{ team_members|length }} membro{{ team_members|pluralize:"s" }}</p>
+        <p class="team-section-toolbar__count">{{ team_members|length }} membro{{ team_members|pluralize:"s" }}</p>
       </div>
       <div class="table-scroll">
         <table class="data-table">
@@ -118,9 +120,9 @@
               <th scope="col">Membro</th>
               <th scope="col">E-mail</th>
               <th scope="col">Cargo</th>
-          <th scope="col">Último acesso</th>
+              <th scope="col">Último acesso</th>
               <th scope="col">Status</th>
-          {% if can_manage_team %}<th scope="col">Ações</th>{% endif %}
+              {% if can_manage_team %}<th scope="col">Ações</th>{% endif %}
             </tr>
           </thead>
           <tbody>
@@ -149,7 +151,7 @@
                           <button class="row-action" type="submit">Salvar</button>
                         </form>
                         {% if membership.is_active %}
-                          <form method="post">
+                          <form method="post" data-confirm-message="Desativar o acesso deste membro à organização?">
                             {% csrf_token %}
                             <input type="hidden" name="action" value="deactivate">
                             <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">

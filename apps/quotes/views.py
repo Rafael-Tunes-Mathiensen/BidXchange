@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
+from apps.accounts.membership import get_active_membership
 from apps.accounts.models import Organization, OrganizationMembership
 from apps.core.mixins import WorkspaceView
 from apps.core.models import AuditEvent
@@ -22,18 +23,6 @@ from .forms import QuoteForm
 from .models import Quote
 
 
-def get_membership(user):
-    return (
-        user.organization_memberships.filter(
-            is_active=True,
-            organization__is_active=True,
-        )
-        .select_related("organization")
-        .order_by("organization__legal_name")
-        .first()
-    )
-
-
 class QuoteListView(WorkspaceView):
     template_name = "workspace/section.html"
     active_section = "quotes"
@@ -42,7 +31,7 @@ class QuoteListView(WorkspaceView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        membership = get_membership(self.request.user)
+        membership = get_active_membership(self.request)
         quotes = Quote.objects.none()
         primary_label = ""
         primary_url_name = ""
@@ -114,7 +103,7 @@ class QuoteCreateView(WorkspaceView):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return super().dispatch(request, *args, **kwargs)
-        self.membership = get_membership(request.user)
+        self.membership = get_active_membership(request)
         if (
             not self.membership
             or self.membership.organization.kind != Organization.Kind.INSTITUTION
@@ -173,7 +162,7 @@ class QuoteDetailView(WorkspaceView):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return super().dispatch(request, *args, **kwargs)
-        self.membership = get_membership(request.user)
+        self.membership = get_active_membership(request)
         self.quote = self.get_quote()
         self.page_title = self.quote.title
         return super().dispatch(request, *args, **kwargs)
@@ -230,7 +219,13 @@ class QuoteDetailView(WorkspaceView):
                     "proposals:compare", kwargs={"quote_id": self.quote.pk}
                 ),
                 "can_submit_proposal": bool(
-                    not is_institution and self.quote.is_accepting_proposals
+                    not is_institution
+                    and self.membership.role
+                    in {
+                        OrganizationMembership.Role.OWNER,
+                        OrganizationMembership.Role.REQUESTER,
+                    }
+                    and self.quote.is_accepting_proposals
                 ),
                 "current_proposal": current_proposal,
                 "proposal_form": ProposalForm(
@@ -262,7 +257,7 @@ class QuoteUpdateView(WorkspaceView):
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return super().dispatch(request, *args, **kwargs)
-        self.membership = get_membership(request.user)
+        self.membership = get_active_membership(request)
         if not self.membership or self.membership.role not in {
             OrganizationMembership.Role.OWNER,
             OrganizationMembership.Role.REQUESTER,
@@ -323,7 +318,7 @@ class QuoteCloseView(LoginRequiredMixin, View):
     """Encerre uma cotacao sem vencedor usando somente POST."""
 
     def post(self, request, quote_id):
-        membership = get_membership(request.user)
+        membership = get_active_membership(request)
         if not membership or membership.role not in {
             OrganizationMembership.Role.OWNER,
             OrganizationMembership.Role.REQUESTER,

@@ -37,10 +37,20 @@
     required: Object.fromEntries(
       Object.entries(controls.required).map(([criterion, element]) => [
         criterion,
-        element.checked,
+        element.checked && !element.disabled,
       ]),
     ),
   });
+
+  const syncRequiredControl = (criterion) => {
+    const weightControl = controls.weights[criterion];
+    const requiredControl = controls.required[criterion];
+    if (!weightControl || !requiredControl) return;
+    const ignored = Number(weightControl.value) === 0;
+    requiredControl.disabled = ignored;
+    requiredControl.setAttribute("aria-disabled", String(ignored));
+    if (ignored) requiredControl.checked = false;
+  };
 
   const applyPreferences = (preferences) => {
     Object.entries(controls.weights).forEach(([criterion, element]) => {
@@ -52,6 +62,7 @@
       element.checked =
         preferences.required?.[criterion] ?? defaults.required[criterion];
     });
+    Object.keys(controls.weights).forEach(syncRequiredControl);
   };
 
   const loadPreferences = () => {
@@ -71,8 +82,9 @@
   };
 
   const nearlyEqual = (left, right) => Math.abs(left - right) < 0.005;
-  const values = proposals.map((proposal) => ({
+  const values = proposals.map((proposal, originalIndex) => ({
     ...proposal,
+    originalIndex,
     amount: Number(proposal.amount),
     deliveryTimestamp: Date.parse(`${proposal.delivery_date}T12:00:00`),
   }));
@@ -102,19 +114,25 @@
     return proposal.deliveryTimestamp === earliestDelivery;
   };
 
-  const badgeMarkup = (proposal) => {
+  const badgeMarkup = (proposal, activeCriteria) => {
     const badges = [];
-    if (nearlyEqual(proposal.amount, minimumPrice)) {
+    if (
+      activeCriteria.includes("price") &&
+      nearlyEqual(proposal.amount, minimumPrice)
+    ) {
       badges.push(
         '<span class="decision-badge decision-badge--price">Melhor preço</span>',
       );
     }
-    if (proposal.deliveryTimestamp === earliestDelivery) {
+    if (
+      activeCriteria.includes("delivery") &&
+      proposal.deliveryTimestamp === earliestDelivery
+    ) {
       badges.push(
         '<span class="decision-badge decision-badge--delivery">Entrega mais rápida</span>',
       );
     }
-    if (proposal.issues_tax_document) {
+    if (activeCriteria.includes("invoice") && proposal.issues_tax_document) {
       badges.push(
         '<span class="decision-badge decision-badge--invoice">Emite nota fiscal</span>',
       );
@@ -136,6 +154,9 @@
   };
 
   const highlightMatrix = (ranking, preferences) => {
+    const hasActiveCriteria = Object.values(preferences.weights).some(
+      (weight) => weight > 0,
+    );
     document
       .querySelectorAll(".compare-table [data-proposal-column]")
       .forEach((cell) => {
@@ -154,9 +175,11 @@
       );
       const rankLabel = heading?.querySelector("[data-column-rank]");
       if (rankLabel) {
-        rankLabel.textContent = eligible
-          ? `#${index + 1}`
-          : "Fora dos requisitos";
+        rankLabel.textContent = !hasActiveCriteria
+          ? "Ordem original"
+          : eligible
+            ? `#${index + 1}`
+            : "Fora dos requisitos";
       }
     });
 
@@ -181,6 +204,7 @@
   };
 
   const updateRanking = () => {
+    Object.keys(controls.weights).forEach(syncRequiredControl);
     const preferences = readPreferences();
     savePreferences(preferences);
     const activeCriteria = Object.keys(preferences.weights).filter(
@@ -215,14 +239,19 @@
           failedRequirements,
         };
       })
-      .sort(
-        (left, right) =>
+      .sort((left, right) => {
+        if (weightTotal === 0) {
+          return left.proposal.originalIndex - right.proposal.originalIndex;
+        }
+        return (
           Number(right.eligible) - Number(left.eligible) ||
           right.score - left.score ||
-          left.proposal.amount - right.proposal.amount,
-      );
+          left.proposal.originalIndex - right.proposal.originalIndex
+        );
+      });
 
     const list = document.querySelector("[data-ranking-list]");
+    const hasActiveCriteria = activeCriteria.length > 0;
     let eligiblePosition = 0;
     ranking.forEach(
       ({ proposal, eligible, failedRequirements, score }) => {
@@ -233,48 +262,69 @@
         if (eligible) eligiblePosition += 1;
         card.classList.toggle(
           "is-recommended",
-          eligible && eligiblePosition === 1,
+          hasActiveCriteria && eligible && eligiblePosition === 1,
         );
         card.classList.toggle("is-ineligible", !eligible);
-        card.querySelector("[data-rank-position]").textContent = eligible
-          ? `#${eligiblePosition}`
-          : "—";
-        card.querySelector("[data-rank-score]").textContent = eligible
-          ? `${Math.round(score)} pontos`
-          : "Fora dos requisitos";
+        card.querySelector("[data-rank-position]").textContent =
+          hasActiveCriteria && eligible ? `#${eligiblePosition}` : "—";
+        card.querySelector("[data-rank-score]").textContent = !hasActiveCriteria
+          ? "Sem critérios ativos"
+          : eligible
+            ? `${Math.round(score)} pontos`
+            : "Fora dos requisitos";
         card.querySelector("[data-proposal-highlights]").innerHTML =
-          badgeMarkup(proposal);
+          badgeMarkup(proposal, activeCriteria);
         const requirementStatus = card.querySelector(
           "[data-requirement-status]",
         );
-        requirementStatus.textContent = eligible
-          ? eligiblePosition === 1
-            ? "Melhor aderência aos critérios definidos."
-            : "Atende aos requisitos obrigatórios."
-          : `Não atende: ${failedRequirements
-              .map(
-                (criterion) =>
-                  ({
-                    invoice: "nota fiscal",
-                    price: "melhor preço",
-                    delivery: "menor prazo",
-                  })[criterion],
-              )
-              .join(", ")}.`;
+        requirementStatus.textContent = !hasActiveCriteria
+          ? "Ative ao menos um critério para gerar uma recomendação."
+          : eligible
+            ? eligiblePosition === 1
+              ? "Melhor aderência aos critérios definidos."
+              : "Atende aos requisitos obrigatórios."
+            : `Não atende: ${failedRequirements
+                .map(
+                  (criterion) =>
+                    ({
+                      invoice: "nota fiscal",
+                      price: "melhor preço",
+                      delivery: "menor prazo",
+                    })[criterion],
+                )
+                .join(", ")}.`;
         list.append(card);
       },
     );
 
     const eligibleCount = ranking.filter(({ eligible }) => eligible).length;
-    document.querySelector("[data-ranking-summary]").textContent =
-      `${eligibleCount} de ${ranking.length} proposta(s) atendem aos requisitos obrigatórios.`;
+    const rankingSummary = document.querySelector("[data-ranking-summary]");
+    rankingSummary.textContent = hasActiveCriteria
+      ? `${eligibleCount} de ${ranking.length} proposta(s) atendem aos requisitos obrigatórios.`
+      : "Nenhum critério ativo; ordem original preservada.";
+
+    const rankingAnnouncement = document.querySelector(
+      "[data-ranking-announcement]",
+    );
+    if (rankingAnnouncement) {
+      const order = ranking.map(({ proposal }) => proposal.supplier).join(", ");
+      const firstEligible = ranking.find(({ eligible }) => eligible)?.proposal;
+      rankingAnnouncement.textContent = !hasActiveCriteria
+        ? `Nenhum critério ativo. Ordem original preservada: ${order}.`
+        : firstEligible
+          ? `Ranking atualizado. Primeiro colocado: ${firstEligible.supplier}. Ordem: ${order}.`
+          : `Ranking atualizado. Nenhuma proposta atende aos requisitos. Ordem: ${order}.`;
+    }
     reorderColumns(ranking);
     highlightMatrix(ranking, preferences);
   };
 
   applyPreferences(loadPreferences());
-  Object.values(controls.weights).forEach((element) =>
-    element.addEventListener("change", updateRanking),
+  Object.entries(controls.weights).forEach(([criterion, element]) =>
+    element.addEventListener("change", () => {
+      syncRequiredControl(criterion);
+      updateRanking();
+    }),
   );
   Object.values(controls.required).forEach((element) =>
     element.addEventListener("change", updateRanking),

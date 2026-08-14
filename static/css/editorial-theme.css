@@ -34,15 +34,11 @@
 
 html {
   max-width: 100%;
-  overflow-x: hidden;
-  overflow-x: clip;
   background: var(--background);
 }
 
 body {
   min-width: 0;
-  overflow-x: hidden;
-  overflow-x: clip;
   color: var(--ink);
   background: var(--background);
   font-family: var(--sans);
@@ -83,7 +79,7 @@ h3 {
 .eyebrow {
   margin-bottom: 0.9rem;
   color: var(--primary-dark);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.17em;
 }
@@ -130,7 +126,7 @@ h3 {
 }
 
 .button--small {
-  min-height: 2.55rem;
+  min-height: 2.75rem;
 }
 
 .text-link,
@@ -139,6 +135,12 @@ h3 {
 .breadcrumbs a {
   color: var(--primary-dark);
   font-weight: 600;
+}
+
+.section-heading a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
 }
 
 .scroll-progress span {
@@ -375,6 +377,11 @@ h3 {
   background: transparent;
 }
 
+.auth-role__icon .ui-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
 .auth-role__copy small,
 .auth-role__copy em,
 .auth-field label,
@@ -459,8 +466,8 @@ h3 {
 }
 
 .workspace-nav__label {
-  color: #6f7070;
-  font-size: 0.61rem;
+  color: #93928c;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.16em;
 }
@@ -666,7 +673,7 @@ h3 {
 .data-table thead th {
   color: var(--muted);
   background: #151719;
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
@@ -925,6 +932,17 @@ h3 {
   margin-bottom: 1.2rem;
 }
 
+.editorial-error__copy {
+  min-width: 0;
+}
+
+.editorial-error__copy small {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .editorial-error__copy > p:not(.eyebrow) {
   max-width: 560px;
   color: var(--muted);
@@ -939,7 +957,7 @@ h3 {
 
 .editorial-error__footer {
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.12em;
 }
 
@@ -1013,10 +1031,6 @@ h3 {
     font-size: clamp(2.6rem, 12vw, 4rem);
   }
 
-  .summary-strip > div + div {
-    border-left: 0;
-  }
-
   .editorial-error__content {
     grid-template-columns: 1fr;
     gap: 2.5rem;
@@ -1044,6 +1058,50 @@ h3 {
 
   .summary-strip > div + div {
     border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+
+  .workspace-topbar {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .workspace-mobile-menu,
+  .topbar-actions {
+    min-width: 0;
+  }
+
+  .topbar-actions {
+    gap: 0.35rem;
+    margin-left: auto;
+  }
+
+  .topbar-actions a {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    justify-content: center;
+    padding: 0.25rem;
+  }
+
+  .topbar-notifications {
+    gap: 0.25rem;
+    padding-inline: 0.35rem;
+  }
+
+  .topbar-notifications__label,
+  .topbar-profile > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .topbar-notifications__badge {
+    flex: 0 0 auto;
   }
 
   .auth-form-side {
@@ -1083,6 +1141,25 @@ h3 {
   *::before,
   *::after {
     scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .button:hover,
+  .button:focus-visible,
+  .auth-submit.btn-primary:hover,
+  .auth-submit.btn-primary:focus-visible,
+  .workspace-nav a:hover,
+  .workspace-nav a.is-active,
+  .summary-strip > div:hover,
+  .priority-panel:hover,
+  .activity-panel:hover,
+  .profile-aside:hover,
+  .detail-section:hover,
+  .poll-option:hover,
+  .proposal-rank-card,
+  .proposal-rank-card.is-recommended {
+    transform: none !important;
   }
 }
 
@@ -1169,7 +1246,7 @@ h3 {
 .criterion-card__heading small {
   margin-top: 0.16rem;
   color: var(--muted);
-  font-size: 0.71rem;
+  font-size: 0.75rem;
 }
 
 .criterion-icon {
@@ -1184,11 +1261,16 @@ h3 {
   font-size: 0.9rem;
 }
 
+.criterion-icon .ui-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
 .criterion-card > label:not(.criterion-required) {
   display: grid;
   gap: 0.42rem;
   color: var(--muted);
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1208,6 +1290,7 @@ h3 {
 
 .criterion-required {
   display: flex;
+  min-height: 2.75rem;
   align-items: center;
   gap: 0.55rem;
   width: fit-content;
@@ -1237,7 +1320,7 @@ h3 {
   gap: 0.45rem;
   margin: 0;
   color: var(--muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
 }
 
 .live-dot {
@@ -1249,12 +1332,15 @@ h3 {
 }
 
 .text-button {
-  padding: 0;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0.45rem 0;
   border: 0;
   color: var(--primary-dark);
   background: transparent;
   cursor: pointer;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   text-decoration: underline;
   text-underline-offset: 0.22em;
 }
@@ -1280,7 +1366,7 @@ h3 {
   max-width: 330px;
   margin: 0;
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   line-height: 1.5;
   text-align: right;
 }
@@ -1346,7 +1432,7 @@ h3 {
   padding: 0.3rem 0.48rem;
   border: 1px solid var(--border);
   color: #c7c5bd;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1355,7 +1441,7 @@ h3 {
 .proposal-rank-card__label {
   margin: 0 0 0.28rem;
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1383,7 +1469,7 @@ h3 {
   min-height: 1.65rem;
   padding: 0.28rem 0.48rem;
   border: 1px solid;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -1421,13 +1507,13 @@ h3 {
 
 .proposal-rank-card__facts dt {
   color: var(--muted);
-  font-size: 0.69rem;
+  font-size: 0.75rem;
 }
 
 .proposal-rank-card__facts dd {
   margin: 0;
   color: var(--ink);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-align: right;
 }
@@ -1435,7 +1521,7 @@ h3 {
 .proposal-requirement-status {
   margin: 0;
   color: var(--success);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -1464,7 +1550,7 @@ h3 {
   max-width: 270px;
   margin: 0;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   text-align: right;
 }
 
@@ -1486,7 +1572,7 @@ h3 {
 .compare-table thead th [data-column-rank] {
   margin-bottom: 0.36rem;
   color: var(--primary-dark);
-  font-size: 0.61rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1524,8 +1610,8 @@ h3 {
 }
 
 .selection-dialog__close-form button {
-  width: 2rem;
-  height: 2rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border: 0;
   color: var(--muted);
   background: transparent;
@@ -1543,6 +1629,11 @@ h3 {
   border-radius: 50%;
   color: var(--primary-dark);
   font-size: 1.1rem;
+}
+
+.selection-dialog__icon .ui-icon {
+  width: 1.35rem;
+  height: 1.35rem;
 }
 
 .selection-dialog h2 {
@@ -1577,7 +1668,7 @@ h3 {
 .selection-dialog__facts dt {
   margin-bottom: 0.26rem;
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
 }
 
@@ -1591,6 +1682,16 @@ h3 {
   display: flex;
   justify-content: flex-end;
   gap: 0.65rem;
+}
+
+@media (min-width: 901px) and (max-width: 1100px) {
+  .criteria-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .criterion-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 850px) {

@@ -1,27 +1,17 @@
 """Canal privado entre a instituicao e o fornecedor selecionado."""
 
 from django.contrib import messages
+from django.db.models import Prefetch
 from django.http import Http404
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import redirect
 from django.urls import reverse
 
+from apps.accounts.membership import get_active_membership
 from apps.core.mixins import WorkspaceView
 from apps.core.models import AuditEvent
 
 from .forms import MessageForm
-from .models import Conversation
-
-
-def get_membership(user):
-    return (
-        user.organization_memberships.filter(
-            is_active=True,
-            organization__is_active=True,
-        )
-        .select_related("organization")
-        .order_by("organization__legal_name")
-        .first()
-    )
+from .models import Conversation, Message
 
 
 class InboxView(WorkspaceView):
@@ -31,11 +21,13 @@ class InboxView(WorkspaceView):
     page_description = "Conversas liberadas após a seleção de uma proposta."
 
     def get_conversations(self):
-        membership = get_membership(self.request.user)
+        if hasattr(self, "_conversation_queryset"):
+            return self._conversation_queryset
+        membership = get_active_membership(self.request)
         if not membership:
             return Conversation.objects.none()
         organization = membership.organization
-        return (
+        self._conversation_queryset = (
             (
                 Conversation.objects.filter(proposal__quote__institution=organization)
                 | Conversation.objects.filter(proposal__supplier=organization)
@@ -45,12 +37,21 @@ class InboxView(WorkspaceView):
                 "proposal__quote__institution",
                 "proposal__quote",
             )
-            .prefetch_related("messages__sender")
+            .prefetch_related(
+                Prefetch(
+                    "messages",
+                    queryset=Message.objects.select_related("sender").order_by(
+                        "created_at"
+                    ),
+                    to_attr="prefetched_messages",
+                )
+            )
         )
+        return self._conversation_queryset
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        membership = get_membership(self.request.user)
+        membership = get_active_membership(self.request)
         organization = membership.organization if membership else None
         conversations = self.get_conversations()
         threads = []
@@ -61,7 +62,11 @@ class InboxView(WorkspaceView):
                 if proposal.quote.institution_id == getattr(organization, "id", None)
                 else proposal.quote.institution
             )
-            last_message = conversation.messages.last()
+            last_message = (
+                conversation.prefetched_messages[-1]
+                if conversation.prefetched_messages
+                else None
+            )
             threads.append(
                 {
                     "id": conversation.pk,
@@ -92,10 +97,17 @@ class InboxView(WorkspaceView):
 
 class ThreadView(InboxView):
     def get_conversation(self):
-        conversation = get_object_or_404(
-            self.get_conversations(),
-            pk=self.kwargs["conversation_id"],
+        conversation_id = str(self.kwargs["conversation_id"])
+        conversation = next(
+            (
+                item
+                for item in self.get_conversations()
+                if str(item.pk) == conversation_id
+            ),
+            None,
         )
+        if conversation is None:
+            raise Http404
         if conversation.closed_at:
             return conversation
         return conversation
@@ -103,7 +115,7 @@ class ThreadView(InboxView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         conversation = self.get_conversation()
-        membership = get_membership(self.request.user)
+        membership = get_active_membership(self.request)
         organization = membership.organization
         proposal = conversation.proposal
         counterpart = (
@@ -117,7 +129,7 @@ class ThreadView(InboxView):
                     "id": conversation.pk,
                     "name": str(counterpart),
                     "subject": f"{proposal.quote.code} · {proposal.quote.title}",
-                    "messages": conversation.messages.select_related("sender"),
+                    "messages": conversation.prefetched_messages,
                     "closed": bool(conversation.closed_at),
                 },
                 "message_form": getattr(self, "message_form", MessageForm()),

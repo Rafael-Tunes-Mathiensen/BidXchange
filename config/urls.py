@@ -7,6 +7,8 @@ from django.urls import include, path
 from apps.core import views as core_views
 
 handler404 = "apps.core.views.page_not_found"
+handler403 = "apps.core.views.permission_denied"
+handler500 = "apps.core.views.server_error"
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -19,11 +21,24 @@ urlpatterns = [
 ]
 
 if settings.DEBUG:
-    urlpatterns.append(
-        path(
-            "__preview__/404/",
-            core_views.page_not_found,
-            {"exception": None},
-            name="404-preview",
-        )
+    urlpatterns.extend(
+        [
+            path(
+                "__preview__/404/",
+                core_views.page_not_found,
+                {"exception": None},
+                name="404-preview",
+            ),
+            path(
+                "__preview__/403/",
+                core_views.permission_denied,
+                {"exception": None},
+                name="403-preview",
+            ),
+            path(
+                "__preview__/500/",
+                core_views.server_error,
+                name="500-preview",
+            ),
+        ]
     )

@@ -39,6 +39,10 @@ class ProposalForm(forms.ModelForm):
         delivery_date = self.cleaned_data["delivery_date"]
         if delivery_date < timezone.localdate():
             raise forms.ValidationError("A data de entrega não pode estar no passado.")
+        if self.quote and delivery_date > self.quote.delivery_deadline:
+            raise forms.ValidationError(
+                "A data de entrega deve respeitar o prazo limite da cotação."
+            )
         return delivery_date
 
 

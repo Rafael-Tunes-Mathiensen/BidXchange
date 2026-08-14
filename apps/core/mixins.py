@@ -4,6 +4,8 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.views.generic import TemplateView
 
+from apps.accounts.membership import get_active_membership
+
 
 class WorkspaceView(LoginRequiredMixin, TemplateView):
     """Base segura e consistente para páginas do espaço de trabalho."""
@@ -14,15 +16,7 @@ class WorkspaceView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        membership = (
-            self.request.user.organization_memberships.filter(
-                is_active=True,
-                organization__is_active=True,
-            )
-            .select_related("organization")
-            .order_by("organization__legal_name")
-            .first()
-        )
+        membership = get_active_membership(self.request)
         if self.request.user.is_superuser:
             privilege = "Administrador do sistema"
         elif membership:
@@ -36,9 +30,24 @@ class WorkspaceView(LoginRequiredMixin, TemplateView):
                 "page_description": self.page_description,
                 "workspace_membership": membership,
                 "workspace_privilege": privilege,
+                "unread_count": self.get_unread_count(membership),
             }
         )
         return context
+
+    def get_unread_count(self, membership):
+        """Expose the notification badge consistently on every workspace page."""
+
+        from django.db.models import Q
+
+        from .models import Notification
+
+        query = Q(recipient=self.request.user)
+        if membership:
+            query |= Q(organization=membership.organization)
+        return (
+            Notification.objects.filter(query, read_at__isnull=True).distinct().count()
+        )
 
 
 class StaffWorkspaceView(WorkspaceView):

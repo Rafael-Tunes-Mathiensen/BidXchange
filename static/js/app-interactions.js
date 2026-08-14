@@ -1,11 +1,29 @@
 "use strict";
 
 (() => {
-  const reducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches;
+  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let reducedMotion = motionQuery.matches;
+  const motionObservers = new Set();
 
   document.documentElement.classList.add("js-enhanced");
+
+  const handleMotionChange = (event) => {
+    reducedMotion = event.matches;
+    if (!reducedMotion) return;
+    motionObservers.forEach((observer) => observer.disconnect());
+    motionObservers.clear();
+    document
+      .querySelectorAll(".reveal-item")
+      .forEach((element) => element.classList.add("is-revealed"));
+    document
+      .querySelectorAll(".interaction-ripple")
+      .forEach((ripple) => ripple.remove());
+  };
+  if (typeof motionQuery.addEventListener === "function") {
+    motionQuery.addEventListener("change", handleMotionChange);
+  } else {
+    motionQuery.addListener(handleMotionChange);
+  }
 
   const throttleFrame = (callback) => {
     let scheduled = false;
@@ -90,6 +108,7 @@
       },
       { rootMargin: "0px 0px -4%", threshold: 0.01 },
     );
+    motionObservers.add(observer);
     elements.forEach((element) => observer.observe(element));
   };
 
@@ -105,6 +124,10 @@
       const duration = 720;
       const startedAt = performance.now();
       const tick = (now) => {
+        if (reducedMotion) {
+          element.textContent = formatter.format(target);
+          return;
+        }
         const progress = Math.min((now - startedAt) / duration, 1);
         const eased = 1 - (1 - progress) ** 3;
         element.textContent = formatter.format(Math.round(target * eased));
@@ -131,7 +154,6 @@
   };
 
   const setupRipples = () => {
-    if (reducedMotion) return;
     const interactiveSelector = [
       ".button",
       ".row-action:not(:disabled)",
@@ -142,6 +164,7 @@
     ].join(",");
 
     document.addEventListener("pointerdown", (event) => {
+      if (reducedMotion) return;
       if (event.button !== 0) return;
       const target = event.target.closest(interactiveSelector);
       if (!target) return;
@@ -159,7 +182,7 @@
   };
 
   const setupSurfaceLighting = () => {
-    if (reducedMotion || !window.matchMedia("(pointer: fine)").matches) return;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
     const surfaces = document.querySelectorAll(
       ".summary-strip > div, .detail-section, .priority-panel, .activity-panel, " +
         ".profile-aside, .auth-role, .poll-option, .empty-state__icon",
@@ -170,12 +193,25 @@
       surface.addEventListener(
         "pointermove",
         throttleFrame((event) => {
+          if (reducedMotion) return;
           const bounds = surface.getBoundingClientRect();
           surface.style.setProperty("--pointer-x", `${event.clientX - bounds.left}px`);
           surface.style.setProperty("--pointer-y", `${event.clientY - bounds.top}px`);
         }),
         { passive: true },
       );
+    });
+  };
+
+  const setupDestructiveConfirmations = () => {
+    document.querySelectorAll("form").forEach((form) => {
+      form.addEventListener("submit", (event) => {
+        const message =
+          event.submitter?.dataset.confirmMessage || form.dataset.confirmMessage;
+        if (!message || window.confirm(message)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      });
     });
   };
 
@@ -207,6 +243,7 @@
     });
 
     document.querySelectorAll("form").forEach((form) => {
+      if ((form.getAttribute("method") || "").toLowerCase() === "dialog") return;
       form.addEventListener("submit", (event) => {
         if (!form.checkValidity()) return;
         if (form.dataset.submitting === "true") {
@@ -240,7 +277,8 @@
       dismiss.type = "button";
       dismiss.className = "flash-dismiss";
       dismiss.setAttribute("aria-label", "Fechar mensagem");
-      dismiss.innerHTML = "<span aria-hidden=\"true\">×</span>";
+      dismiss.innerHTML =
+        '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg>';
       dismiss.addEventListener("click", () => {
         message.classList.add("is-dismissing");
         window.setTimeout(() => message.remove(), reducedMotion ? 0 : 220);
@@ -267,6 +305,12 @@
       });
     });
     menus.forEach((menu) => {
+      const summary = menu.querySelector("summary");
+      summary?.setAttribute("aria-label", "Menu de navegação");
+      summary?.setAttribute("aria-expanded", String(menu.open));
+      menu.addEventListener("toggle", () => {
+        summary?.setAttribute("aria-expanded", String(menu.open));
+      });
       menu.querySelectorAll("a").forEach((link) => {
         link.addEventListener("click", () => {
           menu.open = false;
@@ -402,6 +446,7 @@
       setupMetricCounters,
       setupRipples,
       setupSurfaceLighting,
+      setupDestructiveConfirmations,
       setupFormFeedback,
       setupFlashMessages,
       setupMenus,

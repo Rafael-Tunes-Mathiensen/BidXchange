@@ -15,6 +15,7 @@ urlpatterns = [
     ),
     path("", views.HomeView.as_view(), name="home"),
     path("health/", views.health_check, name="health-check"),
+    path("status/", views.SystemStatusView.as_view(), name="system-status"),
     path("favoritos/", views.FavoritesView.as_view(), name="favorites"),
     path(
         "favoritos/<uuid:supplier_id>/alternar/",
@@ -44,6 +45,7 @@ urlpatterns = [
         views.PollDetailView.as_view(),
         name="poll-detail",
     ),
-    path("suporte/", views.SupportView.as_view(), name="support"),
+    path("suporte/", views.PublicSupportView.as_view(), name="support"),
+    path("suporte/chamados/", views.SupportView.as_view(), name="support-requests"),
     path("relatorios/", views.ReportsView.as_view(), name="reports"),
 ]
