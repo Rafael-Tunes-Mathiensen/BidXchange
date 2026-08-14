@@ -18,6 +18,24 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
+## Fluxo de branches
+
+- `develop` e a branch de desenvolvimento: todo trabalho cotidiano deve ser
+  criado, testado e enviado para ela.
+- `main` representa uma versao oficial. O Render acompanha exclusivamente essa
+  branch e so atualiza o ambiente publico depois que as verificacoes do GitHub
+  forem aprovadas.
+
+Para iniciar o trabalho em uma maquina que acabou de clonar o repositorio:
+
+```powershell
+git switch develop
+git pull --ff-only
+```
+
+Quando uma versao estiver pronta, abra uma pull request de `develop` para
+`main`. Nao envie commits diretamente para `main`.
+
 O servidor de desenvolvimento estara em `http://127.0.0.1:8000/`. O comando
 `runserver` e exclusivamente local.
 
