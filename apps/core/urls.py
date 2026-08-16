@@ -7,12 +7,6 @@ from . import views
 app_name = "core"
 
 urlpatterns = [
-    path("__design__/", views.design_lab_preview, name="design-lab-index"),
-    path(
-        "__design__/<slug:preview_name>/",
-        views.design_lab_preview,
-        name="design-lab-preview",
-    ),
     path("", views.HomeView.as_view(), name="home"),
     path("health/", views.health_check, name="health-check"),
     path("status/", views.SystemStatusView.as_view(), name="system-status"),

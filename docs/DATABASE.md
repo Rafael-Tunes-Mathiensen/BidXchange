@@ -1,9 +1,7 @@
 # Banco de dados PostgreSQL
 
 O BidXchange usa PostgreSQL 18 em desenvolvimento e no Render. As migrations
-do Django sao a fonte oficial e executavel do esquema; o arquivo
-`documentações/Banco de Dados/bidXchangeFisico.txt` e uma exportacao fisica para
-consulta academica.
+do Django sao a fonte oficial e executavel do esquema.
 
 ## Modelo de dominio
 

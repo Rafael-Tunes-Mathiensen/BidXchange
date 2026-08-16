@@ -7,9 +7,6 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from apps.accounts.models import Organization, OrganizationMembership
-from apps.chat.models import Conversation, Message
-from apps.proposals.models import Proposal
-from apps.quotes.models import Category, Quote
 
 
 class UserModelTests(TestCase):
@@ -68,51 +65,3 @@ class UserModelTests(TestCase):
         self.assertEqual(admin.account_type, get_user_model().AccountType.ADMIN)
         self.assertTrue(admin.check_password("Temporary-Test-Password-123!"))
         self.assertNotEqual(admin.password, "Temporary-Test-Password-123!")
-
-
-class SeedDemoDataCommandTests(TestCase):
-    def test_command_creates_a_complete_demo_scenario(self):
-        call_command("seed_demo_data", password="Test-Demo-Password-2026!")
-
-        user_model = get_user_model()
-        institution_owner = user_model.objects.get(
-            email="ana.souza@colegio-horizonte.demo"
-        )
-        self.assertTrue(institution_owner.check_password("Test-Demo-Password-2026!"))
-        self.assertEqual(Organization.objects.count(), 3)
-        self.assertEqual(
-            Category.objects.filter(
-                slug__in=("tecnologia", "mobiliario-escolar")
-            ).count(),
-            2,
-        )
-        self.assertEqual(Quote.objects.count(), 2)
-        self.assertEqual(Proposal.objects.count(), 2)
-        self.assertEqual(Conversation.objects.count(), 1)
-        self.assertEqual(Message.objects.count(), 2)
-
-    def test_command_is_idempotent_and_preserves_existing_passwords(self):
-        call_command("seed_demo_data", password="First-Demo-Password-2026!")
-        counts_before = {
-            model: model.objects.count()
-            for model in (
-                get_user_model(),
-                Organization,
-                OrganizationMembership,
-                Category,
-                Quote,
-                Proposal,
-                Conversation,
-                Message,
-            )
-        }
-
-        call_command("seed_demo_data", password="Different-Password-2026!")
-
-        for model, count in counts_before.items():
-            self.assertEqual(model.objects.count(), count)
-        institution_owner = get_user_model().objects.get(
-            email="ana.souza@colegio-horizonte.demo"
-        )
-        self.assertTrue(institution_owner.check_password("First-Demo-Password-2026!"))
-        self.assertFalse(institution_owner.check_password("Different-Password-2026!"))

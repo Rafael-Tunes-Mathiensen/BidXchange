@@ -1,12 +1,11 @@
 """Views publicas e fluxos transversais persistentes do BidXchange."""
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import DatabaseError, connection, transaction
 from django.db.models import Avg, Count, Q
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -31,34 +30,6 @@ from apps.quotes.models import (
 from .forms import PollForm, SupportRequestForm
 from .mixins import StaffWorkspaceView, WorkspaceView
 from .models import AuditEvent, Notification, SupportRequest
-
-DESIGN_LAB_PAGES = {
-    "index": "index.html",
-    "home": "bidxchange-home-blue.html",
-    "market-room": "bidxchange-market-room.html",
-}
-
-
-@require_GET
-def design_lab_preview(request, preview_name="index"):
-    """Disponibilize estudos visuais somente durante o desenvolvimento local."""
-    if not settings.DEBUG:
-        raise Http404
-
-    file_name = DESIGN_LAB_PAGES.get(preview_name)
-    if file_name is None:
-        raise Http404
-
-    response = FileResponse(
-        (settings.BASE_DIR / "design-lab" / file_name).open("rb"),
-        content_type="text/html; charset=utf-8",
-    )
-    response["Cache-Control"] = "no-store"
-    response["Content-Security-Policy"] = (
-        "default-src 'self'; base-uri 'self'; img-src 'self' data:; "
-        "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"
-    )
-    return response
 
 
 def page_not_found(request, exception=None):

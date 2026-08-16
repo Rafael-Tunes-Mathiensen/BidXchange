@@ -155,39 +155,12 @@ O BidXchange está sendo desenvolvido utilizando as seguintes tecnologias:
 - Git
 - GitHub
 - Visual Studio Code
-- Graphify (mapa local de arquitetura para o fluxo de desenvolvimento)
 ---
 
-## Preparação rápida no Windows
+## Desenvolvimento local
 
-Em uma máquina nova, após clonar o repositório, execute `setup-dev.cmd` com
-duplo clique. Ele instala as ferramentas necessárias, configura o ambiente
-virtual, inicia o PostgreSQL local pelo Docker, aplica as migrations, valida o
-projeto e abre a pasta no VS Code.
-
-Veja os detalhes em [docs/SETUP_WINDOWS.md](docs/SETUP_WINDOWS.md).
-
-## Dados de demonstração
-
-Depois de preparar o ambiente, execute `carregar-dados-exemplo.cmd` com duplo
-clique para incluir um cenário completo de demonstração. A carga é idempotente:
-ela verifica e reutiliza e-mails, CNPJs, categorias, cotações e demais vínculos,
-portanto pode ser executada novamente sem duplicar os registros.
-
-As novas contas usam a senha local `BidXchange-Demo-2026!`. Para escolher outra
-senha, defina antes a variável de ambiente `BIDXCHANGE_DEMO_PASSWORD`. Contas que
-já existirem nunca têm sua senha alterada pela carga.
-
-## Mapa de arquitetura com Graphify
-
-O Graphify faz parte do fluxo de desenvolvimento do projeto. Ele gera localmente
-um mapa navegavel das relacoes entre modulos, modelos, views, testes e
-documentacao para apoiar analises de impacto antes de alteracoes maiores.
-
-Depois de preparar o ambiente, use `/graphify .` no Codex para criar o mapa e
-`/graphify . --update` depois de mudancas relevantes. Os arquivos gerados ficam
-em `graphify-out/` e nao sao versionados. Consulte
-[docs/GRAPHIFY.md](docs/GRAPHIFY.md) para regras de uso e privacidade.
+As instruções para configurar o ambiente, iniciar o PostgreSQL e executar o
+servidor estão em [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ---
 
@@ -206,7 +179,6 @@ BidXchange/
 ├── apps/
 ├── config/
 ├── docs/
-├── documentações/
 ├── requirements/
 ├── assets/
 ├── static/
