@@ -1,7 +1,7 @@
 # Banco de dados PostgreSQL
 
-O BidXchange usa PostgreSQL 18 em desenvolvimento e no Render. As migrations
-do Django sao a fonte oficial e executavel do esquema.
+O BidXchange usa PostgreSQL 18. As migrations do Django sao a fonte oficial e
+executavel do esquema.
 
 ## Modelo de dominio
 
@@ -38,12 +38,11 @@ producao.
 .\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
 ```
 
-Nao altere tabelas diretamente no Render. Toda alteracao deve ser modelada no
-ORM, revisada na migration e aplicada pelo build.
+Nao altere tabelas diretamente em produção. Toda alteracao deve ser modelada
+no ORM, revisada na migration e aplicada pelo processo de implantação.
 
 ## Backup
 
-O Render Postgres gratuito expira 30 dias apos a criacao e nao possui backup
-gerenciado. Antes da expiracao, use a External Database URL localmente com
-`pg_dump` e armazene o arquivo fora do repositorio. Bancos pagos possuem
-recuperacao conforme o plano do workspace.
+Defina e teste uma rotina de backup no provedor de banco de dados escolhido.
+Quando necessário, use `pg_dump` com a URL de conexão da produção e armazene o
+arquivo fora do repositório.

@@ -164,10 +164,11 @@ servidor estão em [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ---
 
-## Deploy no Render
+## Implantação em produção
 
-A configuração de produção, o Blueprint opcional e o passo a passo para o
-Render estão em [docs/RENDER_DEPLOY.md](docs/RENDER_DEPLOY.md).
+A configuração de produção é independente de provedor e está em
+`config.settings.production`. Antes de publicar, configure as variáveis de
+ambiente exigidas e execute `python manage.py check --deploy`.
 
 ---
 
@@ -185,7 +186,6 @@ BidXchange/
 ├── templates/
 ├── compose.yaml
 ├── manage.py
-├── render.yaml
 └── README.md
 ```
 
@@ -217,7 +217,7 @@ persistidos no PostgreSQL com permissões por organização.
 
 | Funcionalidade | Situação | Observação |
 |---|---|---|
-| Estrutura Django, PostgreSQL e deploy | Implementado | Configurações locais e de produção documentadas. |
+| Estrutura Django, PostgreSQL e produção | Implementado | Configurações locais e de produção documentadas. |
 | Autenticação, recuperação e troca de senha | Implementado | Fluxos nativos do Django disponíveis. |
 | Modelos e migrations do domínio | Implementado | Organizações, cotações, propostas, mensagens e auditoria. |
 | Navegação, painel e telas de trabalho | Implementado | Indicadores e listas refletem os dados da organização autenticada. |

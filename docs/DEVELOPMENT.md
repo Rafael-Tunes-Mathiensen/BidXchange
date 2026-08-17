@@ -22,9 +22,8 @@ python manage.py runserver
 
 - `develop` e a branch de desenvolvimento: todo trabalho cotidiano deve ser
   criado, testado e enviado para ela.
-- `main` representa uma versao oficial. O Render acompanha exclusivamente essa
-  branch e so atualiza o ambiente publico depois que as verificacoes do GitHub
-  forem aprovadas.
+- `main` representa uma versao oficial. Atualize-a somente por uma pull request
+  aprovada de `develop`.
 
 Para iniciar o trabalho em uma maquina que acabou de clonar o repositorio:
 
