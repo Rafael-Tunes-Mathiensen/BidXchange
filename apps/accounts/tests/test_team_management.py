@@ -110,6 +110,46 @@ class TeamManagementTests(TestCase):
             response.context["workspace_membership"].organization, supplier
         )
 
+    def test_platform_admin_uses_supplier_permissions_when_switched(self):
+        supplier = Organization.objects.create(
+            kind=Organization.Kind.SUPPLIER,
+            legal_name="Fornecedor Administrativo",
+            cnpj="12345678000193",
+            email="fornecedor-administrativo@example.com",
+            address="Rua do Fornecedor, 2",
+        )
+        OrganizationMembership.objects.create(
+            organization=supplier,
+            user=self.owner,
+            role=OrganizationMembership.Role.OWNER,
+        )
+        self.owner.is_staff = True
+        self.owner.is_superuser = True
+        self.owner.save(update_fields=["is_staff", "is_superuser"])
+        self.client.force_login(self.owner)
+
+        self.client.post(
+            reverse("accounts:organization-switch"),
+            {"organization": str(supplier.id)},
+        )
+        dashboard = self.client.get(reverse("dashboard:index"))
+
+        self.assertEqual(
+            dashboard.context["workspace_membership"].organization, supplier
+        )
+        self.assertEqual(
+            dashboard.context["workspace_privilege"],
+            "Administrador da organização",
+        )
+        self.assertFalse(dashboard.context["can_create_quote"])
+        self.assertFalse(dashboard.context["can_view_reports"])
+        self.assertNotContains(dashboard, reverse("quotes:create"))
+        self.assertNotContains(dashboard, reverse("core:favorites"))
+        self.assertNotContains(dashboard, reverse("core:votes"))
+        self.assertNotContains(dashboard, reverse("core:reports"))
+        self.assertEqual(self.client.get(reverse("quotes:create")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("core:reports")).status_code, 403)
+
     def test_member_cannot_manage_team(self):
         self.client.force_login(self.member)
 
