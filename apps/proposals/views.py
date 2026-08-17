@@ -22,7 +22,7 @@ from .forms import ProposalForm
 from .models import Proposal
 
 
-def notify_organization(organization, *, title, description, kind):
+def notify_organization(organization, *, title, description, kind, target_url=""):
     memberships = organization.memberships.filter(
         is_active=True,
         user__is_active=True,
@@ -34,6 +34,7 @@ def notify_organization(organization, *, title, description, kind):
                 title=title,
                 description=description,
                 kind=kind,
+                target_url=target_url,
             )
             for user_id in memberships
         ]
@@ -158,6 +159,7 @@ class ProposalSubmitView(LoginRequiredMixin, View):
                     f"{membership.organization} enviou uma oferta para {quote.title}."
                 ),
                 kind="proposal.submitted",
+                target_url=reverse("quotes:detail", kwargs={"quote_id": quote.pk}),
             )
 
         messages.success(
@@ -399,6 +401,9 @@ class ProposalSelectView(LoginRequiredMixin, View):
                 title="Sua proposta foi selecionada",
                 description=f"A proposta para {quote.title} foi escolhida.",
                 kind="proposal.selected",
+                target_url=reverse(
+                    "chat:thread", kwargs={"conversation_id": conversation.pk}
+                ),
             )
 
         messages.success(request, "Proposta selecionada e conversa liberada.")

@@ -53,6 +53,11 @@
           {{ form.unit }}
           {% for error in form.unit.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
         </div>
+        <div class="field-group" data-unit-custom hidden>
+          <label for="{{ form.unit_custom.id_for_label }}">{{ form.unit_custom.label }}</label>
+          {{ form.unit_custom }}
+          {% for error in form.unit_custom.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
         <div class="field-group">
           <label for="{{ form.closes_at.id_for_label }}">{{ form.closes_at.label }}</label>
           {{ form.closes_at }}

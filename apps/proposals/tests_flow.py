@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from apps.accounts.models import Organization, OrganizationMembership
 from apps.chat.models import Conversation, Message
+from apps.core.models import Notification
 from apps.proposals.models import Proposal
 from apps.quotes.models import Category, InternalPoll, PollVote, Quote
 
@@ -169,4 +170,12 @@ class MarketplaceFlowTests(TestCase):
                 conversation=conversation,
                 sender=self.supplier_user,
             ).exists()
+        )
+        notification = Notification.objects.get(
+            recipient=self.institution_user,
+            kind="message.sent",
+        )
+        self.assertEqual(
+            notification.target_url,
+            reverse("chat:thread", kwargs={"conversation_id": conversation.pk}),
         )

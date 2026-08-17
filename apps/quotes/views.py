@@ -21,6 +21,7 @@ from apps.proposals.models import Proposal
 
 from .forms import QuoteForm
 from .models import Quote
+from .presentation import format_quantity
 
 
 class QuoteListView(WorkspaceView):
@@ -195,12 +196,19 @@ class QuoteDetailView(WorkspaceView):
         context.update(
             {
                 "quote": self.quote,
+                "quantity_display": format_quantity(
+                    self.quote.quantity, self.quote.unit
+                ),
                 "page_description": (
                     f"{self.quote.code} · encerra em "
                     f"{timezone.localtime(self.quote.closes_at):%d/%m/%Y, %H:%M}."
                 ),
                 "facts": (
                     ("Categoria", self.quote.category.name),
+                    (
+                        "Quantidade",
+                        format_quantity(self.quote.quantity, self.quote.unit),
+                    ),
                     ("Entrega limite", f"{self.quote.delivery_deadline:%d/%m/%Y}"),
                     ("Propostas", str(active_proposals.count())),
                     ("Melhor valor", format_brl(best_amount)),

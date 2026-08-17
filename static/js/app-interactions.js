@@ -409,6 +409,20 @@
     });
   };
 
+  const setupUnitSelection = () => {
+    const unit = document.querySelector("#id_unit");
+    const custom = document.querySelector("[data-unit-custom]");
+    if (!unit || !custom) return;
+    const customInput = custom.querySelector("input");
+    const sync = () => {
+      const isOther = unit.value === "OTHER";
+      custom.hidden = !isOther;
+      if (customInput) customInput.required = isOther;
+    };
+    sync();
+    unit.addEventListener("change", sync);
+  };
+
   const setupPollVisualization = () => {
     const options = [...document.querySelectorAll(".poll-option[data-votes]")];
     if (options.length === 0) return;
@@ -455,6 +469,7 @@
       setupErrorFocus,
       setupRelativeTimes,
       setupNotificationFilters,
+      setupUnitSelection,
       setupPollVisualization,
       setupTableScrollFeedback,
     ].forEach((setup) => {

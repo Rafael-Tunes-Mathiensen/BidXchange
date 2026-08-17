@@ -8,7 +8,7 @@ from django.urls import reverse
 
 from apps.accounts.membership import get_active_membership
 from apps.core.mixins import WorkspaceView
-from apps.core.models import AuditEvent
+from apps.core.models import AuditEvent, Notification
 
 from .forms import MessageForm
 from .models import Conversation, Message
@@ -151,6 +151,33 @@ class ThreadView(InboxView):
         message.sender = request.user
         message.full_clean()
         message.save()
+        proposal = conversation.proposal
+        sender_membership = get_active_membership(request)
+        recipient_organization = (
+            proposal.supplier
+            if proposal.quote.institution_id == sender_membership.organization_id
+            else proposal.quote.institution
+        )
+        target_url = reverse("chat:thread", kwargs={"conversation_id": conversation.pk})
+        recipients = recipient_organization.memberships.filter(
+            is_active=True,
+            user__is_active=True,
+        ).exclude(user=request.user)
+        Notification.objects.bulk_create(
+            [
+                Notification(
+                    recipient=membership.user,
+                    title="Nova mensagem recebida",
+                    description=(
+                        f"{request.user.full_name or request.user.email} enviou uma "
+                        f"mensagem sobre {proposal.quote.title}."
+                    ),
+                    kind="message.sent",
+                    target_url=target_url,
+                )
+                for membership in recipients
+            ]
+        )
         AuditEvent.objects.create(
             actor=request.user,
             action="message.sent",

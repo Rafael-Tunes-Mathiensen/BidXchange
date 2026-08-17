@@ -24,6 +24,11 @@ urlpatterns = [
     ),
     path("notificacoes/", views.NotificationsView.as_view(), name="notifications"),
     path(
+        "notificacoes/<uuid:notification_id>/abrir/",
+        views.NotificationOpenView.as_view(),
+        name="notification-open",
+    ),
+    path(
         "notificacoes/marcar-lidas/",
         views.NotificationMarkAllReadView.as_view(),
         name="notifications-read-all",

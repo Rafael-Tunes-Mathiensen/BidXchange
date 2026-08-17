@@ -38,6 +38,7 @@ class Notification(UUIDTimeStampedModel):
     title = models.CharField(max_length=150)
     description = models.TextField()
     kind = models.CharField(max_length=50)
+    target_url = models.CharField(max_length=255, blank=True)
     read_at = models.DateTimeField(blank=True, null=True)
 
     class Meta:

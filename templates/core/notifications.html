@@ -19,12 +19,12 @@
   {% endif %}
   <section class="notification-list" aria-label="Notificações">
     {% for notification in notifications %}
-      <article class="notification-item {% if not notification.read_at %}is-unread{% endif %}">
+      <a class="notification-item {% if not notification.read_at %}is-unread{% endif %}" href="{% url 'core:notification-open' notification.id %}">
         <span class="workspace-context__dot" aria-hidden="true"></span>
         {% if not notification.read_at %}<span class="visually-hidden">Não lida.</span>{% endif %}
         <div><strong>{{ notification.title }}</strong><p>{{ notification.description }}</p></div>
         <time datetime="{{ notification.created_at|date:'c' }}" data-relative-time>{{ notification.created_at|date:"d/m/Y H:i" }}</time>
-      </article>
+      </a>
     {% empty %}
       {% include "partials/empty_state.html" with empty_icon="notifications" empty_eyebrow="Tudo em dia" empty_title="Nenhuma notificação por enquanto" empty_message="Avisaremos aqui quando houver novas propostas, decisões ou atualizações da sua organização." %}
     {% endfor %}

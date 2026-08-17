@@ -185,6 +185,27 @@ class NavigationAccessTests(TestCase):
         self.assertEqual(response.context["unread_count"], 1)
         self.assertContains(response, "topbar-notifications__badge")
 
+    def test_opening_notification_marks_it_as_read_and_redirects(self):
+        notification = Notification.objects.create(
+            recipient=self.user,
+            title="Nova atualização",
+            description="Uma cotação foi atualizada.",
+            kind="quote.updated",
+            target_url=reverse("core:notifications"),
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse(
+                "core:notification-open",
+                kwargs={"notification_id": notification.pk},
+            )
+        )
+
+        self.assertRedirects(response, reverse("core:notifications"))
+        notification.refresh_from_db()
+        self.assertIsNotNone(notification.read_at)
+
     def test_real_sections_do_not_show_demonstrative_label(self):
         self.client.force_login(self.user)
 

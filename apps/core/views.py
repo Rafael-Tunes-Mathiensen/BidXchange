@@ -355,6 +355,29 @@ class NotificationMarkAllReadView(LoginRequiredMixin, View):
         return redirect("core:notifications")
 
 
+class NotificationOpenView(LoginRequiredMixin, View):
+    """Abra uma notificação autorizada e registre a leitura no mesmo clique."""
+
+    def get(self, request, notification_id):
+        membership = get_membership(request)
+        query = Q(recipient=request.user)
+        if membership:
+            query |= Q(organization=membership.organization)
+        notification = get_object_or_404(Notification, query, pk=notification_id)
+        if notification.read_at is None:
+            notification.read_at = timezone.now()
+            notification.save(update_fields=["read_at", "updated_at"])
+
+        target_url = notification.target_url
+        if not target_url or not url_has_allowed_host_and_scheme(
+            target_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            target_url = reverse("core:notifications")
+        return redirect(target_url)
+
+
 class VotesView(SectionView):
     active_section = "votes"
     page_title = "Votações internas"

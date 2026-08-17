@@ -20,7 +20,7 @@ class ProposalForm(forms.ModelForm):
         labels = {
             "amount": "Valor total",
             "delivery_date": "Data de entrega",
-            "payment_terms": "Condições de pagamento",
+            "payment_terms": "Condições e detalhes do pagamento",
             "brand": "Marca ou fabricante",
             "notes": "Observações comerciais",
             "issues_tax_document": "Emite documento fiscal",
@@ -34,6 +34,10 @@ class ProposalForm(forms.ModelForm):
     def __init__(self, *args, quote=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.quote = quote
+        self.fields["payment_terms"].help_text = (
+            "Informe como e quando o pagamento será realizado, incluindo prazo, "
+            "parcelas ou condições especiais."
+        )
 
     def clean_delivery_date(self):
         delivery_date = self.cleaned_data["delivery_date"]

@@ -5,12 +5,33 @@ from django.utils import timezone
 
 from .models import Category, Quote
 
+OTHER_UNIT_VALUE = "OTHER"
+UNIT_CHOICES = (
+    ("unidades", "Unidades"),
+    ("caixas", "Caixas"),
+    ("pacotes", "Pacotes"),
+    ("kits", "Kits"),
+    ("pares", "Pares"),
+    ("metros", "Metros (m)"),
+    ("metros quadrados", "Metros quadrados (m²)"),
+    ("metros cúbicos", "Metros cúbicos (m³)"),
+    ("quilogramas", "Quilogramas (kg)"),
+    ("gramas", "Gramas (g)"),
+    ("litros", "Litros (L)"),
+    ("mililitros", "Mililitros (mL)"),
+    ("horas", "Horas"),
+    ("diárias", "Diárias"),
+    ("meses", "Meses"),
+    ("licenças", "Licenças"),
+    (OTHER_UNIT_VALUE, "Outra — informar manualmente"),
+)
+
 
 class QuoteForm(forms.ModelForm):
     """Forme uma cotacao com prazos coerentes e escopo objetivo."""
 
     closes_at = forms.DateTimeField(
-        label="Encerramento",
+        label="Encerramento da cotação",
         widget=forms.DateTimeInput(
             attrs={"type": "datetime-local"},
             format="%Y-%m-%dT%H:%M",
@@ -18,8 +39,14 @@ class QuoteForm(forms.ModelForm):
         input_formats=["%Y-%m-%dT%H:%M"],
     )
     delivery_deadline = forms.DateField(
-        label="Data limite de entrega",
+        label="Prazo limite para entrega do serviço/produto",
         widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    unit = forms.ChoiceField(label="Unidade de medida", choices=UNIT_CHOICES)
+    unit_custom = forms.CharField(
+        label="Outra unidade de medida",
+        max_length=30,
+        required=False,
     )
 
     class Meta:
@@ -39,8 +66,8 @@ class QuoteForm(forms.ModelForm):
             "category": "Categoria",
             "description": "Descrição e requisitos",
             "quantity": "Quantidade",
-            "unit": "Unidade de medida",
             "urgency": "Urgência",
+            "closes_at": "Encerramento da cotação",
         }
         widgets = {
             "description": forms.Textarea(attrs={"rows": 6}),
@@ -50,6 +77,11 @@ class QuoteForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["category"].queryset = Category.objects.filter(is_active=True)
+        selected_unit = self.initial.get("unit")
+        known_units = {value for value, _label in UNIT_CHOICES}
+        if selected_unit and selected_unit not in known_units:
+            self.initial["unit"] = OTHER_UNIT_VALUE
+            self.initial["unit_custom"] = selected_unit
 
     def clean_closes_at(self):
         closes_at = self.cleaned_data["closes_at"]
@@ -71,4 +103,13 @@ class QuoteForm(forms.ModelForm):
                 "delivery_deadline",
                 "A entrega não pode ocorrer antes do encerramento da cotação.",
             )
+        if cleaned_data.get("unit") == OTHER_UNIT_VALUE:
+            custom_unit = cleaned_data.get("unit_custom", "").strip()
+            if not custom_unit:
+                self.add_error(
+                    "unit_custom",
+                    "Informe a unidade de medida.",
+                )
+            else:
+                cleaned_data["unit"] = custom_unit
         return cleaned_data

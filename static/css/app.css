@@ -1794,6 +1794,16 @@ h3 {
   gap: 1rem;
   padding: 1.2rem 0.4rem;
   border-bottom: 1px solid var(--border);
+  color: inherit;
+  text-decoration: none;
+}
+
+.notification-item:hover,
+.notification-item:focus-visible {
+  color: inherit;
+  background: rgb(20 118 212 / 8%);
+  box-shadow: inset 3px 0 var(--primary);
+  outline: none;
 }
 
 .notification-item.is-unread {
