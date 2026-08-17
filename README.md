@@ -167,8 +167,10 @@ servidor estão em [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 ## Implantação em produção
 
 A configuração de produção é independente de provedor e está em
-`config.settings.production`. Antes de publicar, configure as variáveis de
-ambiente exigidas e execute `python manage.py check --deploy`.
+`config.settings.production`. Para publicar no Azure App Service com o benefício
+estudantil e PostgreSQL Neon, siga [docs/AZURE_DEPLOY.md](docs/AZURE_DEPLOY.md).
+Antes de publicar, configure as variáveis de ambiente exigidas e execute
+`python manage.py check --deploy`.
 
 ---
 
@@ -186,6 +188,8 @@ BidXchange/
 ├── templates/
 ├── compose.yaml
 ├── manage.py
+├── requirements.txt
+├── startup.txt
 └── README.md
 ```
 
