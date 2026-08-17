@@ -84,6 +84,32 @@ class TeamManagementTests(TestCase):
         response = self.client.get(reverse("dashboard:index"))
         self.assertEqual(response.context["workspace_membership"], alternate_membership)
 
+    def test_workspace_switcher_changes_the_active_organization(self):
+        supplier = Organization.objects.create(
+            kind=Organization.Kind.SUPPLIER,
+            legal_name="Fornecedor Principal",
+            cnpj="12345678000192",
+            email="fornecedor@example.com",
+            address="Rua do Fornecedor, 1",
+        )
+        OrganizationMembership.objects.create(
+            organization=supplier,
+            user=self.owner,
+            role=OrganizationMembership.Role.OWNER,
+        )
+        self.client.force_login(self.owner)
+
+        response = self.client.post(
+            reverse("accounts:organization-switch"),
+            {"organization": str(supplier.id)},
+        )
+
+        self.assertRedirects(response, reverse("dashboard:index"))
+        response = self.client.get(reverse("dashboard:index"))
+        self.assertEqual(
+            response.context["workspace_membership"].organization, supplier
+        )
+
     def test_member_cannot_manage_team(self):
         self.client.force_login(self.member)
 

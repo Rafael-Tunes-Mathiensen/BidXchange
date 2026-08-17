@@ -31,9 +31,21 @@
         </details>
         <div class="workspace-context">
           <span class="workspace-context__dot" aria-hidden="true"></span>
-          <span>Ambiente da organização</span>
+          <span>{{ workspace_membership.organization|default:"Ambiente da organização" }}</span>
         </div>
         <nav class="topbar-actions" aria-label="Ações rápidas">
+          {% if workspace_memberships|length > 1 %}
+            <form class="workspace-organization-switcher" action="{% url 'accounts:organization-switch' %}" method="post">
+              {% csrf_token %}
+              <label for="workspace-organization">Atuar como</label>
+              <select id="workspace-organization" name="organization" onchange="this.form.submit()">
+                {% for membership in workspace_memberships %}
+                  <option value="{{ membership.organization_id }}" {% if membership.organization_id == workspace_membership.organization_id %}selected{% endif %}>{{ membership.organization }} · {{ membership.organization.get_kind_display }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit">Alterar</button>
+            </form>
+          {% endif %}
           <a class="topbar-notifications" href="{% url 'core:notifications' %}" {% if active_section == "notifications" %}aria-current="page"{% endif %}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
             <span class="topbar-notifications__label">Notificações</span>

@@ -8,6 +8,7 @@ from .views import (
     EmailConfirmationView,
     EmailVerificationResendView,
     EmailVerificationSentView,
+    OrganizationSwitchView,
     ProfileView,
     RateLimitedLoginView,
     SecurePasswordResetView,
@@ -104,5 +105,10 @@ urlpatterns = [
         name="password-change-done",
     ),
     path("perfil/", ProfileView.as_view(), name="profile"),
+    path(
+        "organizacao/alternar/",
+        OrganizationSwitchView.as_view(),
+        name="organization-switch",
+    ),
     path("equipe/", TeamView.as_view(), name="team"),
 ]

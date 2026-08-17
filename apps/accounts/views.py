@@ -88,6 +88,25 @@ class RateLimitedLoginView(auth_views.LoginView):
         return super().form_valid(form)
 
 
+class OrganizationSwitchView(View):
+    """Troque com seguranca a organizacao ativa da sessao autenticada."""
+
+    def post(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect("accounts:login")
+
+        membership = get_active_membership(
+            request,
+            organization_id=request.POST.get("organization"),
+            strict=True,
+        )
+        messages.success(
+            request,
+            f"Agora você está atuando como {membership.organization}.",
+        )
+        return redirect("dashboard:index")
+
+
 class SignupChoiceView(TemplateView):
     template_name = "accounts/signup_choice.html"
 

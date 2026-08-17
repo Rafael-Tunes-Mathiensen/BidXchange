@@ -1187,6 +1187,39 @@ h3 {
   gap: 1.3rem;
 }
 
+.workspace-organization-switcher {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.workspace-organization-switcher label {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.workspace-organization-switcher select {
+  min-height: 2.3rem;
+  max-width: 17rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #2a4562;
+  border-radius: 0.35rem;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.workspace-organization-switcher button {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .topbar-actions a {
   display: inline-flex;
   min-height: 2.75rem;

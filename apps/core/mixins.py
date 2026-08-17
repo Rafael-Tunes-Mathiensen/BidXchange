@@ -4,7 +4,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.views.generic import TemplateView
 
-from apps.accounts.membership import get_active_membership
+from apps.accounts.membership import available_memberships, get_active_membership
 
 
 class WorkspaceView(LoginRequiredMixin, TemplateView):
@@ -29,6 +29,7 @@ class WorkspaceView(LoginRequiredMixin, TemplateView):
                 "page_title": self.page_title,
                 "page_description": self.page_description,
                 "workspace_membership": membership,
+                "workspace_memberships": list(available_memberships(self.request.user)),
                 "workspace_privilege": privilege,
                 "unread_count": self.get_unread_count(membership),
             }
