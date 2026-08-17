@@ -72,6 +72,12 @@ class OrganizationSignupForm(UserCreationForm):
     def __init__(self, *args, organization_kind, **kwargs):
         super().__init__(*args, **kwargs)
         self.organization_kind = organization_kind
+        for field in self.fields.values():
+            field.widget.attrs.pop("autofocus", None)
+        self.fields["full_name"].widget.attrs.update(
+            {"autofocus": True, "autocomplete": "name"}
+        )
+        self.fields["email"].widget.attrs.setdefault("autocomplete", "email")
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()

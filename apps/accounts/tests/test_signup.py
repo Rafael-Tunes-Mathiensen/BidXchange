@@ -5,11 +5,21 @@ from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from apps.accounts.forms import OrganizationSignupForm
 from apps.accounts.models import Organization, OrganizationMembership
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class SignupFlowTests(TestCase):
+    def test_signup_form_focuses_full_name_for_both_account_types(self):
+        for organization_kind in (
+            Organization.Kind.INSTITUTION,
+            Organization.Kind.SUPPLIER,
+        ):
+            form = OrganizationSignupForm(organization_kind=organization_kind)
+            self.assertTrue(form.fields["full_name"].widget.attrs["autofocus"])
+            self.assertNotIn("autofocus", form.fields["email"].widget.attrs)
+
     def test_institution_signup_creates_inactive_owner_and_confirms_email(self):
         response = self.client.post(
             reverse("accounts:signup-institution"),
