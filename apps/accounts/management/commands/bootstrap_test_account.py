@@ -1,4 +1,4 @@
-"""Crie a conta única usada nos testes manuais do ambiente vazio."""
+"""Crie as contas usadas nos testes manuais do ambiente vazio."""
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
@@ -8,12 +8,16 @@ from apps.accounts.models import Organization, OrganizationMembership
 
 
 class Command(BaseCommand):
-    help = "Cria a conta de teste com uma escola e um fornecedor controlados."
+    help = "Cria as contas de teste e organizações simuladas do ambiente vazio."
 
     def add_arguments(self, parser):
         parser.add_argument("--email", required=True)
         parser.add_argument("--password", required=True)
         parser.add_argument("--name", default="Administrador de Testes")
+        parser.add_argument("--etec-email", default="etec@bidxchange.local")
+        parser.add_argument("--etec-password", default="Etec-Teste-2026!")
+        parser.add_argument("--nestle-email", default="nestle@bidxchange.local")
+        parser.add_argument("--nestle-password", default="Nestle-Teste-2026!")
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -25,17 +29,15 @@ class Command(BaseCommand):
         if not email or not full_name:
             raise CommandError("Informe um e-mail e nome válidos.")
 
-        user, created = user_model.objects.get_or_create(
+        user, created = self.create_user(
+            user_model,
             email=email,
-            defaults={"full_name": full_name},
+            full_name=full_name,
+            password=password,
+            account_type=user_model.AccountType.ADMIN,
+            is_staff=True,
+            is_superuser=True,
         )
-        user.full_name = full_name
-        user.account_type = user_model.AccountType.ADMIN
-        user.is_active = True
-        user.is_staff = True
-        user.is_superuser = True
-        user.set_password(password)
-        user.save()
 
         organizations = (
             {
@@ -56,18 +58,92 @@ class Command(BaseCommand):
             },
         )
         for defaults in organizations:
-            organization, _ = Organization.objects.update_or_create(
-                cnpj=defaults["cnpj"],
-                defaults={**defaults, "is_active": True, "is_verified": True},
-            )
-            OrganizationMembership.objects.update_or_create(
-                organization=organization,
-                user=user,
-                defaults={
-                    "role": OrganizationMembership.Role.OWNER,
-                    "is_active": True,
-                },
-            )
+            self.create_organization_membership(user, defaults)
+
+        etec_user, _ = self.create_user(
+            user_model,
+            email=options["etec_email"],
+            full_name="Responsável Etec",
+            password=options["etec_password"],
+            account_type=user_model.AccountType.INSTITUTION,
+            is_staff=False,
+            is_superuser=False,
+        )
+        self.create_organization_membership(
+            etec_user,
+            {
+                "kind": Organization.Kind.INSTITUTION,
+                "legal_name": "Etec — Escola Técnica de Testes",
+                "trade_name": "Etec de Testes",
+                "cnpj": "00000000000353",
+                "email": etec_user.email,
+                "address": "Avenida da Educação, 100",
+            },
+        )
+
+        nestle_user, _ = self.create_user(
+            user_model,
+            email=options["nestle_email"],
+            full_name="Responsável Nestlé",
+            password=options["nestle_password"],
+            account_type=user_model.AccountType.SUPPLIER,
+            is_staff=False,
+            is_superuser=False,
+        )
+        self.create_organization_membership(
+            nestle_user,
+            {
+                "kind": Organization.Kind.SUPPLIER,
+                "legal_name": "Nestlé — Fornecedor de Testes",
+                "trade_name": "Nestlé de Testes",
+                "cnpj": "00000000000434",
+                "email": nestle_user.email,
+                "address": "Rua da Indústria, 200",
+            },
+        )
 
         action = "criada" if created else "atualizada"
-        self.stdout.write(self.style.SUCCESS(f"Conta de testes {action}: {email}"))
+        self.stdout.write(self.style.SUCCESS(f"Conta administradora {action}: {email}"))
+        self.stdout.write(self.style.SUCCESS(f"Conta Etec criada: {etec_user.email}"))
+        self.stdout.write(
+            self.style.SUCCESS(f"Conta Nestlé criada: {nestle_user.email}")
+        )
+
+    @staticmethod
+    def create_user(
+        user_model,
+        *,
+        email,
+        full_name,
+        password,
+        account_type,
+        is_staff,
+        is_superuser,
+    ):
+        user, created = user_model.objects.get_or_create(
+            email=email.strip().lower(),
+            defaults={"full_name": full_name},
+        )
+        user.full_name = full_name
+        user.account_type = account_type
+        user.is_active = True
+        user.is_staff = is_staff
+        user.is_superuser = is_superuser
+        user.set_password(password)
+        user.save()
+        return user, created
+
+    @staticmethod
+    def create_organization_membership(user, defaults):
+        organization, _ = Organization.objects.update_or_create(
+            cnpj=defaults["cnpj"],
+            defaults={**defaults, "is_active": True, "is_verified": True},
+        )
+        OrganizationMembership.objects.update_or_create(
+            organization=organization,
+            user=user,
+            defaults={
+                "role": OrganizationMembership.Role.OWNER,
+                "is_active": True,
+            },
+        )
