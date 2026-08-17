@@ -94,6 +94,13 @@ class OrganizationSwitchView(View):
     def post(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return redirect("accounts:login")
+        if request.user.is_superuser:
+            messages.info(
+                request,
+                "A conta administradora utiliza o acesso global do sistema e não "
+                "alterna entre organizações.",
+            )
+            return redirect("dashboard:index")
 
         membership = get_active_membership(
             request,

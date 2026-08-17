@@ -34,7 +34,7 @@
           <span>{{ workspace_membership.organization|default:"Ambiente da organização" }}</span>
         </div>
         <nav class="topbar-actions" aria-label="Ações rápidas">
-          {% if workspace_memberships|length > 1 %}
+          {% if workspace_memberships|length > 1 and not user.is_superuser %}
             <form class="workspace-organization-switcher" action="{% url 'accounts:organization-switch' %}" method="post">
               {% csrf_token %}
               <label for="workspace-organization">Atuar como</label>

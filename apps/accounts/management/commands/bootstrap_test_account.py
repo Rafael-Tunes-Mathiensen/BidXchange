@@ -3,6 +3,7 @@
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models.deletion import ProtectedError
 
 from apps.accounts.models import Organization, OrganizationMembership
 
@@ -39,26 +40,7 @@ class Command(BaseCommand):
             is_superuser=True,
         )
 
-        organizations = (
-            {
-                "kind": Organization.Kind.INSTITUTION,
-                "legal_name": "Escola de Testes BidXchange",
-                "trade_name": "Escola de Testes",
-                "cnpj": "00000000000191",
-                "email": email,
-                "address": "Ambiente de testes, 1",
-            },
-            {
-                "kind": Organization.Kind.SUPPLIER,
-                "legal_name": "Fornecedor de Testes BidXchange",
-                "trade_name": "Fornecedor de Testes",
-                "cnpj": "00000000000272",
-                "email": email,
-                "address": "Ambiente de testes, 2",
-            },
-        )
-        for defaults in organizations:
-            self.create_organization_membership(user, defaults)
+        self.remove_legacy_admin_relationships(user)
 
         etec_user, _ = self.create_user(
             user_model,
@@ -147,3 +129,23 @@ class Command(BaseCommand):
                 "is_active": True,
             },
         )
+
+    @staticmethod
+    def remove_legacy_admin_relationships(user):
+        """Remove apenas os vínculos de organização criados para o admin de testes."""
+
+        legacy_organizations = Organization.objects.filter(
+            cnpj__in=("00000000000191", "00000000000272")
+        )
+        OrganizationMembership.objects.filter(
+            user=user,
+            organization__in=legacy_organizations,
+        ).delete()
+        for organization in legacy_organizations.filter(memberships__isnull=True):
+            try:
+                with transaction.atomic():
+                    organization.delete()
+            except ProtectedError:
+                # Preserve historical records, such as quotations, that still
+                # reference a legacy organization.
+                continue

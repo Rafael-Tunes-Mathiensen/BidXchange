@@ -65,3 +65,33 @@ class UserModelTests(TestCase):
         self.assertEqual(admin.account_type, get_user_model().AccountType.ADMIN)
         self.assertTrue(admin.check_password("Temporary-Test-Password-123!"))
         self.assertNotEqual(admin.password, "Temporary-Test-Password-123!")
+
+    def test_bootstrap_removes_legacy_organization_relationships_from_admin(self):
+        admin = get_user_model().objects.create_superuser(
+            email="admin@bidxchange.local",
+            full_name="Administrador de Testes",
+            password="BidXchange-Teste-2026!",
+        )
+        legacy_organization = Organization.objects.create(
+            kind=Organization.Kind.INSTITUTION,
+            legal_name="Escola de Testes BidXchange",
+            cnpj="00000000000191",
+            email=admin.email,
+            address="Ambiente de testes, 1",
+        )
+        OrganizationMembership.objects.create(
+            organization=legacy_organization,
+            user=admin,
+            role=OrganizationMembership.Role.OWNER,
+        )
+
+        call_command(
+            "bootstrap_test_account",
+            email=admin.email,
+            password="BidXchange-Teste-2026!",
+        )
+
+        self.assertFalse(
+            OrganizationMembership.objects.filter(user=admin).exists()
+        )
+        self.assertFalse(Organization.objects.filter(pk=legacy_organization.pk).exists())

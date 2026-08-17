@@ -5,7 +5,6 @@ from django.core.exceptions import PermissionDenied
 from django.views.generic import TemplateView
 
 from apps.accounts.membership import available_memberships, get_active_membership
-from apps.accounts.models import Organization
 
 
 class WorkspaceView(LoginRequiredMixin, TemplateView):
@@ -18,10 +17,10 @@ class WorkspaceView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         membership = get_active_membership(self.request)
-        if membership:
-            privilege = membership.role_label
-        elif self.request.user.is_superuser:
+        if self.request.user.is_superuser:
             privilege = "Administrador do sistema"
+        elif membership:
+            privilege = membership.role_label
         else:
             privilege = self.request.user.get_account_type_display()
         context.update(
@@ -32,13 +31,7 @@ class WorkspaceView(LoginRequiredMixin, TemplateView):
                 "workspace_membership": membership,
                 "workspace_memberships": list(available_memberships(self.request.user)),
                 "workspace_privilege": privilege,
-                "can_view_reports": bool(
-                    self.request.user.is_staff
-                    and (
-                        membership is None
-                        or membership.organization.kind == Organization.Kind.INSTITUTION
-                    )
-                ),
+                "can_view_reports": self.request.user.is_staff,
                 "unread_count": self.get_unread_count(membership),
             }
         )
@@ -64,12 +57,5 @@ class StaffWorkspaceView(WorkspaceView):
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated and not request.user.is_staff:
-            raise PermissionDenied
-        membership = get_active_membership(request)
-        if (
-            request.user.is_authenticated
-            and membership
-            and membership.organization.kind != Organization.Kind.INSTITUTION
-        ):
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)

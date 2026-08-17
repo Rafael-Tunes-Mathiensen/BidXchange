@@ -110,7 +110,7 @@ class TeamManagementTests(TestCase):
             response.context["workspace_membership"].organization, supplier
         )
 
-    def test_platform_admin_uses_supplier_permissions_when_switched(self):
+    def test_platform_admin_does_not_receive_organization_switcher(self):
         supplier = Organization.objects.create(
             kind=Organization.Kind.SUPPLIER,
             legal_name="Fornecedor Administrativo",
@@ -128,27 +128,24 @@ class TeamManagementTests(TestCase):
         self.owner.save(update_fields=["is_staff", "is_superuser"])
         self.client.force_login(self.owner)
 
-        self.client.post(
+        response = self.client.post(
             reverse("accounts:organization-switch"),
             {"organization": str(supplier.id)},
+            follow=True,
         )
-        dashboard = self.client.get(reverse("dashboard:index"))
 
+        dashboard = response
         self.assertEqual(
-            dashboard.context["workspace_membership"].organization, supplier
+            dashboard.context["workspace_membership"].organization,
+            self.organization,
         )
         self.assertEqual(
             dashboard.context["workspace_privilege"],
-            "Administrador da organização",
+            "Administrador do sistema",
         )
-        self.assertFalse(dashboard.context["can_create_quote"])
-        self.assertFalse(dashboard.context["can_view_reports"])
-        self.assertNotContains(dashboard, reverse("quotes:create"))
-        self.assertNotContains(dashboard, reverse("core:favorites"))
-        self.assertNotContains(dashboard, reverse("core:votes"))
-        self.assertNotContains(dashboard, reverse("core:reports"))
-        self.assertEqual(self.client.get(reverse("quotes:create")).status_code, 403)
-        self.assertEqual(self.client.get(reverse("core:reports")).status_code, 403)
+        self.assertTrue(dashboard.context["can_view_reports"])
+        self.assertContains(dashboard, reverse("core:reports"))
+        self.assertNotContains(dashboard, "workspace-organization-switcher")
 
     def test_member_cannot_manage_team(self):
         self.client.force_login(self.member)

@@ -6,16 +6,12 @@
   <a class="{% if active_section == 'chat' %}is-active{% endif %}" href="{% url 'chat:inbox' %}" {% if active_section == 'chat' %}aria-current="page"{% endif %}>Mensagens</a>
 
   <p class="workspace-nav__label">Relacionamento</p>
-  {% if not workspace_membership or workspace_membership.organization.kind == 'INSTITUTION' %}
-    <a class="{% if active_section == 'favorites' %}is-active{% endif %}" href="{% url 'core:favorites' %}" {% if active_section == 'favorites' %}aria-current="page"{% endif %}>Favoritos</a>
-  {% endif %}
+  <a class="{% if active_section == 'favorites' %}is-active{% endif %}" href="{% url 'core:favorites' %}" {% if active_section == 'favorites' %}aria-current="page"{% endif %}>Favoritos</a>
   <a class="{% if active_section == 'ratings' %}is-active{% endif %}" href="{% url 'core:ratings' %}" {% if active_section == 'ratings' %}aria-current="page"{% endif %}>Avaliações</a>
-  {% if not workspace_membership or workspace_membership.organization.kind == 'INSTITUTION' %}
-    <a class="{% if active_section == 'votes' %}is-active{% endif %}" href="{% url 'core:votes' %}" {% if active_section == 'votes' %}aria-current="page"{% endif %}>Votações</a>
-  {% endif %}
+  <a class="{% if active_section == 'votes' %}is-active{% endif %}" href="{% url 'core:votes' %}" {% if active_section == 'votes' %}aria-current="page"{% endif %}>Votações</a>
 
   <p class="workspace-nav__label">Organização</p>
   <a class="{% if active_section == 'team' %}is-active{% endif %}" href="{% url 'accounts:team' %}" {% if active_section == 'team' %}aria-current="page"{% endif %}>Equipe e acessos</a>
   <a class="{% if active_section == 'support' %}is-active{% endif %}" href="{% url 'core:support-requests' %}" {% if active_section == 'support' %}aria-current="page"{% endif %}>Suporte</a>
-  {% if can_view_reports %}<a class="{% if active_section == 'reports' %}is-active{% endif %}" href="{% url 'core:reports' %}" {% if active_section == 'reports' %}aria-current="page"{% endif %}>Relatórios</a>{% endif %}
+  {% if user.is_staff %}<a class="{% if active_section == 'reports' %}is-active{% endif %}" href="{% url 'core:reports' %}" {% if active_section == 'reports' %}aria-current="page"{% endif %}>Relatórios</a>{% endif %}
 </nav>

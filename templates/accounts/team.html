@@ -12,7 +12,7 @@
   </header>
 
   {% if active_membership %}
-    {% if organization_memberships|length > 1 %}
+      {% if organization_memberships|length > 1 and not user.is_superuser %}
       <form class="organization-switcher" method="get">
         <label for="organization">Organização</label>
         <select id="organization" name="organization">
