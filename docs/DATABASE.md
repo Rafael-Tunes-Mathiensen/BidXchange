@@ -13,8 +13,8 @@ executavel do esquema.
 - `proposals`: historico de propostas, proposta ativa e avaliacao do fornecedor
   vencedor.
 - `chat`: conversa privada vinculada a proposta selecionada e suas mensagens.
-- `core`: notificacoes, solicitacoes de suporte e eventos de auditoria.
-- `core`: visão geral e relatórios calculados a partir dos domínios persistidos.
+- `core`: notificacoes, solicitacoes de suporte, eventos de auditoria, visão
+  geral e relatórios calculados a partir dos domínios persistidos.
 
 Todas as entidades de dominio usam UUID. Restricoes de unicidade, verificacoes
 de valores, chaves estrangeiras e indices para consultas por status, prazo e
