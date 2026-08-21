@@ -122,11 +122,7 @@ class VotesView(SectionView):
         context["rows"] = tuple(
             {
                 "cells": (
-                    poll.quote.title,
-                    poll.title,
-                    str(poll.participants.count()),
-                    f"{timezone.localtime(poll.closes_at):%d/%m/%Y %H:%M}",
-                ),
+                    str(len(poll.participants.all())),
                 "status": poll.effective_status_label,
                 "tone": "primary" if poll.is_open else "neutral",
                 "url": reverse("core:poll-detail", kwargs={"poll_id": poll.pk}),
