@@ -126,8 +126,8 @@ O sistema deve evitar tanto o aspecto genérico de SaaS com neon, gradientes e t
 - Os tokens globais passaram a definir borda, lavagem tonal, foco, corpo, texto auxiliar e metadados; estilos locais devem consumir esses tokens em vez de criar novos azuis ou escalas paralelas.
 - O texto operacional essencial usa `1rem`; informações auxiliares usam `0.875rem`, reservando `0.75rem` para metadados e rótulos curtos. Títulos editoriais limitam a compressão a `-0.04em`.
 - A landing page evita animações que alterem largura ou espaçamento e a navegação móvel respeita a largura disponível e as áreas seguras do dispositivo.
-- A comparação de propostas assume a forma de livro-caixa auditável: critérios ponderados, requisitos eliminatórios, anatomia da pontuação e ordem recomendada aparecem antes da matriz completa.
-- A matriz detalhada permanece fechada por padrão e abre sob demanda. Ao selecionar uma proposta, critérios, pontuações, ordem, usuário e horário são preservados no histórico de auditoria; a recomendação nunca substitui a decisão humana.
+- A comparação de propostas assume a forma de livro-caixa auditável: critérios ponderados, limites objetivos pessoais, anatomia da pontuação e ordem recomendada aparecem antes da matriz completa.
+- A matriz detalhada permanece fechada por padrão e abre sob demanda. Pesos e limites pertencem ao usuário e ficam no navegador; ao selecionar uma proposta, um retrato da análise, pontuações, ordem, usuário e horário é preservado no histórico de auditoria. A recomendação nunca substitui a decisão humana.
 
 ## Colors
 

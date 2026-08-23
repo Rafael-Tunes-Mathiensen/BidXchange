@@ -151,7 +151,7 @@
     height: 1.2rem;
 }
 
-.criterion-card > label:not(.criterion-required) {
+.criterion-card > label:not(.criterion-constraint--checkbox) {
   display: grid;
     gap: 0.42rem;
     color: var(--muted);
@@ -161,7 +161,9 @@
     text-transform: uppercase;
 }
 
-.criterion-card select {
+.criterion-card select,
+.criterion-card input[type="number"],
+.criterion-card input[type="date"] {
   width: 100%;
     padding: 0.72rem 2rem 0.72rem 0.8rem;
     border: 1px solid var(--border);
@@ -173,7 +175,7 @@
     text-transform: none;
 }
 
-.criterion-required {
+.criterion-constraint--checkbox {
   display: flex;
     min-height: 2.75rem;
     align-items: center;
@@ -184,7 +186,7 @@
     font-size: var(--text-small, 0.875rem);
 }
 
-.criterion-required input {
+.criterion-constraint--checkbox input {
   width: 1rem;
     height: 1rem;
     margin: 0;
@@ -261,6 +263,26 @@
   display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
     gap: 0.85rem;
+}
+
+.criterion-constraint {
+  display: grid;
+  gap: 0.42rem;
+}
+
+.criterion-constraint small {
+  color: var(--muted);
+  font-size: var(--text-meta, 0.75rem);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.45;
+  text-transform: none;
+}
+
+.criterion-constraint__optional {
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .decision-anatomy {
@@ -586,15 +608,6 @@
     font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 0.22em;
-}
-
-.comparison-disclosure[open] .comparison-disclosure__action {
-  font-size: 0;
-}
-
-.comparison-disclosure[open] .comparison-disclosure__action::after {
-  font-size: var(--text-small, 0.875rem);
-    content: "Fechar conferência";
 }
 
 .comparison-disclosure .compare-surface {

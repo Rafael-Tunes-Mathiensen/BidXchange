@@ -5,16 +5,21 @@
   if (!dataElement) return;
 
   const proposals = JSON.parse(dataElement.textContent);
-  const quoteId = window.location.pathname.split("/").filter(Boolean).at(-1);
-  const storageKey = `bidxchange:comparison:${quoteId}`;
+  const storageKey = `bidxchange:comparison:v2:${window.location.pathname}`;
   const defaults = {
+    version: 2,
     weights: { invoice: 3, price: 2, delivery: 1 },
-    required: { invoice: true, price: false, delivery: false },
+    constraints: { invoice_required: true, max_amount: null, delivery_by: null },
   };
   const criterionLabels = {
     invoice: "Documento fiscal",
     price: "Preço",
     delivery: "Prazo de entrega",
+  };
+  const requirementLabels = {
+    invoice: "não emite nota fiscal",
+    price_limit: "valor acima do teto",
+    delivery_limit: "entrega após a data limite",
   };
   const weightLabels = { 0: "ignorado", 1: "médio", 2: "alto", 3: "máximo" };
   let latestDecisionContext = null;
@@ -26,72 +31,73 @@
         element,
       ]),
     ),
-    required: Object.fromEntries(
-      [...document.querySelectorAll("[data-criterion-required]")].map((element) => [
-        element.dataset.criterionRequired,
-        element,
-      ]),
-    ),
+    invoiceRequired: document.querySelector("[data-constraint-invoice]"),
+    maxAmount: document.querySelector("[data-constraint-max-amount]"),
+    deliveryBy: document.querySelector("[data-constraint-delivery-by]"),
   };
 
+  const optionalNumber = (value) => {
+    if (!String(value).trim()) return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  };
   const readPreferences = () => ({
+    version: 2,
     weights: Object.fromEntries(
       Object.entries(controls.weights).map(([criterion, element]) => [
         criterion,
         Number(element.value),
       ]),
     ),
-    required: Object.fromEntries(
-      Object.entries(controls.required).map(([criterion, element]) => [
-        criterion,
-        element.checked && !element.disabled,
-      ]),
-    ),
+    constraints: {
+      invoice_required: Boolean(controls.invoiceRequired?.checked),
+      max_amount: optionalNumber(controls.maxAmount?.value ?? ""),
+      delivery_by: controls.deliveryBy?.value || null,
+    },
   });
-
-  const syncRequiredControl = (criterion) => {
-    const weightControl = controls.weights[criterion];
-    const requiredControl = controls.required[criterion];
-    if (!weightControl || !requiredControl) return;
-    const ignored = Number(weightControl.value) === 0;
-    requiredControl.disabled = ignored;
-    requiredControl.setAttribute("aria-disabled", String(ignored));
-    if (ignored) requiredControl.checked = false;
-  };
-
   const applyPreferences = (preferences) => {
     Object.entries(controls.weights).forEach(([criterion, element]) => {
       element.value = String(
         preferences.weights?.[criterion] ?? defaults.weights[criterion],
       );
     });
-    Object.entries(controls.required).forEach(([criterion, element]) => {
-      element.checked =
-        preferences.required?.[criterion] ?? defaults.required[criterion];
-    });
-    Object.keys(controls.weights).forEach(syncRequiredControl);
+    if (controls.invoiceRequired) {
+      controls.invoiceRequired.checked =
+        preferences.constraints?.invoice_required ?? true;
+    }
+    if (controls.maxAmount) {
+      controls.maxAmount.value = preferences.constraints?.max_amount ?? "";
+    }
+    if (controls.deliveryBy) {
+      controls.deliveryBy.value = preferences.constraints?.delivery_by ?? "";
+    }
   };
-
   const loadPreferences = () => {
     try {
       const stored = JSON.parse(localStorage.getItem(storageKey));
+      if (stored?.version !== 2) return defaults;
       return {
-        weights: { ...defaults.weights, ...stored?.weights },
-        required: { ...defaults.required, ...stored?.required },
+        version: 2,
+        weights: { ...defaults.weights, ...stored.weights },
+        constraints: { ...defaults.constraints, ...stored.constraints },
       };
     } catch {
       return defaults;
     }
   };
-
   const savePreferences = (preferences) => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(preferences));
     } catch {
-      // O ranking continua funcional quando o armazenamento não está disponível.
+      // A comparação permanece funcional sem armazenamento local.
     }
   };
 
+  const currencyFormatter = new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
+  const dateFormatter = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
   const nearlyEqual = (left, right) => Math.abs(left - right) < 0.005;
   const values = proposals.map((proposal, originalIndex) => ({
     ...proposal,
@@ -100,9 +106,7 @@
     deliveryTimestamp: Date.parse(`${proposal.delivery_date}T12:00:00`),
   }));
   const minimumPrice = Math.min(...values.map((proposal) => proposal.amount));
-  const deliveryTimestamps = values.map(
-    (proposal) => proposal.deliveryTimestamp,
-  );
+  const deliveryTimestamps = values.map((proposal) => proposal.deliveryTimestamp);
   const earliestDelivery = Math.min(...deliveryTimestamps);
   const latestDelivery = Math.max(...deliveryTimestamps);
   const deliveryRange = latestDelivery - earliestDelivery;
@@ -114,12 +118,26 @@
       deliveryRange === 0
         ? 100
         : 100 -
-          ((proposal.deliveryTimestamp - earliestDelivery) / deliveryRange) *
-            100,
+          ((proposal.deliveryTimestamp - earliestDelivery) / deliveryRange) * 100,
   });
-
-  const scoreContribution = (score, weight, weightTotal) =>
-    weightTotal === 0 ? 0 : (score * weight) / weightTotal;
+  const getFailures = (proposal, constraints) => {
+    const failed = [];
+    if (constraints.invoice_required && !proposal.issues_tax_document) {
+      failed.push("invoice");
+    }
+    if (constraints.max_amount !== null && proposal.amount > constraints.max_amount) {
+      failed.push("price_limit");
+    }
+    if (
+      constraints.delivery_by &&
+      proposal.deliveryTimestamp > Date.parse(`${constraints.delivery_by}T23:59:59`)
+    ) {
+      failed.push("delivery_limit");
+    }
+    return failed;
+  };
+  const contribution = (score, weight, total) =>
+    total === 0 ? 0 : (score * weight) / total;
 
   const renderBreakdown = (target, scores, preferences, weightTotal) => {
     if (!target) return;
@@ -130,60 +148,48 @@
         const row = document.createElement("div");
         const term = document.createElement("dt");
         const value = document.createElement("dd");
-        const contribution = scoreContribution(
-          scores[criterion],
-          weight,
-          weightTotal,
-        );
-        const maximum = scoreContribution(100, weight, weightTotal);
+        const earned = contribution(scores[criterion], weight, weightTotal);
+        const maximum = contribution(100, weight, weightTotal);
         term.textContent = criterionLabels[criterion];
-        value.textContent = `${Math.round(contribution)} de ${Math.round(maximum)} pts`;
+        value.textContent = `${Math.round(earned)} de ${Math.round(maximum)} pts`;
         value.title = `${Math.round(scores[criterion])}% de desempenho com peso ${weightLabels[weight]}`;
         row.append(term, value);
         target.append(row);
       });
   };
 
-  const criteriaSentence = (preferences) =>
-    Object.entries(preferences.weights)
+  const criteriaSentence = (preferences) => {
+    const parts = Object.entries(preferences.weights)
       .filter(([, weight]) => weight > 0)
-      .map(([criterion, weight]) => {
-        const required = preferences.required[criterion]
-          ? ", obrigatório"
-          : "";
-        return `${criterionLabels[criterion]}: peso ${weightLabels[weight]}${required}`;
-      })
-      .join(" · ");
-
-  const meetsRequired = (proposal, criterion) => {
-    if (criterion === "invoice") return proposal.issues_tax_document;
-    if (criterion === "price")
-      return nearlyEqual(proposal.amount, minimumPrice);
-    return proposal.deliveryTimestamp === earliestDelivery;
+      .map(
+        ([criterion, weight]) =>
+          `${criterionLabels[criterion]}: peso ${weightLabels[weight]}`,
+      );
+    if (preferences.constraints.invoice_required) parts.push("nota fiscal exigida");
+    if (preferences.constraints.max_amount !== null) {
+      parts.push(`valor até ${currencyFormatter.format(preferences.constraints.max_amount)}`);
+    }
+    if (preferences.constraints.delivery_by) {
+      parts.push(
+        `entrega até ${dateFormatter.format(new Date(`${preferences.constraints.delivery_by}T12:00:00Z`))}`,
+      );
+    }
+    return parts.join(" · ");
   };
 
   const badgeMarkup = (proposal, activeCriteria) => {
     const badges = [];
-    if (
-      activeCriteria.includes("price") &&
-      nearlyEqual(proposal.amount, minimumPrice)
-    ) {
-      badges.push(
-        '<span class="decision-badge decision-badge--price">Melhor preço</span>',
-      );
+    if (activeCriteria.includes("price") && nearlyEqual(proposal.amount, minimumPrice)) {
+      badges.push('<span class="decision-badge decision-badge--price">Melhor preço</span>');
     }
     if (
       activeCriteria.includes("delivery") &&
       proposal.deliveryTimestamp === earliestDelivery
     ) {
-      badges.push(
-        '<span class="decision-badge decision-badge--delivery">Entrega mais rápida</span>',
-      );
+      badges.push('<span class="decision-badge decision-badge--delivery">Entrega mais rápida</span>');
     }
     if (activeCriteria.includes("invoice") && proposal.issues_tax_document) {
-      badges.push(
-        '<span class="decision-badge decision-badge--invoice">Emite nota fiscal</span>',
-      );
+      badges.push('<span class="decision-badge decision-badge--invoice">Emite nota fiscal</span>');
     }
     return badges.join("");
   };
@@ -202,39 +208,29 @@
   };
 
   const highlightMatrix = (ranking, preferences) => {
-    const hasActiveCriteria = Object.values(preferences.weights).some(
-      (weight) => weight > 0,
-    );
+    const hasWeights = Object.values(preferences.weights).some((weight) => weight > 0);
     document
       .querySelectorAll(".compare-table [data-proposal-column]")
-      .forEach((cell) => {
-        cell.classList.remove("is-best-value", "is-required-failure");
-      });
-    ranking.forEach(({ proposal, eligible }, index) => {
+      .forEach((cell) => cell.classList.remove("is-best-value", "is-required-failure"));
+    ranking.forEach(({ proposal, eligible, position }) => {
       document
-        .querySelectorAll(
-          `.compare-table [data-proposal-column="${proposal.id}"]`,
-        )
-        .forEach((cell) =>
-          cell.classList.toggle("is-required-failure", !eligible),
-        );
+        .querySelectorAll(`.compare-table [data-proposal-column="${proposal.id}"]`)
+        .forEach((cell) => cell.classList.toggle("is-required-failure", !eligible));
       const heading = document.querySelector(
         `.compare-table thead [data-proposal-column="${proposal.id}"]`,
       );
       const rankLabel = heading?.querySelector("[data-column-rank]");
       if (rankLabel) {
-        rankLabel.textContent = !hasActiveCriteria
-          ? "Ordem original"
-          : eligible
-            ? `#${index + 1}`
-            : "Fora dos requisitos";
+        rankLabel.textContent = !eligible
+          ? "Fora dos limites"
+          : hasWeights
+            ? `#${position}`
+            : "Sem pontuação";
       }
     });
-
     const bestByCriterion = {
       price: (proposal) => nearlyEqual(proposal.amount, minimumPrice),
-      delivery: (proposal) =>
-        proposal.deliveryTimestamp === earliestDelivery,
+      delivery: (proposal) => proposal.deliveryTimestamp === earliestDelivery,
       invoice: (proposal) => proposal.issues_tax_document,
     };
     Object.entries(bestByCriterion).forEach(([criterion, predicate]) => {
@@ -252,7 +248,6 @@
   };
 
   const updateRanking = () => {
-    Object.keys(controls.weights).forEach(syncRequiredControl);
     const preferences = readPreferences();
     savePreferences(preferences);
     const activeCriteria = Object.keys(preferences.weights).filter(
@@ -262,22 +257,16 @@
       (total, criterion) => total + preferences.weights[criterion],
       0,
     );
-
     const ranking = values
       .map((proposal) => {
         const scores = criterionScores(proposal);
-        const failedRequirements = activeCriteria.filter(
-          (criterion) =>
-            preferences.required[criterion] &&
-            !meetsRequired(proposal, criterion),
-        );
+        const failedRequirements = getFailures(proposal, preferences.constraints);
         const score =
           weightTotal === 0
             ? 0
             : activeCriteria.reduce(
                 (total, criterion) =>
-                  total +
-                  scores[criterion] * preferences.weights[criterion],
+                  total + scores[criterion] * preferences.weights[criterion],
                 0,
               ) / weightTotal;
         return {
@@ -288,135 +277,108 @@
           failedRequirements,
         };
       })
-      .sort((left, right) => {
-        if (weightTotal === 0) {
-          return left.proposal.originalIndex - right.proposal.originalIndex;
-        }
-        return (
+      .sort(
+        (left, right) =>
           Number(right.eligible) - Number(left.eligible) ||
-          right.score - left.score ||
-          left.proposal.originalIndex - right.proposal.originalIndex
-        );
-      });
+          (weightTotal > 0 ? right.score - left.score : 0) ||
+          left.proposal.originalIndex - right.proposal.originalIndex,
+      );
 
     const list = document.querySelector("[data-ranking-list]");
-    const hasActiveCriteria = activeCriteria.length > 0;
+    const hasWeights = activeCriteria.length > 0;
     let eligiblePosition = 0;
-    ranking.forEach(
-      ({ proposal, eligible, failedRequirements, score, scores }) => {
-        const card = document.querySelector(
-          `[data-proposal-card="${proposal.id}"]`,
-        );
-        if (!card) return;
-        if (eligible) eligiblePosition += 1;
-        card.classList.toggle(
-          "is-recommended",
-          hasActiveCriteria && eligible && eligiblePosition === 1,
-        );
-        card.classList.toggle("is-ineligible", !eligible);
-        card.querySelector("[data-rank-position]").textContent =
-          hasActiveCriteria && eligible ? `#${eligiblePosition}` : "—";
-        card.querySelector("[data-rank-score]").textContent = !hasActiveCriteria
-          ? "Sem critérios ativos"
-          : eligible
-            ? `${Math.round(score)} pontos`
-            : "Fora dos requisitos";
-        card.querySelector("[data-proposal-highlights]").innerHTML =
-          badgeMarkup(proposal, activeCriteria);
-        const amount = card.querySelector("[data-proposal-amount]");
-        if (amount) amount.textContent = proposal.amount_display;
-        renderBreakdown(
-          card.querySelector("[data-score-breakdown]"),
-          scores,
-          preferences,
-          weightTotal,
-        );
-        const requirementStatus = card.querySelector(
-          "[data-requirement-status]",
-        );
-        requirementStatus.textContent = !hasActiveCriteria
-          ? "Ative ao menos um critério para gerar uma recomendação."
-          : eligible
-            ? eligiblePosition === 1
-              ? "Melhor aderência aos critérios definidos."
-              : "Atende aos requisitos obrigatórios."
-            : `Não atende: ${failedRequirements
-                .map(
-                  (criterion) =>
-                    ({
-                      invoice: "nota fiscal",
-                      price: "melhor preço",
-                      delivery: "menor prazo",
-                    })[criterion],
-                )
-                .join(", ")}.`;
-        list.append(card);
-      },
-    );
+    ranking.forEach((entry) => {
+      const { proposal, eligible, failedRequirements, score, scores } = entry;
+      const card = document.querySelector(`[data-proposal-card="${proposal.id}"]`);
+      if (!card) return;
+      if (eligible) eligiblePosition += 1;
+      entry.position = eligible ? eligiblePosition : null;
+      card.classList.toggle(
+        "is-recommended",
+        hasWeights && eligible && eligiblePosition === 1,
+      );
+      card.classList.toggle("is-ineligible", !eligible);
+      card.querySelector("[data-rank-position]").textContent =
+        hasWeights && eligible ? `#${eligiblePosition}` : "—";
+      card.querySelector("[data-rank-score]").textContent = !eligible
+        ? "Fora dos limites"
+        : hasWeights
+          ? `${Math.round(score)} pontos`
+          : "Sem critérios ativos";
+      card.querySelector("[data-proposal-highlights]").innerHTML = badgeMarkup(
+        proposal,
+        activeCriteria,
+      );
+      const amount = card.querySelector("[data-proposal-amount]");
+      if (amount) amount.textContent = proposal.amount_display;
+      renderBreakdown(
+        card.querySelector("[data-score-breakdown]"),
+        scores,
+        preferences,
+        weightTotal,
+      );
+      const status = card.querySelector("[data-requirement-status]");
+      status.textContent = !eligible
+        ? `Não atende: ${failedRequirements.map((item) => requirementLabels[item]).join(", ")}.`
+        : !hasWeights
+          ? "Atende aos limites; ative um critério para calcular a recomendação."
+          : eligiblePosition === 1
+            ? "Melhor aderência aos pesos e limites definidos."
+            : "Atende aos limites definidos.";
+      list.append(card);
+    });
 
     const eligibleCount = ranking.filter(({ eligible }) => eligible).length;
-    const rankingSummary = document.querySelector("[data-ranking-summary]");
-    rankingSummary.textContent = hasActiveCriteria
-      ? `${eligibleCount} de ${ranking.length} proposta(s) atendem aos requisitos obrigatórios.`
-      : "Nenhum critério ativo; ordem original preservada.";
-
-    const rankingAnnouncement = document.querySelector(
-      "[data-ranking-announcement]",
-    );
-    if (rankingAnnouncement) {
-      const order = ranking.map(({ proposal }) => proposal.supplier).join(", ");
-      const firstEligible = ranking.find(({ eligible }) => eligible)?.proposal;
-      rankingAnnouncement.textContent = !hasActiveCriteria
-        ? `Nenhum critério ativo. Ordem original preservada: ${order}.`
-        : firstEligible
-          ? `Ranking atualizado. Primeiro colocado: ${firstEligible.supplier}. Ordem: ${order}.`
-          : `Ranking atualizado. Nenhuma proposta atende aos requisitos. Ordem: ${order}.`;
-    }
+    document.querySelector("[data-ranking-summary]").textContent =
+      `${eligibleCount} de ${ranking.length} proposta(s) atendem aos limites da sua análise.`;
     const firstEligible = ranking.find(({ eligible }) => eligible);
+    const announcement = document.querySelector("[data-ranking-announcement]");
+    if (announcement) {
+      announcement.textContent = !firstEligible
+        ? "Análise atualizada. Nenhuma proposta atende aos limites definidos."
+        : hasWeights
+          ? `Análise atualizada. Primeiro colocado: ${firstEligible.proposal.supplier}.`
+          : `Limites atualizados. ${eligibleCount} proposta(s) permanecem elegíveis.`;
+    }
+
     const anatomy = document.querySelector("[data-decision-anatomy]");
     const anatomyTitle = anatomy?.querySelector("[data-decision-title]");
     const anatomyScore = anatomy?.querySelector("[data-decision-score]");
     const anatomyReason = anatomy?.querySelector("[data-decision-reason]");
-    const anatomyBreakdown = anatomy?.querySelector(
-      "[data-decision-breakdown]",
-    );
-    if (!hasActiveCriteria) {
+    const anatomyBreakdown = anatomy?.querySelector("[data-decision-breakdown]");
+    if (!firstEligible) {
+      if (anatomyTitle) anatomyTitle.textContent = "Nenhuma proposta atende aos limites";
+      if (anatomyScore) anatomyScore.textContent = "Revisão necessária";
+      if (anatomyReason) {
+        anatomyReason.textContent =
+          "Revise o teto de valor, a data de entrega ou a exigência de nota fiscal antes de decidir.";
+      }
+      anatomyBreakdown?.replaceChildren();
+    } else if (!hasWeights) {
       if (anatomyTitle) anatomyTitle.textContent = "Ative um critério para gerar a leitura";
       if (anatomyScore) anatomyScore.textContent = "Sem pontuação";
       if (anatomyReason) {
         anatomyReason.textContent =
-          "A ordem original foi preservada porque nenhum critério participa do cálculo.";
-      }
-      anatomyBreakdown?.replaceChildren();
-    } else if (!firstEligible) {
-      if (anatomyTitle) anatomyTitle.textContent = "Nenhuma proposta atende a todos os requisitos";
-      if (anatomyScore) anatomyScore.textContent = "Revisão necessária";
-      if (anatomyReason) {
-        anatomyReason.textContent =
-          "Revise os critérios obrigatórios ou confira as propostas fora dos requisitos antes de decidir.";
+          "Os limites continuam válidos, mas nenhum peso participa do cálculo.";
       }
       anatomyBreakdown?.replaceChildren();
     } else {
-      const strongestCriterion = activeCriteria
+      const strongest = activeCriteria
         .map((criterion) => ({
           criterion,
-          contribution: scoreContribution(
+          value: contribution(
             firstEligible.scores[criterion],
             preferences.weights[criterion],
             weightTotal,
           ),
         }))
-        .sort((left, right) => right.contribution - left.contribution)[0];
-      if (anatomyTitle) {
-        anatomyTitle.textContent = `${firstEligible.proposal.supplier} lidera a análise`;
-      }
-      if (anatomyScore) {
-        anatomyScore.textContent = `${Math.round(firstEligible.score)} pontos`;
-      }
+        .sort((left, right) => right.value - left.value)[0];
+      if (anatomyTitle) anatomyTitle.textContent = `${firstEligible.proposal.supplier} lidera a análise`;
+      if (anatomyScore) anatomyScore.textContent = `${Math.round(firstEligible.score)} pontos`;
       if (anatomyReason) {
         anatomyReason.textContent = `A maior contribuição vem de ${criterionLabels[
-          strongestCriterion.criterion
-        ].toLowerCase()}. A composição abaixo mostra quanto cada critério acrescentou ao resultado.`;
+          strongest.criterion
+        ].toLowerCase()}. A composição mostra quanto cada critério acrescentou ao resultado.`;
       }
       renderBreakdown(
         anatomyBreakdown,
@@ -431,57 +393,54 @@
   };
 
   applyPreferences(loadPreferences());
-  Object.entries(controls.weights).forEach(([criterion, element]) =>
-    element.addEventListener("change", () => {
-      syncRequiredControl(criterion);
-      updateRanking();
-    }),
-  );
-  Object.values(controls.required).forEach((element) =>
+  Object.values(controls.weights).forEach((element) =>
     element.addEventListener("change", updateRanking),
   );
+  [controls.invoiceRequired, controls.maxAmount, controls.deliveryBy]
+    .filter(Boolean)
+    .forEach((element) => element.addEventListener("change", updateRanking));
+  controls.maxAmount?.addEventListener("input", updateRanking);
   document.querySelector("[data-reset-ranking]")?.addEventListener("click", () => {
     applyPreferences(defaults);
     updateRanking();
   });
   updateRanking();
 
+  const disclosure = document.querySelector("[data-comparison-disclosure]");
+  const disclosureAction = disclosure?.querySelector("[data-disclosure-action]");
+  const updateDisclosureLabel = () => {
+    if (disclosureAction) {
+      disclosureAction.textContent = disclosure.open
+        ? "Fechar conferência"
+        : "Abrir conferência";
+    }
+  };
+  disclosure?.addEventListener("toggle", updateDisclosureLabel);
+  updateDisclosureLabel();
+
   const dialog = document.querySelector("[data-selection-dialog]");
   const confirmForm = dialog?.querySelector("[data-confirm-form]");
-  const proposalById = new Map(
-    values.map((proposal) => [proposal.id, proposal]),
-  );
+  const proposalById = new Map(values.map((proposal) => [proposal.id, proposal]));
   document.querySelectorAll("[data-select-proposal]").forEach((button) => {
     button.addEventListener("click", () => {
       const proposal = proposalById.get(button.dataset.selectProposal);
       if (!proposal || !dialog || !confirmForm) return;
-      dialog.querySelector("[data-confirm-supplier]").textContent =
-        proposal.supplier;
-      dialog.querySelector("[data-confirm-amount]").textContent =
-        proposal.amount_display;
+      dialog.querySelector("[data-confirm-supplier]").textContent = proposal.supplier;
+      dialog.querySelector("[data-confirm-amount]").textContent = proposal.amount_display;
       dialog.querySelector("[data-confirm-delivery]").textContent =
         `${proposal.delivery_display} (${proposal.delivery_days} ${
           proposal.delivery_days === 1 ? "dia" : "dias"
         })`;
       dialog.querySelector("[data-confirm-invoice]").textContent =
-        proposal.issues_tax_document
-          ? "Emite nota fiscal"
-          : "Não emite nota fiscal";
+        proposal.issues_tax_document ? "Emite nota fiscal" : "Não emite nota fiscal";
       const criteria = latestDecisionContext?.preferences ?? defaults;
       const criteriaText = dialog.querySelector("[data-confirm-criteria]");
       if (criteriaText) {
-        criteriaText.textContent = `${criteriaSentence(criteria)}. Os critérios, o ranking recalculado no servidor, seu usuário e o horário serão registrados no histórico.`;
+        const sentence = criteriaSentence(criteria) || "Nenhum peso ou limite definido";
+        criteriaText.textContent = `${sentence}. Um retrato desta análise pessoal, o ranking recalculado no servidor, seu usuário e o horário serão registrados no histórico.`;
       }
-      const decisionContext = confirmForm.querySelector(
-        "[data-decision-context]",
-      );
-      if (decisionContext) {
-        decisionContext.value = JSON.stringify({
-          version: 1,
-          weights: criteria.weights,
-          required: criteria.required,
-        });
-      }
+      const decisionContext = confirmForm.querySelector("[data-decision-context]");
+      if (decisionContext) decisionContext.value = JSON.stringify(criteria);
       confirmForm.action = button.dataset.selectUrl;
       dialog.showModal();
     });

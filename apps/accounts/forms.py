@@ -53,6 +53,15 @@ class OrganizationSignupForm(UserCreationForm):
     cnpj = forms.CharField(label="CNPJ", max_length=18)
     phone = forms.CharField(label="Telefone", max_length=20, required=False)
     address = forms.CharField(label="Endereco", max_length=255)
+    terms_accepted = forms.BooleanField(
+        label="Li e aceito os Termos de Uso e a Política de Privacidade.",
+        error_messages={
+            "required": (
+                "Você precisa aceitar os Termos de Uso e a Política de "
+                "Privacidade para criar a conta."
+            )
+        },
+    )
 
     class Meta(UserCreationForm.Meta):
         model = get_user_model()
@@ -66,6 +75,7 @@ class OrganizationSignupForm(UserCreationForm):
             "address",
             "password1",
             "password2",
+            "terms_accepted",
         )
 
     def __init__(self, *args, organization_kind, **kwargs):
@@ -77,6 +87,16 @@ class OrganizationSignupForm(UserCreationForm):
             {"autofocus": True, "autocomplete": "name"}
         )
         self.fields["email"].widget.attrs.setdefault("autocomplete", "email")
+        self.fields["legal_name"].widget.attrs.setdefault(
+            "autocomplete", "organization"
+        )
+        self.fields["trade_name"].widget.attrs.setdefault(
+            "autocomplete", "organization"
+        )
+        self.fields["phone"].widget.attrs.setdefault("autocomplete", "tel")
+        self.fields["address"].widget.attrs.setdefault("autocomplete", "street-address")
+        self.fields["password1"].widget.attrs.setdefault("autocomplete", "new-password")
+        self.fields["password2"].widget.attrs.setdefault("autocomplete", "new-password")
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()

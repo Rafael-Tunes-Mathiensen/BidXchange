@@ -85,6 +85,17 @@ class PublicHelpPagesTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response.url.startswith(reverse("accounts:login")))
 
+    def test_legal_documents_are_public_and_cross_linked(self):
+        terms = self.client.get(reverse("core:terms"))
+        privacy = self.client.get(reverse("core:privacy"))
+
+        self.assertEqual(terms.status_code, 200)
+        self.assertContains(terms, "Termos de Uso")
+        self.assertContains(terms, reverse("core:privacy"))
+        self.assertEqual(privacy.status_code, 200)
+        self.assertContains(privacy, "Política de Privacidade")
+        self.assertContains(privacy, reverse("core:terms"))
+
 
 class NavigationAccessTests(TestCase):
     def setUp(self):

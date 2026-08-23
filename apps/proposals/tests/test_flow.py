@@ -149,12 +149,14 @@ class MarketplaceFlowTests(TestCase):
                 "confirm_selection": "1",
                 "decision_context": json.dumps(
                     {
-                        "version": 1,
+                        "version": 2,
                         "weights": {"invoice": 3, "price": 2, "delivery": 1},
-                        "required": {
-                            "invoice": True,
-                            "price": False,
-                            "delivery": False,
+                        "constraints": {
+                            "invoice_required": True,
+                            "max_amount": "15000.00",
+                            "delivery_by": (now + timedelta(days=10)).strftime(
+                                "%Y-%m-%d"
+                            ),
                         },
                     }
                 ),
@@ -174,10 +176,12 @@ class MarketplaceFlowTests(TestCase):
             target_id=str(proposal.pk),
         )
         snapshot = selection_event.metadata["decision_snapshot"]
-        self.assertEqual(snapshot["algorithm"], "weighted_comparison_v1")
+        self.assertEqual(snapshot["algorithm"], "weighted_comparison_v2")
+        self.assertEqual(snapshot["scope"], "personal_analysis")
         self.assertEqual(snapshot["selected_proposal_id"], str(proposal.pk))
         self.assertEqual(snapshot["selected_position"], 1)
         self.assertEqual(snapshot["criteria"]["weights"]["invoice"], 3)
+        self.assertEqual(snapshot["criteria"]["constraints"]["max_amount"], "15000.00")
 
         self.client.force_login(self.supplier_user)
         message_response = self.client.post(

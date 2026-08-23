@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -168,6 +169,36 @@ class ProposalViewRulesTests(TestCase):
             {
                 "confirm_selection": "1",
                 "decision_context": "{invalid-json",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("proposals:compare", kwargs={"quote_id": self.quote.pk}),
+        )
+        self.quote.refresh_from_db()
+        self.proposal.refresh_from_db()
+        self.assertIsNone(self.quote.winning_proposal)
+        self.assertEqual(self.proposal.status, Proposal.Status.ACTIVE)
+
+    def test_selection_rejects_invalid_objective_limit(self):
+        self.client.force_login(self.institution_owner)
+
+        response = self.client.post(
+            reverse("proposals:select", kwargs={"proposal_id": self.proposal.pk}),
+            {
+                "confirm_selection": "1",
+                "decision_context": json.dumps(
+                    {
+                        "version": 2,
+                        "weights": {"invoice": 3, "price": 2, "delivery": 1},
+                        "constraints": {
+                            "invoice_required": True,
+                            "max_amount": -1,
+                            "delivery_by": None,
+                        },
+                    }
+                ),
             },
         )
 

@@ -7,6 +7,7 @@ from django.urls import reverse
 
 from apps.accounts.forms import OrganizationSignupForm
 from apps.accounts.models import Organization, OrganizationMembership
+from apps.core.models import AuditEvent
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
@@ -33,6 +34,7 @@ class SignupFlowTests(TestCase):
                 "address": "Rua da Escola, 10",
                 "password1": "Senha-Segura-Cadastro-2026!",
                 "password2": "Senha-Segura-Cadastro-2026!",
+                "terms_accepted": "on",
             },
         )
 
@@ -51,6 +53,15 @@ class SignupFlowTests(TestCase):
         self.assertNotIn("_auth_user_id", self.client.session)
         self.assertEqual(len(mail.outbox), 1)
         self.assertTrue(mail.outbox[0].alternatives)
+        audit_event = AuditEvent.objects.get(action="account.created", actor=user)
+        self.assertEqual(
+            audit_event.metadata["legal_acceptance"],
+            {
+                "accepted": True,
+                "terms_version": "2026-08-23",
+                "privacy_version": "2026-08-23",
+            },
+        )
 
         confirmation_path = re.search(
             r"http://testserver(/conta/confirmar-email/[^\s]+/)",
@@ -65,6 +76,37 @@ class SignupFlowTests(TestCase):
         self.assertIsNotNone(user.email_verified_at)
         self.assertEqual(str(self.client.session["_auth_user_id"]), str(user.pk))
         self.assertEqual(self.client.post(confirmation_path).status_code, 400)
+
+    def test_signup_requires_explicit_legal_acceptance(self):
+        response = self.client.post(
+            reverse("accounts:signup-supplier"),
+            {
+                "full_name": "Carlos Souza",
+                "email": "carlos@example.com",
+                "legal_name": "Fornecedor Sem Aceite Ltda",
+                "trade_name": "Fornecedor Sem Aceite",
+                "cnpj": "04.252.011/0001-10",
+                "phone": "11999999999",
+                "address": "Rua do Fornecedor, 10",
+                "password1": "Senha-Segura-Cadastro-2026!",
+                "password2": "Senha-Segura-Cadastro-2026!",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Você precisa aceitar os Termos de Uso")
+        self.assertFalse(
+            get_user_model().objects.filter(email="carlos@example.com").exists()
+        )
+
+    def test_signup_page_groups_fields_and_links_legal_documents(self):
+        response = self.client.get(reverse("accounts:signup-institution"))
+
+        self.assertContains(response, "Responsável")
+        self.assertContains(response, "Organização")
+        self.assertContains(response, "Acesso")
+        self.assertContains(response, reverse("core:terms"))
+        self.assertContains(response, reverse("core:privacy"))
 
     def test_verification_resend_does_not_reveal_unknown_email(self):
         response = self.client.post(

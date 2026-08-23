@@ -5,6 +5,8 @@ from django.db import transaction
 from apps.accounts.models import Organization, OrganizationMembership
 from apps.core.services import record_audit
 
+LEGAL_DOCUMENT_VERSION = "2026-08-23"
+
 
 @transaction.atomic
 def register_organization(*, user, organization_kind, data, request=None):
@@ -31,7 +33,14 @@ def register_organization(*, user, organization_kind, data, request=None):
         action="account.created",
         target_type="accounts.User",
         target_id=user.pk,
-        metadata={"organization_kind": organization_kind},
+        metadata={
+            "organization_kind": organization_kind,
+            "legal_acceptance": {
+                "accepted": bool(data["terms_accepted"]),
+                "terms_version": LEGAL_DOCUMENT_VERSION,
+                "privacy_version": LEGAL_DOCUMENT_VERSION,
+            },
+        },
         request=request,
     )
     return user

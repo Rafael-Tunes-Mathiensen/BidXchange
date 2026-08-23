@@ -1,0 +1,19 @@
+<div class="auth-field{% if field.name == 'password1' or field.name == 'password2' %} auth-field--password{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {{ field }}
+  {% if field.name == 'password1' %}
+    <div class="auth-password-guidance" data-password-guidance hidden aria-live="polite">
+      <p>Para deixar a senha válida, ainda falta:</p>
+      <ul>
+        <li data-password-rule="length">Usar pelo menos 12 caracteres.</li>
+        <li data-password-rule="numeric">Não usar apenas números.</li>
+        <li data-password-rule="personal">Evitar seu nome ou e-mail.</li>
+      </ul>
+    </div>
+  {% elif field.name == 'password2' %}
+    <p class="auth-password-match" data-password-match hidden aria-live="polite">As senhas ainda não coincidem.</p>
+  {% elif field.help_text %}
+    <small class="auth-form-note">{{ field.help_text|safe }}</small>
+  {% endif %}
+  {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+</div>

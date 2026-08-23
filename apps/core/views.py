@@ -50,6 +50,14 @@ class PublicSupportView(TemplateView):
     template_name = "core/support_public.html"
 
 
+class TermsView(TemplateView):
+    template_name = "core/terms.html"
+
+
+class PrivacyView(TemplateView):
+    template_name = "core/privacy.html"
+
+
 class SystemStatusView(TemplateView):
     template_name = "core/system_status.html"
 

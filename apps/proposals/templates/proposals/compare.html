@@ -4,7 +4,7 @@
 {% block title %}Comparar propostas | BidXchange{% endblock %}
 
 {% block extra_scripts %}
-  <script src="{% static 'proposals/js/comparison.js' %}?v=20260822-impeccable" defer></script>
+  <script src="{% static 'proposals/js/comparison.js' %}?v=20260823-personal-analysis" defer></script>
 {% endblock %}
 
 {% block workspace_content %}
@@ -30,12 +30,12 @@
 
     <section class="comparison-priorities" aria-labelledby="priorities-title">
       <div class="comparison-priorities__intro">
-        <p class="eyebrow">Registro da análise</p>
-        <h2 id="priorities-title">Defina os critérios da decisão</h2>
+        <p class="eyebrow">Minha análise</p>
+        <h2 id="priorities-title">Defina pesos e limites objetivos</h2>
         <p>
-          A importância define quanto cada condição contribui para a recomendação.
-          Um critério obrigatório elimina do ranking principal quem não alcançar o
-          melhor resultado disponível naquele critério.
+          A importância define quanto cada critério contribui para a recomendação.
+          Os limites são independentes dos pesos e retiram do ranking apenas as
+          propostas que ultrapassarem uma condição definida por você.
         </p>
       </div>
 
@@ -54,9 +54,9 @@
               <option value="0">Ignorar</option>
             </select>
           </label>
-          <label class="criterion-required">
-            <input type="checkbox" data-criterion-required="invoice" aria-label="Documento fiscal obrigatório" checked>
-            <span>Obrigatório</span>
+          <label class="criterion-constraint criterion-constraint--checkbox">
+            <input type="checkbox" data-constraint-invoice aria-label="Exigir emissão de nota fiscal" checked>
+            <span>Exigir nota fiscal</span>
           </label>
         </article>
 
@@ -74,9 +74,10 @@
               <option value="0">Ignorar</option>
             </select>
           </label>
-          <label class="criterion-required">
-            <input type="checkbox" data-criterion-required="price" aria-label="Melhor preço obrigatório">
-            <span>Obrigatório</span>
+          <label class="criterion-constraint">
+            Valor máximo <span class="criterion-constraint__optional">(opcional)</span>
+            <input type="number" min="0.01" step="0.01" inputmode="decimal" data-constraint-max-amount aria-describedby="max-amount-help" placeholder="Ex.: 15000,00">
+            <small id="max-amount-help">Retira apenas propostas acima desse teto.</small>
           </label>
         </article>
 
@@ -94,15 +95,16 @@
               <option value="0">Ignorar</option>
             </select>
           </label>
-          <label class="criterion-required">
-            <input type="checkbox" data-criterion-required="delivery" aria-label="Entrega mais rápida obrigatória">
-            <span>Obrigatório</span>
+          <label class="criterion-constraint">
+            Entrega até <span class="criterion-constraint__optional">(opcional)</span>
+            <input type="date" data-constraint-delivery-by aria-describedby="delivery-by-help">
+            <small id="delivery-by-help">Retira apenas propostas com entrega posterior.</small>
           </label>
         </article>
       </div>
 
       <div class="comparison-priorities__footer">
-        <p data-preference-status><span class="live-dot" aria-hidden="true"></span> Critérios salvos neste navegador. Ao selecionar, a análise será registrada no histórico.</p>
+        <p data-preference-status><span class="live-dot" aria-hidden="true"></span> Esta análise é pessoal e fica salva somente neste navegador. Ao selecionar, um retrato dela será registrado na auditoria.</p>
         <button class="text-button" type="button" data-reset-ranking>Restaurar critérios sugeridos</button>
       </div>
     </section>
@@ -117,7 +119,7 @@
         <p class="visually-hidden" data-ranking-announcement aria-live="polite" aria-atomic="true"></p>
       </header>
 
-      <article class="decision-anatomy" data-decision-anatomy aria-live="polite">
+      <article class="decision-anatomy" data-decision-anatomy>
         <header>
           <div>
             <p class="decision-anatomy__label">Anatomia da decisão</p>
@@ -170,13 +172,13 @@
       </div>
     </section>
 
-    <details class="comparison-disclosure">
+    <details class="comparison-disclosure" data-comparison-disclosure>
       <summary>
         <span>
           <strong>Conferir a matriz completa</strong>
           <small>Abra quando precisar revisar todas as condições lado a lado.</small>
         </span>
-        <span class="comparison-disclosure__action">Abrir conferência</span>
+        <span class="comparison-disclosure__action" data-disclosure-action>Abrir conferência</span>
       </summary>
       <section class="data-surface compare-surface" aria-labelledby="matrix-title">
         <header class="comparison-matrix-heading">

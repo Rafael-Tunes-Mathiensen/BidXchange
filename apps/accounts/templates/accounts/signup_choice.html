@@ -13,16 +13,6 @@
         <p class="auth-kicker"><span></span> Conectando compras e oportunidades</p>
         <h1>Um mercado mais <em>eficiente</em> para todos.</h1>
         <p class="auth-story__lead">Escolha como sua organização participa e configure um ambiente preparado para o seu fluxo.</p>
-        <div class="auth-network" aria-hidden="true">
-          <div class="auth-network__center">
-            <span class="brand-logo__mark brand-logo__mark--network">
-              <img src="{% static 'images/IconeBranco.svg' %}" alt="" width="48" height="48">
-            </span>
-          </div>
-          <div class="auth-network__node auth-network__node--one"><b>IE</b><small>Instituição</small></div>
-          <div class="auth-network__node auth-network__node--two"><b>F1</b><small>Fornecedor</small></div>
-          <div class="auth-network__node auth-network__node--three"><b>F2</b><small>Fornecedor</small></div>
-        </div>
       </div>
       <div class="auth-trust"><span><i>01</i> Crie seu perfil</span><span><i>02</i> Valide os dados</span><span><i>03</i> Comece a negociar</span></div>
     </section>
@@ -50,7 +40,11 @@
         </div>
 
         <p class="auth-switch">Já possui uma conta? <a href="{% url 'accounts:login' %}">Entrar na plataforma</a></p>
-        <p class="auth-legal">Ao continuar, você concorda com os termos de uso e a política de privacidade do BidXchange.</p>
+        <p class="auth-legal">
+          Antes de criar a conta, você poderá consultar e aceitar os
+          <a href="{% url 'core:terms' %}">Termos de Uso</a> e a
+          <a href="{% url 'core:privacy' %}">Política de Privacidade</a>.
+        </p>
       </div>
     </section>
   </main>

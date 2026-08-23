@@ -19,6 +19,8 @@ urlpatterns = [
     path("", views.HomeView.as_view(), name="home"),
     path("health/", views.health_check, name="health-check"),
     path("status/", views.SystemStatusView.as_view(), name="system-status"),
+    path("termos/", views.TermsView.as_view(), name="terms"),
+    path("privacidade/", views.PrivacyView.as_view(), name="privacy"),
     path("favoritos/", FavoritesView.as_view(), name="favorites"),
     path(
         "favoritos/<uuid:supplier_id>/alternar/",

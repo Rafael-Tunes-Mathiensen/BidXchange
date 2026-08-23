@@ -1,6 +1,7 @@
 """Workflows transacionais de envio, escolha e avaliacao de propostas."""
 
-from decimal import Decimal
+from datetime import date
+from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 from django.urls import reverse
@@ -13,9 +14,13 @@ from apps.quotes.models import Quote
 
 DECISION_CRITERIA = ("invoice", "price", "delivery")
 DEFAULT_DECISION_PREFERENCES = {
-    "version": 1,
+    "version": 2,
     "weights": {"invoice": 3, "price": 2, "delivery": 1},
-    "required": {"invoice": True, "price": False, "delivery": False},
+    "constraints": {
+        "invoice_required": True,
+        "max_amount": None,
+        "delivery_by": None,
+    },
 }
 
 
@@ -24,37 +29,67 @@ def normalize_decision_preferences(context=None):
 
     if context is None:
         context = DEFAULT_DECISION_PREFERENCES
-    if not isinstance(context, dict) or context.get("version", 1) != 1:
+    if not isinstance(context, dict) or context.get("version") != 2:
         raise ValueError("Os critérios da comparação são inválidos.")
     weights = context.get("weights", {})
-    required = context.get("required", {})
-    if not isinstance(weights, dict) or not isinstance(required, dict):
+    constraints = context.get("constraints", {})
+    if not isinstance(weights, dict) or not isinstance(constraints, dict):
         raise ValueError("Os critérios da comparação são inválidos.")
 
     normalized_weights = {}
-    normalized_required = {}
     for criterion in DECISION_CRITERIA:
         weight = weights.get(
             criterion,
             DEFAULT_DECISION_PREFERENCES["weights"][criterion],
         )
-        is_required = required.get(
-            criterion,
-            DEFAULT_DECISION_PREFERENCES["required"][criterion],
-        )
         if type(weight) is not int or weight not in {0, 1, 2, 3}:
             raise ValueError("A importância informada para a comparação é inválida.")
-        if type(is_required) is not bool:
-            raise ValueError(
-                "A obrigatoriedade informada para a comparação é inválida."
-            )
         normalized_weights[criterion] = weight
-        normalized_required[criterion] = bool(is_required and weight > 0)
+
+    invoice_required = constraints.get(
+        "invoice_required",
+        DEFAULT_DECISION_PREFERENCES["constraints"]["invoice_required"],
+    )
+    if type(invoice_required) is not bool:
+        raise ValueError("A exigência de nota fiscal é inválida.")
+
+    raw_max_amount = constraints.get("max_amount")
+    if raw_max_amount in (None, ""):
+        max_amount = None
+    else:
+        if isinstance(raw_max_amount, bool):
+            raise ValueError("O valor máximo informado é inválido.")
+        try:
+            max_amount_value = Decimal(str(raw_max_amount))
+        except (InvalidOperation, ValueError):
+            raise ValueError("O valor máximo informado é inválido.") from None
+        if (
+            not max_amount_value.is_finite()
+            or max_amount_value <= 0
+            or max_amount_value > Decimal("999999999999.99")
+        ):
+            raise ValueError("O valor máximo informado é inválido.")
+        max_amount = format(max_amount_value.quantize(Decimal("0.01")), "f")
+
+    raw_delivery_by = constraints.get("delivery_by")
+    if raw_delivery_by in (None, ""):
+        delivery_by = None
+    elif not isinstance(raw_delivery_by, str):
+        raise ValueError("A data limite de entrega é inválida.")
+    else:
+        try:
+            delivery_by = date.fromisoformat(raw_delivery_by).isoformat()
+        except ValueError:
+            raise ValueError("A data limite de entrega é inválida.") from None
 
     return {
-        "version": 1,
+        "version": 2,
         "weights": normalized_weights,
-        "required": normalized_required,
+        "constraints": {
+            "invoice_required": invoice_required,
+            "max_amount": max_amount,
+            "delivery_by": delivery_by,
+        },
     }
 
 
@@ -91,16 +126,20 @@ def build_decision_snapshot(*, proposals, preferences, selected_proposal_id):
                 * Decimal("100")
             ),
         }
-        meets_required = {
-            "invoice": proposal.issues_tax_document,
-            "price": proposal.amount == minimum_price,
-            "delivery": proposal.delivery_date == earliest_delivery,
-        }
-        failed_requirements = [
-            criterion
-            for criterion in active_criteria
-            if normalized["required"][criterion] and not meets_required[criterion]
-        ]
+        failed_requirements = []
+        constraints = normalized["constraints"]
+        if constraints["invoice_required"] and not proposal.issues_tax_document:
+            failed_requirements.append("invoice")
+        if constraints["max_amount"] is not None and proposal.amount > Decimal(
+            constraints["max_amount"]
+        ):
+            failed_requirements.append("price_limit")
+        if constraints[
+            "delivery_by"
+        ] is not None and proposal.delivery_date > date.fromisoformat(
+            constraints["delivery_by"]
+        ):
+            failed_requirements.append("delivery_limit")
         contributions = {
             criterion: (
                 scores[criterion]
@@ -165,7 +204,8 @@ def build_decision_snapshot(*, proposals, preferences, selected_proposal_id):
         raise ValueError("A proposta selecionada não pertence à comparação atual.")
 
     return {
-        "algorithm": "weighted_comparison_v1",
+        "algorithm": "weighted_comparison_v2",
+        "scope": "personal_analysis",
         "criteria": normalized,
         "active_criteria": active_criteria,
         "selected_proposal_id": selected_id,
