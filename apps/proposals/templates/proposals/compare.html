@@ -4,7 +4,7 @@
 {% block title %}Comparar propostas | BidXchange{% endblock %}
 
 {% block extra_scripts %}
-  <script src="{% static 'proposals/js/comparison.js' %}?v=20260823-personal-analysis" defer></script>
+  <script src="{% static 'proposals/js/comparison.js' %}?v=20260823-delight" defer></script>
 {% endblock %}
 
 {% block workspace_content %}
@@ -43,7 +43,11 @@
         <article class="criterion-card" data-criterion="invoice">
           <div class="criterion-card__heading">
             <span class="criterion-icon" aria-hidden="true">NF</span>
-            <div><strong>Documento fiscal</strong><small>Fornecedor emite nota fiscal</small></div>
+            <div>
+              <strong>Documento fiscal</strong>
+              <small>Fornecedor emite nota fiscal</small>
+              <span class="criterion-card__state" data-constraint-state="invoice">Exigência ativa</span>
+            </div>
           </div>
           <label>
             Importância
@@ -63,7 +67,11 @@
         <article class="criterion-card" data-criterion="price">
           <div class="criterion-card__heading">
             <span class="criterion-icon" aria-hidden="true">R$</span>
-            <div><strong>Melhor preço</strong><small>Menor valor total da proposta</small></div>
+            <div>
+              <strong>Melhor preço</strong>
+              <small>Menor valor total da proposta</small>
+              <span class="criterion-card__state" data-constraint-state="price">Sem teto</span>
+            </div>
           </div>
           <label>
             Importância
@@ -84,7 +92,11 @@
         <article class="criterion-card" data-criterion="delivery">
           <div class="criterion-card__heading">
             <span class="criterion-icon" aria-hidden="true">{% include "partials/icon.html" with icon="delivery" %}</span>
-            <div><strong>Entrega mais rápida</strong><small>Menor prazo informado</small></div>
+            <div>
+              <strong>Entrega mais rápida</strong>
+              <small>Menor prazo informado</small>
+              <span class="criterion-card__state" data-constraint-state="delivery">Sem data limite</span>
+            </div>
           </div>
           <label>
             Importância
@@ -104,7 +116,13 @@
       </div>
 
       <div class="comparison-priorities__footer">
-        <p data-preference-status><span class="live-dot" aria-hidden="true"></span> Esta análise é pessoal e fica salva somente neste navegador. Ao selecionar, um retrato dela será registrado na auditoria.</p>
+        <p data-preference-status>
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>
+            <strong data-preference-status-label>Análise pronta</strong>
+            <small data-preference-status-detail>Salva somente neste navegador; ao selecionar, um retrato será registrado na auditoria.</small>
+          </span>
+        </p>
         <button class="text-button" type="button" data-reset-ranking>Restaurar critérios sugeridos</button>
       </div>
     </section>

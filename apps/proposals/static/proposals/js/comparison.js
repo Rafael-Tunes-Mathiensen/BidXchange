@@ -22,7 +22,13 @@
     delivery_limit: "entrega após a data limite",
   };
   const weightLabels = { 0: "ignorado", 1: "médio", 2: "alto", 3: "máximo" };
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const timeFormatter = new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   let latestDecisionContext = null;
+  let latestLeaderId = null;
 
   const controls = {
     weights: Object.fromEntries(
@@ -91,6 +97,67 @@
     } catch {
       // A comparação permanece funcional sem armazenamento local.
     }
+  };
+
+  const updateConstraintStates = (preferences) => {
+    const states = {
+      invoice: preferences.constraints.invoice_required
+        ? "Exigência ativa"
+        : "Nota fiscal opcional",
+      price:
+        preferences.constraints.max_amount === null ? "Sem teto" : "Teto ativo",
+      delivery: preferences.constraints.delivery_by
+        ? "Data limite ativa"
+        : "Sem data limite",
+    };
+    Object.entries(states).forEach(([criterion, text]) => {
+      const state = document.querySelector(
+        `[data-constraint-state="${criterion}"]`,
+      );
+      const card = document.querySelector(`[data-criterion="${criterion}"]`);
+      if (state) state.textContent = text;
+      card?.classList.toggle(
+        "has-active-constraint",
+        !["Nota fiscal opcional", "Sem teto", "Sem data limite"].includes(text),
+      );
+    });
+  };
+
+  const updatePreferenceStatus = () => {
+    const status = document.querySelector("[data-preference-status]");
+    const label = status?.querySelector("[data-preference-status-label]");
+    const detail = status?.querySelector("[data-preference-status-detail]");
+    if (!status || !label || !detail) return;
+    label.textContent = `Análise atualizada às ${timeFormatter.format(new Date())}`;
+    detail.textContent =
+      "Salva somente neste navegador; um retrato será registrado ao selecionar.";
+    status.classList.remove("is-confirmed");
+    window.requestAnimationFrame(() => status.classList.add("is-confirmed"));
+  };
+
+  const animateReordering = (positions) => {
+    if (!positions || reducedMotion.matches) return;
+    document.querySelectorAll("[data-proposal-card]").forEach((card) => {
+      const previous = positions.get(card.dataset.proposalCard);
+      if (!previous) return;
+      const current = card.getBoundingClientRect();
+      const horizontalChange = previous.left - current.left;
+      const verticalChange = previous.top - current.top;
+      if (Math.abs(horizontalChange) < 1 && Math.abs(verticalChange) < 1) return;
+      card.animate(
+        [
+          {
+            translate: `${horizontalChange}px ${verticalChange}px`,
+            filter: "blur(1.5px)",
+          },
+          { translate: "0 0", filter: "blur(0)" },
+        ],
+        {
+          duration: 460,
+          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        },
+      );
+    });
   };
 
   const currencyFormatter = new Intl.NumberFormat("pt-BR", {
@@ -247,9 +314,19 @@
     });
   };
 
-  const updateRanking = () => {
+  const updateRanking = ({ userAction = false, animate = false } = {}) => {
+    const previousPositions =
+      animate && !reducedMotion.matches
+        ? new Map(
+            [...document.querySelectorAll("[data-proposal-card]")].map((card) => [
+              card.dataset.proposalCard,
+              card.getBoundingClientRect(),
+            ]),
+          )
+        : null;
     const preferences = readPreferences();
     savePreferences(preferences);
+    updateConstraintStates(preferences);
     const activeCriteria = Object.keys(preferences.weights).filter(
       (criterion) => preferences.weights[criterion] > 0,
     );
@@ -390,19 +467,42 @@
     latestDecisionContext = { preferences, ranking };
     reorderColumns(ranking);
     highlightMatrix(ranking, preferences);
+    animateReordering(previousPositions);
+    if (userAction) updatePreferenceStatus();
+    const leaderId = hasWeights && firstEligible ? firstEligible.proposal.id : null;
+    if (
+      userAction &&
+      leaderId &&
+      latestLeaderId &&
+      leaderId !== latestLeaderId &&
+      !reducedMotion.matches
+    ) {
+      const newLeader = document.querySelector(
+        `[data-proposal-card="${leaderId}"]`,
+      );
+      newLeader?.classList.remove("is-new-leader");
+      window.requestAnimationFrame(() => newLeader?.classList.add("is-new-leader"));
+    }
+    latestLeaderId = leaderId;
   };
 
   applyPreferences(loadPreferences());
   Object.values(controls.weights).forEach((element) =>
-    element.addEventListener("change", updateRanking),
+    element.addEventListener("change", () =>
+      updateRanking({ userAction: true, animate: true }),
+    ),
   );
   [controls.invoiceRequired, controls.maxAmount, controls.deliveryBy]
     .filter(Boolean)
-    .forEach((element) => element.addEventListener("change", updateRanking));
+    .forEach((element) =>
+      element.addEventListener("change", () =>
+        updateRanking({ userAction: true, animate: true }),
+      ),
+    );
   controls.maxAmount?.addEventListener("input", updateRanking);
   document.querySelector("[data-reset-ranking]")?.addEventListener("click", () => {
     applyPreferences(defaults);
-    updateRanking();
+    updateRanking({ userAction: true, animate: true });
   });
   updateRanking();
 

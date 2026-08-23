@@ -366,6 +366,19 @@
     white-space: nowrap;
 }
 
+.dashboard-freshness {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.dashboard-freshness i {
+  width: 0.38rem;
+  height: 0.38rem;
+  background: var(--success);
+  animation: ledger-sync-arrival 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .dashboard-priority-panel ol {
   display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -391,6 +404,13 @@
     padding: 1.15rem;
     border-color: rgb(81 215 154 / 28%);
     background: linear-gradient(90deg, rgb(81 215 154 / 7%), transparent 55%);
+}
+
+.dashboard-priority-panel .priority-empty .ui-icon path {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: ledger-check-written 680ms 180ms cubic-bezier(0.16, 1, 0.3, 1)
+    forwards;
 }
 
 .dashboard-primary .section-heading {
@@ -474,6 +494,21 @@
   .priority-panel:hover {
     transform: none !important;
   }
+
+  .dashboard-freshness i,
+  .dashboard-priority-panel .priority-empty .ui-icon path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ledger-sync-arrival {
+  0% { opacity: 0; transform: scaleX(0); transform-origin: left; }
+  100% { opacity: 1; transform: scaleX(1); transform-origin: left; }
+}
+
+@keyframes ledger-check-written {
+  to { stroke-dashoffset: 0; }
 }
 
 .legal-page {
