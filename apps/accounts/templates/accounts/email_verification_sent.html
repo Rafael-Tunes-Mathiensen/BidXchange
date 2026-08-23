@@ -11,7 +11,7 @@
       {% csrf_token %}
       <div class="field-group">
         <label for="verification-email">E-mail usado no cadastro</label>
-        <input id="verification-email" name="email" type="email" value="{{ pending_email }}" autocomplete="email" required>
+        <input id="verification-email" name="email" type="email" autocomplete="email" required>
         <small>Por segurança, a resposta será a mesma mesmo que o endereço não tenha uma confirmação pendente.</small>
       </div>
       <button class="button" type="submit">Reenviar confirmação</button>

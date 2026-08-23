@@ -2,7 +2,7 @@ import uuid
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 
@@ -84,13 +84,29 @@ class UserModelTests(TestCase):
             role=OrganizationMembership.Role.OWNER,
         )
 
-        call_command(
-            "bootstrap_test_account",
-            email=admin.email,
-            password="BidXchange-Teste-2026!",
-        )
+        with self.settings(DEBUG=True):
+            call_command(
+                "bootstrap_test_account",
+                email=admin.email,
+                password="BidXchange-Teste-2026!",
+                etec_password="Etec-Teste-2026!",
+                nestle_password="Nestle-Teste-2026!",
+            )
 
         self.assertFalse(OrganizationMembership.objects.filter(user=admin).exists())
         self.assertFalse(
             Organization.objects.filter(pk=legacy_organization.pk).exists()
         )
+
+    def test_bootstrap_test_account_is_blocked_outside_development(self):
+        with self.settings(DEBUG=False):
+            with self.assertRaisesRegex(
+                CommandError, "so podem ser criadas com DEBUG=True"
+            ):
+                call_command(
+                    "bootstrap_test_account",
+                    email="admin@example.com",
+                    password="Temporary-Test-Password-123!",
+                    etec_password="Temporary-Etec-Password-123!",
+                    nestle_password="Temporary-Nestle-Password-123!",
+                )

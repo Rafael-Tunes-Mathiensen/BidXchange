@@ -13,6 +13,7 @@ from django.utils import timezone
 from apps.core.models import AuditEvent
 from apps.workspace import WorkspaceView
 
+from .dtos import TeamInvitationRequestDTO
 from .emails import send_team_invitation
 from .forms import (
     MANAGEABLE_ROLE_CHOICES,
@@ -25,6 +26,7 @@ from .models import (
     TeamInvitation,
 )
 from .policies import can_manage_team
+from .selectors import list_pending_invitations, list_team_members
 
 logger = logging.getLogger(__name__)
 
@@ -69,16 +71,12 @@ class TeamView(WorkspaceView):
         team_members = []
         pending_invitations = []
         if self.active_membership:
-            team_members = list(
-                self.active_membership.organization.memberships.select_related(
-                    "user"
-                ).order_by("role", "user__full_name", "user__email")
+            team_members = list_team_members(
+                organization_id=self.active_membership.organization_id,
+                include_email=self.can_manage_team,
             )
-            pending_invitations = list(
-                self.active_membership.organization.team_invitations.filter(
-                    accepted_at__isnull=True,
-                    revoked_at__isnull=True,
-                ).order_by("-sent_at")
+            pending_invitations = list_pending_invitations(
+                organization_id=self.active_membership.organization_id
             )
             context.update(
                 {
@@ -158,8 +156,9 @@ class TeamView(WorkspaceView):
             invitation = send_team_invitation(
                 request=self.request,
                 organization=organization,
-                email=form.cleaned_data["identifier"],
-                role=form.cleaned_data["role"],
+                invitation_request=TeamInvitationRequestDTO.from_cleaned_data(
+                    form.cleaned_data
+                ),
                 invited_by=self.request.user,
             )
         except Exception:
@@ -205,8 +204,10 @@ class TeamView(WorkspaceView):
             invitation = send_team_invitation(
                 request=self.request,
                 organization=invitation.organization,
-                email=invitation.email,
-                role=invitation.role,
+                invitation_request=TeamInvitationRequestDTO(
+                    email=invitation.email,
+                    role=invitation.role,
+                ),
                 invited_by=self.request.user,
             )
         except Exception:

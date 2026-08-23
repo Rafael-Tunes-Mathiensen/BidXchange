@@ -1,5 +1,6 @@
 """Crie as contas usadas nos testes manuais do ambiente vazio."""
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -16,12 +17,17 @@ class Command(BaseCommand):
         parser.add_argument("--password", required=True)
         parser.add_argument("--name", default="Administrador de Testes")
         parser.add_argument("--etec-email", default="etec@bidxchange.local")
-        parser.add_argument("--etec-password", default="Etec-Teste-2026!")
+        parser.add_argument("--etec-password", required=True)
         parser.add_argument("--nestle-email", default="nestle@bidxchange.local")
-        parser.add_argument("--nestle-password", default="Nestle-Teste-2026!")
+        parser.add_argument("--nestle-password", required=True)
 
     @transaction.atomic
     def handle(self, *args, **options):
+        if not settings.DEBUG:
+            raise CommandError(
+                "Contas de demonstracao so podem ser criadas com DEBUG=True."
+            )
+
         user_model = get_user_model()
         email = options["email"].strip().lower()
         password = options["password"]

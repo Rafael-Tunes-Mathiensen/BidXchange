@@ -75,7 +75,7 @@
                 {% for invitation in pending_invitations %}
                   <tr>
                     <th scope="row">{{ invitation.email }}</th>
-                    <td>{{ invitation.get_role_display }}</td>
+                    <td>{{ invitation.role_label }}</td>
                     <td>{{ invitation.sent_at|date:"d/m/Y H:i" }}</td>
                     <td><span class="status-badge {% if invitation.expires_at > now %}status-badge--primary{% else %}status-badge--warning{% endif %}">{{ invitation.expires_at|date:"d/m/Y H:i" }}</span></td>
                     <td>
@@ -118,7 +118,7 @@
           <thead>
             <tr>
               <th scope="col">Membro</th>
-              <th scope="col">E-mail</th>
+              {% if can_manage_team %}<th scope="col">E-mail</th>{% endif %}
               <th scope="col">Cargo</th>
               <th scope="col">Último acesso</th>
               <th scope="col">Status</th>
@@ -128,10 +128,10 @@
           <tbody>
             {% for membership in team_members %}
               <tr>
-                <th scope="row"><strong>{{ membership.user.full_name|default:membership.user.email }}</strong></th>
-                <td>{{ membership.user.email|default:"-" }}</td>
+                <th scope="row"><strong>{{ membership.display_name|default:"-" }}</strong></th>
+                {% if can_manage_team %}<td>{{ membership.email|default:"-" }}</td>{% endif %}
                 <td>{{ membership.role_label }}</td>
-                <td>{% if membership.user.last_login %}{{ membership.user.last_login|date:"d/m/Y H:i" }}{% else %}-{% endif %}</td>
+                <td>{% if membership.last_login %}{{ membership.last_login|date:"d/m/Y H:i" }}{% else %}-{% endif %}</td>
                 <td><span class="status-badge {% if membership.is_active %}status-badge--success{% else %}status-badge--warning{% endif %}">{% if membership.is_active %}Ativo{% else %}Desativado{% endif %}</span></td>
                 {% if can_manage_team %}
                   <td>
@@ -144,7 +144,7 @@
                           <input type="hidden" name="action" value="change-role">
                           <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
                           <input type="hidden" name="membership" value="{{ membership.id }}">
-                          <label class="visually-hidden" for="role-{{ membership.id }}">Cargo de {{ membership.user.full_name|default:membership.user.email }}</label>
+                          <label class="visually-hidden" for="role-{{ membership.id }}">Cargo de {{ membership.display_name }}</label>
                           <select id="role-{{ membership.id }}" name="role">
                             {% for value, label in manageable_roles %}<option value="{{ value }}" {% if value == membership.role %}selected{% endif %}>{{ label }}</option>{% endfor %}
                           </select>
@@ -165,7 +165,7 @@
                 {% endif %}
               </tr>
             {% empty %}
-              <tr><td colspan="{% if can_manage_team %}6{% else %}5{% endif %}">{% include "partials/empty_state.html" with empty_icon="people" empty_compact=True empty_title="Equipe ainda vazia" empty_message="Adicione pessoas para distribuir solicitações e aprovações." %}</td></tr>
+              <tr><td colspan="{% if can_manage_team %}6{% else %}4{% endif %}">{% include "partials/empty_state.html" with empty_icon="people" empty_compact=True empty_title="Equipe ainda vazia" empty_message="Adicione pessoas para distribuir solicitações e aprovações." %}</td></tr>
             {% endfor %}
           </tbody>
         </table>

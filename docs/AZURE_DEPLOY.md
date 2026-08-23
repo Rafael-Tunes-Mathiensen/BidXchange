@@ -66,15 +66,16 @@ O arquivo está versionado no repositório e inicia o Django com Gunicorn.
 ## 5. Primeiro deploy
 
 Depois que o workflow do GitHub Actions terminar, abra **Development Tools > SSH**
-no App Service e execute uma única vez:
+no App Service e execute as migrations:
 
 ```bash
 python manage.py migrate --noinput
-python manage.py bootstrap_test_account
 ```
 
-O segundo comando cria apenas as contas de demonstração já definidas pelo
-projeto. Não o execute se preferir começar sem dados de teste.
+Se for necessário acessar o Django Admin, crie um superusuário manualmente com
+`python manage.py createsuperuser`. Não execute
+`bootstrap_test_account` em produção: o comando é bloqueado fora de
+desenvolvimento e existe somente para ambientes de demonstração isolados.
 
 Por fim, abra `https://<nome-do-app>.azurewebsites.net/health/`. A resposta
 esperada é `200 OK`.

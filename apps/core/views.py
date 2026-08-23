@@ -2,7 +2,6 @@
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db import DatabaseError, connection
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -56,22 +55,6 @@ class TermsView(TemplateView):
 
 class PrivacyView(TemplateView):
     template_name = "core/privacy.html"
-
-
-class SystemStatusView(TemplateView):
-    template_name = "core/system_status.html"
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        try:
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT 1")
-        except DatabaseError:
-            available = False
-        else:
-            available = True
-        context["system_available"] = available
-        return context
 
 
 class DashboardView(WorkspaceView):
@@ -242,9 +225,6 @@ class ReportsView(StaffWorkspaceView):
 
 @require_GET
 def health_check(request):
-    try:
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT 1")
-    except DatabaseError:
-        return JsonResponse({"status": "unavailable"}, status=503)
+    """Exponha somente a liveness do processo, sem revelar dependencias internas."""
+
     return JsonResponse({"status": "ok"})

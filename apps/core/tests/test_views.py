@@ -70,14 +70,11 @@ class HealthCheckTests(TestCase):
 
 
 class PublicHelpPagesTests(TestCase):
-    def test_support_and_status_are_public_html_pages(self):
+    def test_support_is_a_public_html_page(self):
         support = self.client.get(reverse("core:support"))
-        status = self.client.get(reverse("core:system-status"))
 
         self.assertEqual(support.status_code, 200)
         self.assertContains(support, "Como podemos ajudar?")
-        self.assertEqual(status.status_code, 200)
-        self.assertContains(status, "Status da plataforma")
 
     def test_private_support_requests_still_require_login(self):
         response = self.client.get(reverse("core:support-requests"))

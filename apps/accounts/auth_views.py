@@ -23,6 +23,7 @@ from django.views.generic import FormView, TemplateView
 from apps.accounts.services import register_organization
 from apps.core.models import AuditEvent
 
+from .dtos import LoginAttemptDTO, OrganizationRegistrationDTO
 from .emails import digest_token, send_email_verification
 from .forms import (
     EmailAuthenticationForm,
@@ -49,10 +50,7 @@ class RateLimitedLoginView(auth_views.LoginView):
     authentication_form = EmailAuthenticationForm
 
     def get_rate_limit_key(self):
-        email = self.request.POST.get("username", "").strip().lower()
-        remote_address = self.request.META.get("REMOTE_ADDR", "unknown")
-        digest = hashlib.sha256(f"{remote_address}|{email}".encode()).hexdigest()
-        return f"login-rate:{digest}"
+        return LoginAttemptDTO.from_request(self.request).rate_limit_key
 
     def dispatch(self, request, *args, **kwargs):
         if request.method == "POST":
@@ -150,7 +148,9 @@ class SignupView(FormView):
             user = register_organization(
                 user=form.save(commit=False),
                 organization_kind=self.organization_kind,
-                data=form.cleaned_data,
+                registration=OrganizationRegistrationDTO.from_cleaned_data(
+                    form.cleaned_data
+                ),
                 request=self.request,
             )
         except IntegrityError:
@@ -160,7 +160,6 @@ class SignupView(FormView):
             )
             return self.form_invalid(form)
 
-        self.request.session["pending_verification_email"] = user.email
         try:
             send_email_verification(request=self.request, user=user)
         except Exception:
@@ -182,11 +181,7 @@ class EmailVerificationSentView(TemplateView):
     template_name = "accounts/email_verification_sent.html"
 
     def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["pending_email"] = self.request.session.get(
-            "pending_verification_email", ""
-        )
-        return context
+        return super().get_context_data(**kwargs)
 
 
 class SecurePasswordResetView(auth_views.PasswordResetView):
@@ -222,7 +217,6 @@ class EmailVerificationResendView(View):
         form = EmailVerificationResendForm(request.POST)
         if form.is_valid():
             email = form.cleaned_data["email"]
-            request.session["pending_verification_email"] = email
             user = (
                 get_user_model()
                 .objects.filter(email__iexact=email, is_active=False)
@@ -298,7 +292,6 @@ class EmailConfirmationView(TemplateView):
             )
 
         login(request, user)
-        request.session.pop("pending_verification_email", None)
         messages.success(request, "E-mail confirmado. Sua conta esta pronta para uso.")
         return redirect("dashboard:index")
 
@@ -367,7 +360,6 @@ class TeamInvitationAcceptView(TemplateView):
             get_user_model().objects.filter(email__iexact=invitation.email).first()
         )
         if existing_user and not existing_user.is_active:
-            request.session["pending_verification_email"] = existing_user.email
             messages.info(
                 request,
                 "Confirme primeiro o e-mail da sua conta e depois abra o "

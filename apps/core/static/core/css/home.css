@@ -391,22 +391,12 @@
     .paper-header {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       padding-bottom: 16px;
       border-bottom: 1px solid currentColor;
       font-size: 12px;
       font-weight: 700;
       letter-spacing: .12em;
       opacity: .68;
-    }
-
-    .paper-number {
-      position: absolute;
-      right: 22px;
-      bottom: 17px;
-      font: 400 clamp(74px, 9vw, 132px)/.7 var(--display);
-      letter-spacing: -.04em;
-      opacity: .15;
     }
 
     .paper-content {
@@ -560,7 +550,7 @@
 
     .step {
       display: grid;
-      grid-template-columns: 80px .7fr 1fr;
+      grid-template-columns: minmax(0, .7fr) minmax(0, 1fr);
       gap: 30px;
       align-items: center;
       min-height: 145px;
@@ -570,13 +560,6 @@
 
     .step:hover {
       background: var(--charcoal-soft);
-    }
-
-    .step-number {
-      color: var(--blue-muted);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: .14em;
     }
 
     .step h3 {
@@ -1061,12 +1044,6 @@
         padding-right: 0;
       }
 
-      .paper-number {
-        right: 14px;
-        bottom: 13px;
-        font-size: clamp(52px, 20vw, 78px);
-      }
-
       .paper-back.is-hovered,
       .paper-back:focus-visible,
       .paper-back.is-active {
@@ -1100,8 +1077,8 @@
       }
 
       .step {
-        grid-template-columns: 36px 1fr;
-        gap: 18px;
+        grid-template-columns: 1fr;
+        gap: 10px;
       }
 
       .step:hover {

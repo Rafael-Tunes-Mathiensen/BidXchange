@@ -2488,11 +2488,11 @@ h3 {
 }
 
 .workspace-shell {
-  grid-template-columns: 304px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
 }
 
 .workspace-sidebar {
-  padding: 1.4rem 1.15rem;
+  padding: 1.2rem 0.85rem;
     border-right: 1px solid var(--border);
     color: var(--ink);
     background: var(--sidebar);
@@ -2500,18 +2500,15 @@ h3 {
 
 .workspace-brand {
   display: grid;
-    min-height: 154px;
     place-items: center;
-    margin-bottom: 0.55rem;
-    padding: 0.8rem;
-    border: 1px solid rgb(120 144 194 / 22%);
-    background: linear-gradient(145deg, rgb(49 87 167 / 12%), transparent 68%);
+    margin-bottom: 0.9rem;
+    padding: 0.2rem 0.2rem 1rem;
 }
 
 .workspace-brand .brand-logo {
   display: grid;
-    width: 132px;
-    height: 132px;
+    width: 116px;
+    height: 116px;
     place-items: center;
 }
 
@@ -2914,7 +2911,7 @@ h3 {
 
 @media (max-width: 1050px) {
   .workspace-shell {
-    grid-template-columns: 252px minmax(0, 1fr);
+    grid-template-columns: 220px minmax(0, 1fr);
   }
   .workspace-sidebar {
     padding-inline: 0.7rem;

@@ -13,6 +13,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
+from .dtos import TeamInvitationRequestDTO
 from .models import EmailVerificationToken, TeamInvitation
 
 
@@ -92,15 +93,14 @@ def send_team_invitation(
     *,
     request,
     organization,
-    email: str,
-    role: str,
+    invitation_request: TeamInvitationRequestDTO,
     invited_by,
 ) -> TeamInvitation:
     """Crie ou rotacione um convite pendente e envie o novo link."""
 
     now = timezone.now()
     raw_token = _new_token()
-    normalized_email = email.strip().lower()
+    normalized_email = invitation_request.email
     with transaction.atomic():
         invitation = (
             TeamInvitation.objects.select_for_update()
@@ -114,7 +114,7 @@ def send_team_invitation(
         )
         values = {
             "email": normalized_email,
-            "role": role,
+            "role": invitation_request.role,
             "invited_by": invited_by,
             "token_hash": digest_token(raw_token),
             "expires_at": now

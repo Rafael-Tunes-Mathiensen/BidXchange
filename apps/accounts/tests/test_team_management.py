@@ -167,6 +167,34 @@ class TeamManagementTests(TestCase):
             ).exists()
         )
 
+    def test_member_list_is_a_safe_dto_without_email_addresses(self):
+        self.client.force_login(self.member)
+
+        response = self.client.get(self.url)
+
+        team_member = next(
+            item
+            for item in response.context["team_members"]
+            if item.id == self.member_membership.id
+        )
+        self.assertIsNone(team_member.email)
+        self.assertFalse(hasattr(team_member, "user"))
+        self.assertEqual(team_member.display_name, self.member.full_name)
+        self.assertNotContains(response, self.owner.email)
+
+    def test_manager_list_is_a_safe_dto_with_authorized_email_addresses(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get(self.url)
+
+        team_member = next(
+            item
+            for item in response.context["team_members"]
+            if item.id == self.owner_membership.id
+        )
+        self.assertEqual(team_member.email, self.owner.email)
+        self.assertFalse(hasattr(team_member, "user"))
+
     def test_non_owner_profile_fields_are_read_only(self):
         self.client.force_login(self.member)
 

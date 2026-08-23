@@ -1,7 +1,7 @@
 """Configurações de produção seguras e independentes de provedor."""
 
 import os
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -38,9 +38,16 @@ for origin in CSRF_TRUSTED_ORIGINS:
             "DJANGO_CSRF_TRUSTED_ORIGINS deve conter origens HTTPS completas."
         )
 
+database_url = required_env("DATABASE_URL")
+database_sslmode = parse_qs(urlparse(database_url).query).get("sslmode", [""])[-1]
+if database_sslmode not in {"require", "verify-ca", "verify-full"}:
+    raise ImproperlyConfigured(
+        "DATABASE_URL deve exigir TLS com sslmode=require, verify-ca ou verify-full."
+    )
+
 DATABASES = {
     "default": dj_database_url.parse(
-        required_env("DATABASE_URL"),
+        database_url,
         conn_max_age=600,
         conn_health_checks=True,
     )
