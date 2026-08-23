@@ -161,6 +161,8 @@ O BidXchange está sendo desenvolvido utilizando as seguintes tecnologias:
 
 As instruções para configurar o ambiente, iniciar o PostgreSQL e executar o
 servidor estão em [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+A organização dos apps, serviços, templates e estáticos está descrita em
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 
@@ -183,7 +185,6 @@ BidXchange/
 ├── config/
 ├── docs/
 ├── requirements/
-├── assets/
 ├── static/
 ├── templates/
 ├── compose.yaml
@@ -192,6 +193,10 @@ BidXchange/
 ├── startup.txt
 └── README.md
 ```
+
+Cada app mantém seus templates e estáticos em namespaces próprios. A pasta
+`static/` da raiz contém somente a fundação visual e imagens compartilhadas;
+`collectstatic` reúne todas as fontes para implantação.
 
 ---
 

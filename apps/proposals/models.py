@@ -6,7 +6,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
-from apps.core.models import UUIDTimeStampedModel
+from apps.models import UUIDTimeStampedModel
 
 
 class Proposal(UUIDTimeStampedModel):

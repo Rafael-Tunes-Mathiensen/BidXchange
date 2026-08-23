@@ -34,9 +34,6 @@ class Command(BaseCommand):
         user.is_active = True
         user.is_staff = True
         user.is_superuser = True
-        if hasattr(user, "account_type"):
-            user.account_type = user_model.AccountType.ADMIN
-
         try:
             validate_password(password, user=user)
         except ValidationError as exc:

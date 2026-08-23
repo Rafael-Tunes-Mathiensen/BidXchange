@@ -35,7 +35,6 @@ class Command(BaseCommand):
             email=email,
             full_name=full_name,
             password=password,
-            account_type=user_model.AccountType.ADMIN,
             is_staff=True,
             is_superuser=True,
         )
@@ -47,7 +46,6 @@ class Command(BaseCommand):
             email=options["etec_email"],
             full_name="Responsável Etec",
             password=options["etec_password"],
-            account_type=user_model.AccountType.INSTITUTION,
             is_staff=False,
             is_superuser=False,
         )
@@ -68,7 +66,6 @@ class Command(BaseCommand):
             email=options["nestle_email"],
             full_name="Responsável Nestlé",
             password=options["nestle_password"],
-            account_type=user_model.AccountType.SUPPLIER,
             is_staff=False,
             is_superuser=False,
         )
@@ -98,7 +95,6 @@ class Command(BaseCommand):
         email,
         full_name,
         password,
-        account_type,
         is_staff,
         is_superuser,
     ):
@@ -107,7 +103,6 @@ class Command(BaseCommand):
             defaults={"full_name": full_name},
         )
         user.full_name = full_name
-        user.account_type = account_type
         user.is_active = True
         user.is_staff = is_staff
         user.is_superuser = is_superuser

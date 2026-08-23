@@ -9,7 +9,7 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
 
-from apps.core.models import UUIDTimeStampedModel
+from apps.models import UUIDTimeStampedModel
 
 
 class UserManager(BaseUserManager):
@@ -34,7 +34,6 @@ class UserManager(BaseUserManager):
     def create_superuser(self, email, password=None, **extra_fields):
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
-        extra_fields.setdefault("account_type", self.model.AccountType.ADMIN)
         if extra_fields.get("is_staff") is not True:
             raise ValueError("Superusuarios precisam ter is_staff=True.")
         if extra_fields.get("is_superuser") is not True:
@@ -45,22 +44,12 @@ class UserManager(BaseUserManager):
 class User(AbstractUser):
     """Usuario autenticavel, identificado por UUID e vinculado a organizacoes."""
 
-    class AccountType(models.TextChoices):
-        ADMIN = "ADMIN", "Administrador"
-        INSTITUTION = "INSTITUTION", "Instituicao de ensino"
-        SUPPLIER = "SUPPLIER", "Fornecedor"
-
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     username = None
     first_name = None
     last_name = None
     email = models.EmailField("e-mail", unique=True)
     full_name = models.CharField("nome completo", max_length=150)
-    account_type = models.CharField(
-        max_length=20,
-        choices=AccountType,
-        default=AccountType.INSTITUTION,
-    )
     email_verified_at = models.DateTimeField(
         "e-mail confirmado em",
         blank=True,

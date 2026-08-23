@@ -7,13 +7,8 @@ from pathlib import Path
 
 import dj_database_url
 from django.utils.csp import CSP
-from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parents[2]
-
-# O arquivo .env facilita apenas o desenvolvimento. Em produção, prefira o
-# gerenciador de segredos da infraestrutura.
-load_dotenv(BASE_DIR / ".env")
 
 
 def env_bool(name: str, default: bool = False) -> bool:
@@ -74,7 +69,6 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "apps.accounts.apps.AccountsConfig",
     "apps.core.apps.CoreConfig",
-    "apps.dashboard.apps.DashboardConfig",
     "apps.quotes.apps.QuotesConfig",
     "apps.proposals.apps.ProposalsConfig",
     "apps.chat.apps.ChatConfig",
@@ -164,7 +158,7 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STATICFILES_DIRS = [BASE_DIR / "static", BASE_DIR / "assets"]
+STATICFILES_DIRS = [BASE_DIR / "static"]
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"

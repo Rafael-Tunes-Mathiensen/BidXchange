@@ -7,7 +7,6 @@ from django.contrib.auth.forms import (
     UserChangeForm,
     UserCreationForm,
 )
-from django.db import transaction
 
 from .models import Organization, OrganizationMembership
 
@@ -45,7 +44,7 @@ def validate_cnpj(value):
 
 
 class OrganizationSignupForm(UserCreationForm):
-    """Crie usuario, organizacao e vinculo administrador atomicamente."""
+    """Valide os dados necessarios para cadastrar uma organizacao."""
 
     full_name = forms.CharField(label="Nome completo", max_length=150)
     email = forms.EmailField(label="E-mail do responsavel")
@@ -91,35 +90,6 @@ class OrganizationSignupForm(UserCreationForm):
             raise forms.ValidationError("Este CNPJ ja esta cadastrado.")
         return cnpj
 
-    @transaction.atomic
-    def save(self, commit=True):
-        user = super().save(commit=False)
-        user.account_type = (
-            get_user_model().AccountType.INSTITUTION
-            if self.organization_kind == Organization.Kind.INSTITUTION
-            else get_user_model().AccountType.SUPPLIER
-        )
-        user.is_active = False
-        if not commit:
-            return user
-
-        user.save()
-        organization = Organization.objects.create(
-            kind=self.organization_kind,
-            legal_name=self.cleaned_data["legal_name"],
-            trade_name=self.cleaned_data["trade_name"],
-            cnpj=self.cleaned_data["cnpj"],
-            email=self.cleaned_data["email"],
-            phone=self.cleaned_data["phone"],
-            address=self.cleaned_data["address"],
-        )
-        OrganizationMembership.objects.create(
-            organization=organization,
-            user=user,
-            role=OrganizationMembership.Role.OWNER,
-        )
-        return user
-
 
 class EmailAuthenticationForm(AuthenticationForm):
     """Apresente e valide o identificador de acesso como e-mail."""
@@ -142,7 +112,7 @@ class EmailVerificationResendForm(forms.Form):
 class AdminUserCreationForm(UserCreationForm):
     class Meta:
         model = get_user_model()
-        fields = ("email", "full_name", "account_type")
+        fields = ("email", "full_name")
 
 
 class AdminUserChangeForm(UserChangeForm):

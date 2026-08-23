@@ -62,7 +62,6 @@ class UserModelTests(TestCase):
         self.assertEqual(admin.full_name, "Administrador BidXchange")
         self.assertTrue(admin.is_staff)
         self.assertTrue(admin.is_superuser)
-        self.assertEqual(admin.account_type, get_user_model().AccountType.ADMIN)
         self.assertTrue(admin.check_password("Temporary-Test-Password-123!"))
         self.assertNotEqual(admin.password, "Temporary-Test-Password-123!")
 
@@ -91,7 +90,7 @@ class UserModelTests(TestCase):
             password="BidXchange-Teste-2026!",
         )
 
+        self.assertFalse(OrganizationMembership.objects.filter(user=admin).exists())
         self.assertFalse(
-            OrganizationMembership.objects.filter(user=admin).exists()
+            Organization.objects.filter(pk=legacy_organization.pk).exists()
         )
-        self.assertFalse(Organization.objects.filter(pk=legacy_organization.pk).exists())

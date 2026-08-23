@@ -11,7 +11,7 @@ from apps.accounts.models import Organization, OrganizationMembership
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class SignupFlowTests(TestCase):
-    def test_signup_form_focuses_full_name_for_both_account_types(self):
+    def test_signup_form_focuses_full_name_for_both_organization_types(self):
         for organization_kind in (
             Organization.Kind.INSTITUTION,
             Organization.Kind.SUPPLIER,

@@ -1,9 +1,10 @@
 """Envio, comparacao e selecao transacional de propostas."""
 
+import json
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -13,32 +14,14 @@ from django.views import View
 from apps.accounts.membership import get_active_membership
 from apps.accounts.models import Organization, OrganizationMembership
 from apps.chat.models import Conversation
-from apps.core.mixins import WorkspaceView
-from apps.core.models import AuditEvent, Notification
-from apps.core.presentation import format_brl
+from apps.presentation import format_brl
 from apps.quotes.models import FavoriteSupplier, Quote
+from apps.workspace import WorkspaceView
 
 from .forms import ProposalForm
 from .models import Proposal
-
-
-def notify_organization(organization, *, title, description, kind, target_url=""):
-    memberships = organization.memberships.filter(
-        is_active=True,
-        user__is_active=True,
-    ).values_list("user_id", flat=True)
-    Notification.objects.bulk_create(
-        [
-            Notification(
-                recipient_id=user_id,
-                title=title,
-                description=description,
-                kind=kind,
-                target_url=target_url,
-            )
-            for user_id in memberships
-        ]
-    )
+from .policies import can_submit_proposal
+from .services import select_winning_proposal, submit_proposal
 
 
 class ProposalListView(WorkspaceView):
@@ -88,6 +71,7 @@ class ProposalListView(WorkspaceView):
                 "rows": rows,
                 "empty_message": "Nenhuma proposta registrada para esta organização.",
                 "is_demonstrative": False,
+                "section_base_template": "proposals/base.html",
             }
         )
         return context
@@ -98,69 +82,28 @@ class ProposalSubmitView(LoginRequiredMixin, View):
 
     def post(self, request, quote_id):
         membership = get_active_membership(request)
-        if (
-            not membership
-            or membership.organization.kind != Organization.Kind.SUPPLIER
-            or membership.role
-            not in {
-                OrganizationMembership.Role.OWNER,
-                OrganizationMembership.Role.REQUESTER,
-            }
-        ):
+        if not can_submit_proposal(membership):
             raise PermissionDenied
-
-        with transaction.atomic():
-            quote = get_object_or_404(
-                Quote.objects.select_for_update().select_related("institution"),
-                pk=quote_id,
-            )
-            if not quote.is_accepting_proposals:
-                raise PermissionDenied
-
-            form = ProposalForm(request.POST, quote=quote)
-            if not form.is_valid():
-                for errors in form.errors.values():
-                    for error in errors:
-                        messages.error(request, error)
-                return redirect("quotes:detail", quote_id=quote.pk)
-
-            previous = (
-                Proposal.objects.select_for_update()
-                .filter(
-                    quote=quote,
-                    supplier=membership.organization,
-                    status=Proposal.Status.ACTIVE,
-                )
-                .first()
-            )
-            if previous:
-                previous.status = Proposal.Status.SUPERSEDED
-                previous.save(update_fields=["status", "updated_at"])
-
-            proposal = form.save(commit=False)
-            proposal.quote = quote
-            proposal.supplier = membership.organization
-            proposal.submitted_by = request.user
-            proposal.supersedes = previous
-            proposal.status = Proposal.Status.ACTIVE
-            proposal.full_clean()
-            proposal.save()
-            AuditEvent.objects.create(
+        quote = get_object_or_404(
+            Quote.objects.select_related("institution"),
+            pk=quote_id,
+        )
+        form = ProposalForm(request.POST, quote=quote)
+        if not form.is_valid():
+            for errors in form.errors.values():
+                for error in errors:
+                    messages.error(request, error)
+            return redirect("quotes:detail", quote_id=quote.pk)
+        try:
+            proposal, previous = submit_proposal(
+                proposal=form.save(commit=False),
+                quote=quote,
+                supplier=membership.organization,
                 actor=request.user,
-                action="proposal.submitted",
-                target_type="proposals.Proposal",
-                target_id=str(proposal.pk),
-                metadata={"quote_id": str(quote.pk), "replaced": bool(previous)},
+                request=request,
             )
-            notify_organization(
-                quote.institution,
-                title="Nova proposta recebida",
-                description=(
-                    f"{membership.organization} enviou uma oferta para {quote.title}."
-                ),
-                kind="proposal.submitted",
-                target_url=reverse("quotes:detail", kwargs={"quote_id": quote.pk}),
-            )
+        except ValueError as exc:
+            raise PermissionDenied from exc
 
         messages.success(
             request,
@@ -288,6 +231,8 @@ class ProposalCompareView(WorkspaceView):
                 status__in=[Proposal.Status.ACTIVE, Proposal.Status.SELECTED]
             ).select_related("supplier")
         )
+        for proposal in proposals:
+            proposal.amount_display = format_brl(proposal.amount)
         today = timezone.localdate()
         comparison_data = [
             {
@@ -354,57 +299,45 @@ class ProposalSelectView(LoginRequiredMixin, View):
             )
             return redirect("proposals:compare", quote_id=proposal.quote_id)
 
-        with transaction.atomic():
+        raw_decision_context = request.POST.get("decision_context", "").strip()
+        try:
+            decision_context = (
+                json.loads(raw_decision_context) if raw_decision_context else None
+            )
+        except json.JSONDecodeError:
+            messages.error(
+                request,
+                "Não foi possível registrar os critérios da análise. "
+                "Revise a comparação e tente novamente.",
+            )
             proposal = get_object_or_404(
-                Proposal.objects.select_for_update().select_related(
-                    "quote", "supplier"
-                ),
+                Proposal.objects.select_related("quote"),
                 pk=proposal_id,
                 quote__institution=membership.organization,
-                status=Proposal.Status.ACTIVE,
             )
-            quote = get_object_or_404(
-                Quote.objects.select_for_update(),
-                pk=proposal.quote_id,
-                status=Quote.Status.OPEN,
-            )
-            Proposal.objects.filter(
-                quote=quote,
-                status=Proposal.Status.ACTIVE,
-            ).exclude(pk=proposal.pk).update(status=Proposal.Status.REJECTED)
-            proposal.status = Proposal.Status.SELECTED
-            proposal.save(update_fields=["status", "updated_at"])
-            quote.winning_proposal = proposal
-            quote.status = Quote.Status.CLOSED_WITH_WINNER
-            quote.closed_at = timezone.now()
-            quote.save(
-                update_fields=[
-                    "winning_proposal",
-                    "status",
-                    "closed_at",
-                    "updated_at",
-                ]
-            )
-            conversation, _ = Conversation.objects.get_or_create(
-                proposal=proposal,
-                defaults={"opened_by": request.user},
-            )
-            AuditEvent.objects.create(
-                actor=request.user,
-                action="proposal.selected",
-                target_type="proposals.Proposal",
-                target_id=str(proposal.pk),
-                metadata={"quote_id": str(quote.pk)},
-            )
-            notify_organization(
-                proposal.supplier,
-                title="Sua proposta foi selecionada",
-                description=f"A proposta para {quote.title} foi escolhida.",
-                kind="proposal.selected",
-                target_url=reverse(
-                    "chat:thread", kwargs={"conversation_id": conversation.pk}
-                ),
-            )
+            return redirect("proposals:compare", quote_id=proposal.quote_id)
 
-        messages.success(request, "Proposta selecionada e conversa liberada.")
+        try:
+            _, conversation = select_winning_proposal(
+                proposal_id=proposal_id,
+                institution=membership.organization,
+                actor=request.user,
+                decision_context=decision_context,
+                request=request,
+            )
+        except ValueError as exc:
+            messages.error(request, str(exc))
+            proposal = get_object_or_404(
+                Proposal.objects.select_related("quote"),
+                pk=proposal_id,
+                quote__institution=membership.organization,
+            )
+            return redirect("proposals:compare", quote_id=proposal.quote_id)
+        except (Proposal.DoesNotExist, Quote.DoesNotExist) as exc:
+            raise Http404 from exc
+
+        messages.success(
+            request,
+            "Proposta selecionada. A análise foi registrada e a conversa foi liberada.",
+        )
         return redirect("chat:thread", conversation_id=conversation.pk)

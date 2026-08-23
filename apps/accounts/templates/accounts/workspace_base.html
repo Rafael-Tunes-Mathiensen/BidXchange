@@ -1,0 +1,10 @@
+{% extends "workspace/base.html" %}
+{% load static %}
+
+{% block extra_styles %}
+  <link rel="stylesheet" href="{% static 'accounts/css/accounts.css' %}?v=20260822-impeccable">
+{% endblock %}
+
+{% block extra_scripts %}
+  <script src="{% static 'accounts/js/password-visibility.js' %}?v=20260819-architecture" defer></script>
+{% endblock %}

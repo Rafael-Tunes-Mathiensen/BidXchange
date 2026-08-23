@@ -1,0 +1,268 @@
+"""Cadastro, perfil e administracao segura da equipe."""
+
+import logging
+import uuid
+
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.http import Http404
+from django.shortcuts import redirect
+from django.utils import timezone
+
+from apps.core.models import AuditEvent
+from apps.workspace import WorkspaceView
+
+from .emails import send_team_invitation
+from .forms import (
+    MANAGEABLE_ROLE_CHOICES,
+    TeamMemberAddForm,
+    TeamRoleForm,
+)
+from .membership import available_memberships, get_active_membership
+from .models import (
+    OrganizationMembership,
+    TeamInvitation,
+)
+from .policies import can_manage_team
+
+logger = logging.getLogger(__name__)
+
+
+class TeamView(WorkspaceView):
+    """Permita que somente o proprietario administre sua propria equipe."""
+
+    template_name = "accounts/team.html"
+    active_section = "team"
+    page_title = "Equipe e permissoes"
+    page_description = "Controle acessos e responsabilidades da sua organizacao."
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return super().dispatch(request, *args, **kwargs)
+        self.active_membership = self.get_active_membership()
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_active_membership(self):
+        organization_id = self.request.GET.get("organization")
+        if self.request.method == "POST":
+            organization_id = self.request.POST.get("organization")
+        return get_active_membership(
+            self.request,
+            organization_id=organization_id,
+            strict=organization_id is not None,
+        )
+
+    @property
+    def can_manage_team(self):
+        return can_manage_team(self.active_membership)
+
+    def get_team_url(self):
+        if not self.active_membership:
+            return self.request.path
+        organization_id = self.active_membership.organization_id
+        return f"{self.request.path}?organization={organization_id}"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        memberships = list(available_memberships(self.request.user))
+        team_members = []
+        pending_invitations = []
+        if self.active_membership:
+            team_members = list(
+                self.active_membership.organization.memberships.select_related(
+                    "user"
+                ).order_by("role", "user__full_name", "user__email")
+            )
+            pending_invitations = list(
+                self.active_membership.organization.team_invitations.filter(
+                    accepted_at__isnull=True,
+                    revoked_at__isnull=True,
+                ).order_by("-sent_at")
+            )
+            context.update(
+                {
+                    "workspace_membership": self.active_membership,
+                    "workspace_privilege": self.active_membership.role_label,
+                }
+            )
+
+        context.update(
+            {
+                "active_membership": self.active_membership,
+                "organization_memberships": memberships,
+                "team_members": team_members,
+                "pending_invitations": pending_invitations,
+                "now": timezone.now(),
+                "can_manage_team": self.can_manage_team,
+                "manageable_roles": MANAGEABLE_ROLE_CHOICES,
+                "add_member_form": getattr(
+                    self,
+                    "add_member_form",
+                    TeamMemberAddForm(
+                        organization=(
+                            self.active_membership.organization
+                            if self.active_membership
+                            else None
+                        )
+                    ),
+                ),
+            }
+        )
+        return context
+
+    def require_team_management(self):
+        if not self.can_manage_team:
+            raise PermissionDenied
+
+    def get_target_membership(self, membership_id):
+        try:
+            membership_id = uuid.UUID(membership_id)
+        except (TypeError, ValueError, AttributeError) as exc:
+            raise Http404("Membro nao encontrado.") from exc
+
+        return (
+            OrganizationMembership.objects.select_for_update()
+            .filter(
+                id=membership_id,
+                organization=self.active_membership.organization,
+            )
+            .select_related("user")
+            .first()
+        )
+
+    def post(self, request, *args, **kwargs):
+        self.require_team_management()
+        action = request.POST.get("action")
+
+        if action == "add":
+            return self.add_member()
+        if action == "change-role":
+            return self.change_role()
+        if action == "deactivate":
+            return self.deactivate_member()
+        if action == "resend-invitation":
+            return self.resend_invitation()
+        if action == "cancel-invitation":
+            return self.cancel_invitation()
+        raise Http404("Acao nao encontrada.")
+
+    def add_member(self):
+        organization = self.active_membership.organization
+        form = TeamMemberAddForm(self.request.POST, organization=organization)
+        if not form.is_valid():
+            self.add_member_form = form
+            return self.render_to_response(self.get_context_data())
+
+        try:
+            invitation = send_team_invitation(
+                request=self.request,
+                organization=organization,
+                email=form.cleaned_data["identifier"],
+                role=form.cleaned_data["role"],
+                invited_by=self.request.user,
+            )
+        except Exception:
+            logger.exception(
+                "Falha ao enviar convite da organizacao %s", organization.pk
+            )
+            messages.error(
+                self.request,
+                "O convite ficou pendente, mas o e-mail nao pode ser enviado agora. "
+                "Tente reenviar.",
+            )
+            return redirect(self.get_team_url())
+
+        AuditEvent.objects.create(
+            actor=self.request.user,
+            action="team.invitation_sent",
+            target_type="accounts.TeamInvitation",
+            target_id=str(invitation.pk),
+            metadata={"organization_id": str(organization.pk)},
+        )
+        messages.success(self.request, "Convite enviado por e-mail com sucesso.")
+        return redirect(self.get_team_url())
+
+    def get_target_invitation(self, invitation_id):
+        try:
+            invitation_id = uuid.UUID(invitation_id)
+        except (TypeError, ValueError, AttributeError) as exc:
+            raise Http404("Convite nao encontrado.") from exc
+
+        invitation = TeamInvitation.objects.filter(
+            id=invitation_id,
+            organization=self.active_membership.organization,
+            accepted_at__isnull=True,
+            revoked_at__isnull=True,
+        ).first()
+        if invitation is None:
+            raise Http404("Convite nao encontrado.")
+        return invitation
+
+    def resend_invitation(self):
+        invitation = self.get_target_invitation(self.request.POST.get("invitation"))
+        try:
+            invitation = send_team_invitation(
+                request=self.request,
+                organization=invitation.organization,
+                email=invitation.email,
+                role=invitation.role,
+                invited_by=self.request.user,
+            )
+        except Exception:
+            logger.exception("Falha ao reenviar convite %s", invitation.pk)
+            messages.error(self.request, "Nao foi possivel reenviar o convite agora.")
+            return redirect(self.get_team_url())
+
+        AuditEvent.objects.create(
+            actor=self.request.user,
+            action="team.invitation_resent",
+            target_type="accounts.TeamInvitation",
+            target_id=str(invitation.pk),
+        )
+        messages.success(self.request, "Convite reenviado com um novo link seguro.")
+        return redirect(self.get_team_url())
+
+    def cancel_invitation(self):
+        invitation = self.get_target_invitation(self.request.POST.get("invitation"))
+        invitation.revoked_at = timezone.now()
+        invitation.save(update_fields=["revoked_at", "updated_at"])
+        AuditEvent.objects.create(
+            actor=self.request.user,
+            action="team.invitation_cancelled",
+            target_type="accounts.TeamInvitation",
+            target_id=str(invitation.pk),
+        )
+        messages.success(self.request, "Convite cancelado.")
+        return redirect(self.get_team_url())
+
+    def change_role(self):
+        form = TeamRoleForm(self.request.POST)
+        if not form.is_valid():
+            messages.error(self.request, "Selecione um cargo valido.")
+            return redirect(self.get_team_url())
+
+        with transaction.atomic():
+            membership = self.get_target_membership(self.request.POST.get("membership"))
+            if membership is None:
+                raise Http404("Membro nao encontrado.")
+            if membership.role == OrganizationMembership.Role.OWNER:
+                raise PermissionDenied
+            membership.role = form.cleaned_data["role"]
+            membership.save(update_fields=["role", "updated_at"])
+
+        messages.success(self.request, "Cargo do membro atualizado.")
+        return redirect(self.get_team_url())
+
+    def deactivate_member(self):
+        with transaction.atomic():
+            membership = self.get_target_membership(self.request.POST.get("membership"))
+            if membership is None:
+                raise Http404("Membro nao encontrado.")
+            if membership.role == OrganizationMembership.Role.OWNER:
+                raise PermissionDenied
+            membership.is_active = False
+            membership.save(update_fields=["is_active", "updated_at"])
+
+        messages.success(self.request, "Acesso do membro desativado.")
+        return redirect(self.get_team_url())

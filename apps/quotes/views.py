@@ -3,7 +3,6 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
 from django.db.models import Min, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
@@ -13,15 +12,16 @@ from django.views import View
 
 from apps.accounts.membership import get_active_membership
 from apps.accounts.models import Organization, OrganizationMembership
-from apps.core.mixins import WorkspaceView
-from apps.core.models import AuditEvent
-from apps.core.presentation import format_brl
+from apps.presentation import format_brl
 from apps.proposals.forms import ProposalForm
 from apps.proposals.models import Proposal
+from apps.workspace import WorkspaceView
 
 from .forms import QuoteForm
 from .models import Quote
+from .policies import can_create_quote, can_manage_quote
 from .presentation import format_quantity
+from .services import close_quote, create_quote, update_draft_quote
 
 
 class QuoteListView(WorkspaceView):
@@ -90,6 +90,7 @@ class QuoteListView(WorkspaceView):
                     else "Sua conta ainda não pertence a uma organização."
                 ),
                 "is_demonstrative": False,
+                "section_base_template": "quotes/base.html",
             }
         )
         return context
@@ -105,15 +106,7 @@ class QuoteCreateView(WorkspaceView):
         if not request.user.is_authenticated:
             return super().dispatch(request, *args, **kwargs)
         self.membership = get_active_membership(request)
-        if (
-            not self.membership
-            or self.membership.organization.kind != Organization.Kind.INSTITUTION
-        ):
-            raise PermissionDenied
-        if self.membership.role not in {
-            OrganizationMembership.Role.OWNER,
-            OrganizationMembership.Role.REQUESTER,
-        }:
+        if not can_create_quote(self.membership):
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 
@@ -127,25 +120,13 @@ class QuoteCreateView(WorkspaceView):
         if not form.is_valid():
             return self.render_to_response(self.get_context_data(form=form))
 
-        with transaction.atomic():
-            quote = form.save(commit=False)
-            quote.institution = self.membership.organization
-            quote.created_by = request.user
-            quote.opens_at = timezone.now()
-            quote.status = (
-                Quote.Status.DRAFT
-                if request.POST.get("action") == "draft"
-                else Quote.Status.OPEN
-            )
-            quote.full_clean()
-            quote.save()
-            AuditEvent.objects.create(
-                actor=request.user,
-                action="quote.created",
-                target_type="quotes.Quote",
-                target_id=str(quote.pk),
-                metadata={"status": quote.status},
-            )
+        quote = create_quote(
+            institution=self.membership.organization,
+            actor=request.user,
+            validated_data=form.cleaned_data,
+            publish=request.POST.get("action") != "draft",
+            request=request,
+        )
 
         messages.success(
             request,
@@ -290,28 +271,20 @@ class QuoteUpdateView(WorkspaceView):
         return context
 
     def post(self, request, *args, **kwargs):
-        with transaction.atomic():
-            quote = get_object_or_404(
-                Quote.objects.select_for_update(),
-                pk=self.quote.pk,
-                status=Quote.Status.DRAFT,
-            )
-            form = QuoteForm(request.POST, instance=quote)
-            if not form.is_valid():
-                return self.render_to_response(self.get_context_data(form=form))
-            quote = form.save(commit=False)
-            if request.POST.get("action") == "publish":
-                quote.status = Quote.Status.OPEN
-                quote.opens_at = timezone.now()
-            quote.full_clean()
-            quote.save()
-            AuditEvent.objects.create(
+        form = QuoteForm(request.POST, instance=self.quote)
+        if not form.is_valid():
+            return self.render_to_response(self.get_context_data(form=form))
+        try:
+            quote = update_draft_quote(
+                quote_id=self.quote.pk,
+                institution=self.membership.organization,
                 actor=request.user,
-                action="quote.updated",
-                target_type="quotes.Quote",
-                target_id=str(quote.pk),
-                metadata={"status": quote.status},
+                validated_data=form.cleaned_data,
+                publish=request.POST.get("action") == "publish",
+                request=request,
             )
+        except Quote.DoesNotExist as exc:
+            raise Http404 from exc
 
         messages.success(
             request,
@@ -327,34 +300,18 @@ class QuoteCloseView(LoginRequiredMixin, View):
 
     def post(self, request, quote_id):
         membership = get_active_membership(request)
-        if not membership or membership.role not in {
-            OrganizationMembership.Role.OWNER,
-            OrganizationMembership.Role.REQUESTER,
-        }:
+        quote = get_object_or_404(Quote, pk=quote_id)
+        if not can_manage_quote(membership, quote):
             raise PermissionDenied
-
-        with transaction.atomic():
-            quote = get_object_or_404(
-                Quote.objects.select_for_update(),
-                pk=quote_id,
+        try:
+            quote = close_quote(
+                quote_id=quote_id,
                 institution=membership.organization,
-            )
-            if quote.status not in {Quote.Status.DRAFT, Quote.Status.OPEN}:
-                raise Http404
-            quote.status = (
-                Quote.Status.CANCELLED
-                if quote.status == Quote.Status.DRAFT
-                else Quote.Status.CLOSED_WITHOUT_WINNER
-            )
-            quote.closed_at = timezone.now()
-            quote.save(update_fields=["status", "closed_at", "updated_at"])
-            AuditEvent.objects.create(
                 actor=request.user,
-                action="quote.closed",
-                target_type="quotes.Quote",
-                target_id=str(quote.pk),
-                metadata={"status": quote.status},
+                request=request,
             )
+        except Quote.DoesNotExist as exc:
+            raise Http404 from exc
 
         messages.success(request, "Cotação encerrada.")
         return redirect("quotes:detail", quote_id=quote.pk)

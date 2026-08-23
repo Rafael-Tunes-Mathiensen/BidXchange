@@ -49,12 +49,13 @@ jobs:
         run: |
           python manage.py check
           python manage.py makemigrations --check --dry-run
+          python manage.py collectstatic --dry-run --noinput
           ruff check .
           ruff format --check .
-          node --check static/js/app-interactions.js
-          node --check static/js/home-editorial.js
-          node --check static/js/password-visibility.js
-          node --check static/js/proposal-comparison.js
+          node --check apps/core/static/core/js/interactions.js
+          node --check apps/core/static/core/js/home.js
+          node --check apps/accounts/static/accounts/js/password-visibility.js
+          node --check apps/proposals/static/proposals/js/comparison.js
       - name: Run tests
         env:
           DATABASE_URL: postgresql://bidxchange:bidxchange-local@127.0.0.1:5432/bidxchange

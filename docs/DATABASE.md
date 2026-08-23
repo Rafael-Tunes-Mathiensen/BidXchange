@@ -14,7 +14,7 @@ executavel do esquema.
   vencedor.
 - `chat`: conversa privada vinculada a proposta selecionada e suas mensagens.
 - `core`: notificacoes, solicitacoes de suporte e eventos de auditoria.
-- `dashboard`: relatorios, filtros e resultados estruturados em JSON.
+- `core`: visão geral e relatórios calculados a partir dos domínios persistidos.
 
 Todas as entidades de dominio usam UUID. Restricoes de unicidade, verificacoes
 de valores, chaves estrangeiras e indices para consultas por status, prazo e

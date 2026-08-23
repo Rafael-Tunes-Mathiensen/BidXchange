@@ -38,7 +38,7 @@ class ErrorPageTests(TestCase):
         self.assertContains(response, "Esta rota saiu do mapa.", status_code=404)
         self.assertContains(response, "/rota-que-nao-existe/", status_code=404)
         self.assertContains(response, "editorial-error", status_code=404)
-        self.assertContains(response, "css/editorial-theme.css", status_code=404)
+        self.assertContains(response, "css/global.css", status_code=404)
         self.assertContains(
             response,
             f'href="{reverse("core:home")}"',

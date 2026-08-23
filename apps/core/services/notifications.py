@@ -1,0 +1,36 @@
+"""Criacao consistente de notificacoes para membros de organizacoes."""
+
+from __future__ import annotations
+
+from apps.core.models import Notification
+
+
+def notify_organization(
+    organization,
+    *,
+    title: str,
+    description: str,
+    kind: str,
+    target_url: str = "",
+    exclude_user=None,
+) -> int:
+    """Notifique membros ativos e retorne quantos registros foram criados."""
+
+    memberships = organization.memberships.filter(
+        is_active=True,
+        user__is_active=True,
+    ).select_related("user")
+    if exclude_user is not None:
+        memberships = memberships.exclude(user=exclude_user)
+    notifications = [
+        Notification(
+            recipient=membership.user,
+            title=title,
+            description=description,
+            kind=kind,
+            target_url=target_url,
+        )
+        for membership in memberships
+    ]
+    Notification.objects.bulk_create(notifications)
+    return len(notifications)

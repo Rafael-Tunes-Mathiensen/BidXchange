@@ -4,7 +4,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from apps.core.models import UUIDTimeStampedModel
+from apps.models import UUIDTimeStampedModel
 
 
 class Conversation(UUIDTimeStampedModel):

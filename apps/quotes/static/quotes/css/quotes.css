@@ -1,0 +1,161 @@
+/* Arquivo gerenciado por ownership arquitetural. Edite apenas estilos deste escopo. */
+
+/* Fonte original: app.css. */
+
+.form-actions {
+  display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.field-grid {
+  display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.field-group--checkbox {
+  grid-template-columns: auto 1fr;
+    align-items: center;
+}
+
+.field-group--checkbox label {
+  grid-column: 2;
+    grid-row: 1;
+}
+
+.field-group--checkbox input {
+  grid-column: 1;
+    grid-row: 1;
+    width: 1.15rem;
+    min-height: 1.15rem;
+}
+
+.proposal-entry h2 {
+  margin-bottom: 0.5rem;
+}
+
+.poll-option > div {
+  min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.poll-options {
+  border-top: 1px solid var(--border);
+}
+
+.poll-option {
+  position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.2rem 0.4rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.poll-option > form {
+  margin: 0;
+}
+
+.poll-option.is-selected {
+  background: linear-gradient(90deg, var(--primary-soft), transparent 70%);
+}
+
+.poll-option p {
+  margin: 0.25rem 0 0;
+    color: var(--muted);
+}
+
+.compare-surface + .form-actions {
+  justify-content: flex-end;
+    margin-top: 1.2rem;
+}
+
+@media (max-width: 680px) {
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .poll-option {
+    grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.75rem;
+  }
+  .poll-option > div {
+    grid-column: 1 / -1;
+  }
+  .poll-option > span {
+    grid-column: 1;
+        justify-self: start;
+  }
+  .poll-option > form {
+    grid-column: 2;
+        justify-self: end;
+  }
+}
+
+.poll-option {
+  transition: color 180ms ease, background-color 180ms ease,
+      border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.poll-option {
+  transition: border-color 220ms ease, box-shadow 220ms ease,
+      transform 220ms ease;
+}
+
+.poll-option:hover {
+  border-color: #315778;
+    box-shadow: 0 20px 48px rgb(0 0 0 / 28%);
+    transform: translateY(-2px);
+}
+
+.poll-option.has-vote-share::before {
+  position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      var(--primary) var(--vote-share, 0%),
+      transparent var(--vote-share, 0%)
+    );
+    content: "";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poll-option:hover {
+    transform: none !important;
+  }
+}
+
+/* Fonte original: editorial-theme.css. */
+
+.poll-option:hover {
+  border-color: rgb(120 144 194 / 45%);
+    box-shadow: none;
+    transform: translateY(-1px);
+}
+
+.poll-options,
+.poll-option {
+  border-color: var(--border);
+}
+
+.poll-option.is-selected {
+  background: linear-gradient(90deg, rgb(49 87 167 / 11%), transparent 65%);
+}
+
+.poll-option {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poll-option:hover {
+    transform: none !important;
+  }
+}

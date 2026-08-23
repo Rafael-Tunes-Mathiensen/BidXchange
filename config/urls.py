@@ -13,7 +13,7 @@ handler500 = "apps.core.views.server_error"
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("conta/", include("apps.accounts.urls")),
-    path("painel/", include("apps.dashboard.urls")),
+    path("painel/", include("apps.core.dashboard_urls")),
     path("cotacoes/", include("apps.quotes.urls")),
     path("propostas/", include("apps.proposals.urls")),
     path("mensagens/", include("apps.chat.urls")),

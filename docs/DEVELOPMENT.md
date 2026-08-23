@@ -87,6 +87,8 @@ $env:DATABASE_URL = "postgresql://usuario:senha@host:5432/banco"
 $env:RESEND_API_KEY = "chave-com-permissao-somente-de-envio"
 $env:DEFAULT_FROM_EMAIL = "BidXchange <nao-responda@dominio-verificado.com>"
 python manage.py check --deploy
+python manage.py collectstatic --noinput
+python manage.py migrate --noinput
 ```
 
 Em sistemas POSIX, instale `requirements/production.txt` e execute a aplicacao
@@ -111,10 +113,15 @@ e a chave deve possuir somente permissao de envio.
 - `apps/quotes/`: categorias, cotacoes, favoritos e votacoes internas.
 - `apps/proposals/`: propostas versionadas e avaliacoes.
 - `apps/chat/`: conversas vinculadas a propostas selecionadas.
-- `apps/core/`: notificacoes, suporte e auditoria.
-- `apps/dashboard/`: relatorios gerenciais.
-- `templates/`: base e componentes globais.
-- `static/`: CSS e JavaScript proprios.
-- `assets/images/`: imagens originais servidas como estaticos.
+- `apps/core/`: visão geral, notificações, suporte, auditoria e páginas públicas.
+- `apps/<app>/templates/<app>/`: templates pertencentes a cada domínio.
+- `apps/<app>/static/<app>/`: CSS e JavaScript namespaced de cada domínio.
+- `templates/`: layouts e componentes realmente compartilhados.
+- `static/css/global.css`: paleta, fundação visual e componentes compartilhados.
+- `static/images/`: identidade visual compartilhada.
 - `staticfiles/`: saida de `collectstatic`, ignorada pelo Git.
 - `media/`: uploads de usuarios; exige armazenamento externo em producao.
+
+O Django encontra automaticamente os estáticos dentro dos apps instalados. Um
+único `python manage.py collectstatic` reúne essas fontes e o diretório global em
+`staticfiles/`; nunca edite `staticfiles/` diretamente.

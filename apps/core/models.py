@@ -6,16 +6,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
-
-class UUIDTimeStampedModel(models.Model):
-    """Base abstrata com identificador publico e trilha temporal."""
-
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        abstract = True
+from apps.models import UUIDTimeStampedModel
 
 
 class Notification(UUIDTimeStampedModel):

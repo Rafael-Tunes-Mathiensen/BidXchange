@@ -20,19 +20,18 @@ class BidXchangeUserAdmin(UserAdmin):
     list_display = (
         "email",
         "full_name",
-        "account_type",
         "email_verified_at",
         "is_staff",
         "is_active",
     )
-    list_filter = ("account_type", "is_staff", "is_superuser", "is_active")
+    list_filter = ("is_staff", "is_superuser", "is_active")
     ordering = ("email",)
     search_fields = ("email", "full_name")
     fieldsets = (
         (None, {"fields": ("email", "password")}),
         (
             "Dados pessoais",
-            {"fields": ("full_name", "account_type", "email_verified_at")},
+            {"fields": ("full_name", "email_verified_at")},
         ),
         (
             "Permissoes",
@@ -56,7 +55,6 @@ class BidXchangeUserAdmin(UserAdmin):
                 "fields": (
                     "email",
                     "full_name",
-                    "account_type",
                     "password1",
                     "password2",
                 ),

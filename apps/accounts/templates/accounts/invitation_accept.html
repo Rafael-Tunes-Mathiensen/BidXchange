@@ -1,0 +1,62 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Convite de equipe | BidXchange{% endblock %}
+
+{% block content %}
+  <section class="auth-layout" aria-labelledby="invitation-title">
+    {% if invitation_valid %}
+      <div class="auth-copy">
+        <p class="eyebrow">Equipe · convite seguro</p>
+        <h1 id="invitation-title">Participe de {{ invitation.organization }}.</h1>
+        <p>Você foi convidado para atuar como <strong>{{ invitation.get_role_display }}</strong>. O vínculo só será criado depois da sua confirmação.</p>
+      </div>
+      <div class="auth-panel">
+        {% if account_mismatch %}
+          <h2>Use o e-mail convidado</h2>
+          <div class="notice notice--danger" role="alert">Você está conectado com outra conta. Saia e entre com {{ invitation.email }} para aceitar este convite.</div>
+        {% elif existing_user %}
+          <h2>Confirme sua participação</h2>
+          <p>O convite pertence a <strong>{{ invitation.email }}</strong>.</p>
+          {% if not existing_user.is_active %}
+            <p>Esta conta ainda aguarda confirmação de e-mail. Confirme-a antes de aceitar o convite.</p>
+            <a class="button button--full" href="{% url 'accounts:email-verification-sent' %}">Confirmar minha conta</a>
+          {% elif request.user.is_authenticated %}
+            <form method="post">
+              {% csrf_token %}
+              <button class="button button--full" type="submit">Aceitar convite</button>
+            </form>
+          {% else %}
+            <a class="button button--full" href="{{ login_url }}">Entrar para aceitar</a>
+          {% endif %}
+        {% else %}
+          <h2>Crie sua conta pelo convite</h2>
+          <p>O e-mail <strong>{{ invitation.email }}</strong> já foi validado pelo link. Defina seu nome e uma senha forte.</p>
+          <form class="form-stack" method="post" novalidate>
+            {% csrf_token %}
+            {% for field in invitation_form %}
+              <div class="field-group">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<small>{{ field.help_text|safe }}</small>{% endif %}
+                {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+              </div>
+            {% endfor %}
+            {% for error in invitation_form.non_field_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            <button class="button button--full" type="submit">Criar conta e aceitar</button>
+          </form>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="auth-copy">
+        <p class="eyebrow">Convite indisponível</p>
+        <h1 id="invitation-title">Este link não pode mais ser usado.</h1>
+        <p>Ele pode ter expirado, sido aceito, cancelado ou substituído por um novo convite.</p>
+      </div>
+      <div class="auth-panel">
+        <h2>Precisa de acesso?</h2>
+        <p>Peça ao administrador da organização que reenvie o convite pela tela de equipe.</p>
+        <a class="button button--full" href="{% url 'accounts:login' %}">Ir para o login</a>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

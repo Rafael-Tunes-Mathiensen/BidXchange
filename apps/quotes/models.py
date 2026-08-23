@@ -6,7 +6,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
-from apps.core.models import UUIDTimeStampedModel
+from apps.models import UUIDTimeStampedModel
 
 
 class Category(UUIDTimeStampedModel):
