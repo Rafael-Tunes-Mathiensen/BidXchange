@@ -9,29 +9,37 @@
     <section class="auth-story" aria-label="Apresentação do BidXchange">
       {% include "partials/auth_brand.html" %}
       <div class="auth-story__content">
-        <p class="auth-kicker"><span></span> Ambiente seguro de negociação</p>
-        <h1>Decisões de compra mais <em>claras</em> começam aqui.</h1>
-        <p class="auth-story__lead">Centralize cotações, compare propostas e mantenha cada decisão rastreável em um único ambiente.</p>
+        <h1>Compras mais <em>claras.</em></h1>
+        <p class="auth-story__lead">Organize demandas, compare propostas e registre cada decisão.</p>
 
-        <div class="auth-market" aria-label="Exemplo ilustrativo de comparação de propostas">
-          <div class="auth-market__head">
-            <span>Cotação demonstrativa BX-2841</span>
-            <span class="auth-market__example">Exemplo ilustrativo</span>
-            <span class="auth-live"><i></i> Recebendo propostas</span>
-          </div>
-          <div class="auth-market__body">
-            <div>
-              <small>Melhor proposta</small>
-              <strong>R$ 18.490</strong>
-              <span class="auth-market__saving">Condições organizadas para comparação</span>
-            </div>
-            <ol class="auth-bids" aria-hidden="true">
-              <li><span class="auth-bid--high"></span><small>R$ 21.110</small></li>
-              <li><span class="auth-bid--medium"></span><small>R$ 19.760</small></li>
-              <li class="is-best"><span class="auth-bid--best"></span><small>R$ 18.490</small></li>
-            </ol>
-          </div>
+        <div class="auth-decision-flow" aria-label="Fluxo de cotação: demanda organizada, propostas comparadas e decisão registrada">
+          <p class="auth-decision-flow__header">Da demanda à decisão</p>
+          <ol>
+            <li>
+              <i aria-hidden="true"></i>
+              <span><strong>Demanda</strong><small>Organize</small></span>
+            </li>
+            <li>
+              <i aria-hidden="true"></i>
+              <span><strong>Propostas</strong><small>Compare</small></span>
+            </li>
+            <li>
+              <i aria-hidden="true"></i>
+              <span><strong>Decisão</strong><small>Registre</small></span>
+            </li>
+          </ol>
         </div>
+
+        <section class="auth-story__benefits" aria-label="Recursos da plataforma">
+          <div>
+            <strong>Cotações no lugar certo</strong>
+            <p>Reúna cada proposta na demanda que a originou.</p>
+          </div>
+          <div>
+            <strong>Contexto para decidir</strong>
+            <p>Compare alternativas antes de registrar a escolha.</p>
+          </div>
+        </section>
       </div>
       <div class="auth-trust">
         <span><i>{% include "partials/icon.html" with icon="check" %}</i> Dados protegidos</span>
