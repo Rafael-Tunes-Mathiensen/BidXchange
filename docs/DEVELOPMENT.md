@@ -76,11 +76,12 @@ criar e remover o banco temporario de testes.
 
 ## Producao
 
-Use `config.settings.production`, defina todas as variaveis obrigatorias e
+Use `config.settings` com `DJANGO_ENV=production`, defina todas as variaveis obrigatorias e
 execute o checklist antes da implantacao:
 
 ```powershell
-$env:DJANGO_SETTINGS_MODULE = "config.settings.production"
+$env:DJANGO_SETTINGS_MODULE = "config.settings"
+$env:DJANGO_ENV = "production"
 $env:DJANGO_SECRET_KEY = "valor-do-gerenciador-de-segredos"
 $env:DJANGO_ALLOWED_HOSTS = "example.com,www.example.com"
 $env:DATABASE_URL = "postgresql://usuario:senha@host:5432/banco"
@@ -108,20 +109,16 @@ e a chave deve possuir somente permissao de envio.
 
 ## Organizacao
 
-- `config/settings/`: configuracoes compartilhadas e por ambiente.
-- `apps/accounts/`: usuarios, organizacoes e niveis de permissao.
-- `apps/quotes/`: categorias, cotacoes, favoritos e votacoes internas.
-- `apps/proposals/`: propostas versionadas e avaliacoes.
-- `apps/chat/`: conversas vinculadas a propostas selecionadas.
-- `apps/core/`: visão geral, notificações, suporte, auditoria e páginas públicas.
-- `apps/<app>/templates/<app>/`: templates pertencentes a cada domínio.
-- `apps/<app>/static/<app>/`: CSS e JavaScript namespaced de cada domínio.
-- `templates/`: layouts e componentes realmente compartilhados.
-- `static/css/global.css`: paleta, fundação visual e componentes compartilhados.
-- `static/images/`: identidade visual compartilhada.
+- `config/settings.py`: configuração única orientada por variáveis de ambiente.
+- `accounts/`: páginas públicas, autenticação, usuários e organizações.
+- `bidxchange/`: todo o domínio e as páginas disponíveis após o login.
+- `accounts/static/{css,js,images}/`: assets públicos e compartilhados.
+- `bidxchange/static/{css,js}/`: assets do produto autenticado.
+- `templates/accounts/`: templates públicos e de autenticação.
+- `templates/bidxchange/`: templates do produto autenticado.
 - `staticfiles/`: saida de `collectstatic`, ignorada pelo Git.
 - `media/`: uploads de usuarios; exige armazenamento externo em producao.
 
-O Django encontra automaticamente os estáticos dentro dos apps instalados. Um
-único `python manage.py collectstatic` reúne essas fontes e o diretório global em
-`staticfiles/`; nunca edite `staticfiles/` diretamente.
+O Django encontra automaticamente os estáticos dentro dos dois apps instalados.
+Um único `python manage.py collectstatic` reúne essas fontes em `staticfiles/`;
+nunca edite `staticfiles/` diretamente.

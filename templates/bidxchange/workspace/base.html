@@ -1,0 +1,63 @@
+{% extends "accounts/site_base.html" %}
+
+{% block body_class %}workspace-body{% endblock %}
+
+{% block page %}
+  <div class="workspace-shell">
+    <aside class="workspace-sidebar" aria-label="Navegação do espaço de trabalho">
+      <a class="workspace-brand" href="{% url 'dashboard:index' %}" aria-label="BidXchange — painel">
+        {% include "accounts/partials/brand_logo.html" with brand_variant="workspace" %}
+      </a>
+      {% include "bidxchange/workspace/navigation.html" %}
+      <div class="workspace-sidebar__footer">
+        <a href="{% url 'bidxchange:profile' %}">
+          <span class="avatar" aria-hidden="true">{{ user.full_name|default:user.email|slice:':1'|upper }}</span>
+          <span><strong>{{ user.full_name|default:user.email }}</strong><small>{{ workspace_privilege }}</small></span>
+        </a>
+        <form action="{% url 'accounts:logout' %}" method="post">
+          {% csrf_token %}
+          <button type="submit">Sair com segurança</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="workspace-view">
+      <header class="workspace-topbar">
+        <details class="workspace-mobile-menu">
+          <summary aria-label="Menu de navegação">Menu</summary>
+          <div class="workspace-mobile-menu__panel">
+            {% include "bidxchange/workspace/navigation.html" %}
+          </div>
+        </details>
+        <div class="workspace-context">
+          <span class="workspace-context__dot" aria-hidden="true"></span>
+          <span>{{ workspace_membership.organization|default:"Ambiente da organização" }}</span>
+        </div>
+        <nav class="topbar-actions" aria-label="Ações rápidas">
+          {% if workspace_memberships|length > 1 and not user.is_superuser %}
+            <form class="workspace-organization-switcher" action="{% url 'bidxchange:organization-switch' %}" method="post">
+              {% csrf_token %}
+              <label for="workspace-organization">Atuar como</label>
+              <select id="workspace-organization" name="organization" onchange="this.form.submit()">
+                {% for membership in workspace_memberships %}
+                  <option value="{{ membership.organization_id }}" {% if membership.organization_id == workspace_membership.organization_id %}selected{% endif %}>{{ membership.organization }} · {{ membership.organization.get_kind_display }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit">Alterar</button>
+            </form>
+          {% endif %}
+          <a class="topbar-notifications" href="{% url 'core:notifications' %}" {% if active_section == "notifications" %}aria-current="page"{% endif %}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+            <span class="topbar-notifications__label">Notificações</span>
+            {% if unread_count %}<span class="topbar-notifications__badge" aria-label="{{ unread_count }} não lida{{ unread_count|pluralize:'s' }}">{{ unread_count }}</span>{% endif %}
+          </a>
+          <a class="topbar-profile" href="{% url 'bidxchange:profile' %}"><span class="avatar" aria-hidden="true">{{ user.full_name|default:user.email|slice:':1'|upper }}</span><span>Perfil</span></a>
+        </nav>
+      </header>
+      <main id="conteudo" class="workspace-main">
+        {% include "accounts/partials/messages.html" %}
+        {% block workspace_content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+{% endblock %}

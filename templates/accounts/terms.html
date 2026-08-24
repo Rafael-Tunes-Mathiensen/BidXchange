@@ -1,0 +1,66 @@
+{% extends "accounts/public_base.html" %}
+
+{% block title %}Termos de Uso | BidXchange{% endblock %}
+
+{% block content %}
+  <div class="legal-page">
+    <header class="legal-hero">
+      <p class="eyebrow">Transparência</p>
+      <h1>Termos de Uso</h1>
+      <p>Regras essenciais para usar o BidXchange com segurança, responsabilidade e rastreabilidade.</p>
+      <p class="legal-updated">Última atualização: 23 de agosto de 2026.</p>
+    </header>
+
+    <nav class="legal-nav" aria-label="Documentos legais">
+      <a aria-current="page" href="{% url 'core:terms' %}">Termos de Uso</a>
+      <a href="{% url 'core:privacy' %}">Política de Privacidade</a>
+    </nav>
+
+    <article class="legal-document">
+      <section>
+        <h2>1. Aceitação e finalidade</h2>
+        <p>Ao criar uma conta ou usar a plataforma, você declara que leu e aceitou estes Termos. O BidXchange organiza cotações institucionais, propostas de fornecedores, mensagens e registros de decisão.</p>
+      </section>
+      <section>
+        <h2>2. Quem pode usar</h2>
+        <p>A conta deve ser criada e utilizada por pessoa autorizada a representar a organização informada. Os dados de cadastro precisam ser verdadeiros, atuais e completos.</p>
+      </section>
+      <section>
+        <h2>3. Conta e segurança</h2>
+        <p>Cada usuário é responsável por proteger suas credenciais, manter os acessos da equipe atualizados e comunicar suspeitas de uso indevido. Ações realizadas por uma conta autenticada podem integrar o histórico de auditoria.</p>
+      </section>
+      <section>
+        <h2>4. Cotações, propostas e decisões</h2>
+        <p>Instituições respondem pela clareza das necessidades publicadas. Fornecedores respondem por preços, prazos, documentos e demais condições enviados. O ranking configurável é um apoio à análise; a escolha final continua sendo humana e de responsabilidade da organização.</p>
+      </section>
+      <section>
+        <h2>5. Papel da plataforma</h2>
+        <p>O BidXchange facilita o encontro e o registro das negociações, mas não é parte do contrato comercial celebrado entre instituição e fornecedor. As partes continuam responsáveis por tributos, documentos, entregas, pagamentos, garantias e obrigações legais aplicáveis.</p>
+      </section>
+      <section>
+        <h2>6. Uso proibido</h2>
+        <p>Não é permitido fraudar identidade ou propostas, manipular resultados, acessar dados sem autorização, interferir na segurança, enviar conteúdo ilícito ou utilizar a plataforma para violar direitos de terceiros.</p>
+      </section>
+      <section>
+        <h2>7. Disponibilidade e alterações</h2>
+        <p>Podemos realizar manutenção, corrigir falhas e evoluir funcionalidades. Mudanças relevantes nestes Termos serão comunicadas de forma compatível com o impacto e passarão a valer na data informada.</p>
+      </section>
+      <section>
+        <h2>8. Suspensão e encerramento</h2>
+        <p>Contas podem ser suspensas ou encerradas em caso de violação destes Termos, risco à segurança, exigência legal ou solicitação válida da organização, preservados os registros que devam ser mantidos.</p>
+      </section>
+      <section>
+        <h2>9. Propriedade intelectual</h2>
+        <p>A marca, a interface e o software do BidXchange são protegidos pela legislação aplicável. O conteúdo inserido pelos usuários continua sob responsabilidade de quem o publicou e pode ser processado na medida necessária para prestar o serviço.</p>
+      </section>
+      <section>
+        <h2>10. Responsabilidade</h2>
+        <p>Adotamos medidas razoáveis para operar a plataforma com segurança. Na extensão permitida pela lei, não respondemos por decisões comerciais das partes, dados incorretos enviados por usuários ou eventos fora de nosso controle, sem excluir direitos que não possam ser afastados.</p>
+      </section>
+      <section>
+        <h2>11. Legislação e contato</h2>
+        <p>Estes Termos são regidos pela legislação brasileira. Dúvidas e solicitações podem ser encaminhadas pela <a href="{% url 'core:support' %}">página de suporte</a>.</p>
+      </section>
+    </article>
+  </div>
+{% endblock %}

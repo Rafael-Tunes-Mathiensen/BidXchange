@@ -168,8 +168,8 @@ A organização dos apps, serviços, templates e estáticos está descrita em
 
 ## Implantação em produção
 
-A configuração de produção é independente de provedor e está em
-`config.settings.production`. Para publicar no Azure App Service com o benefício
+A configuração de produção é independente de provedor e usa `config.settings`
+com `DJANGO_ENV=production`. Para publicar no Azure App Service com o benefício
 estudantil e PostgreSQL Neon, siga [docs/AZURE_DEPLOY.md](docs/AZURE_DEPLOY.md).
 Antes de publicar, configure as variáveis de ambiente exigidas e execute
 `python manage.py check --deploy`.
@@ -181,11 +181,11 @@ Antes de publicar, configure as variáveis de ambiente exigidas e execute
 ```text
 BidXchange/
 │
-├── apps/
+├── accounts/
+├── bidxchange/
 ├── config/
 ├── docs/
 ├── requirements/
-├── static/
 ├── templates/
 ├── compose.yaml
 ├── manage.py
@@ -194,9 +194,9 @@ BidXchange/
 └── README.md
 ```
 
-Cada app mantém seus templates e estáticos em namespaces próprios. A pasta
-`static/` da raiz contém somente a fundação visual e imagens compartilhadas;
-`collectstatic` reúne todas as fontes para implantação.
+Os templates ficam em `templates/accounts/` e `templates/bidxchange/`. Os
+estáticos ficam dentro de cada app em `static/css`, `static/js` e, quando
+necessário, `static/images`; `collectstatic` reúne as fontes para implantação.
 
 ---
 

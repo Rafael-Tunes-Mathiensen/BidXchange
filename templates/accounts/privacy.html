@@ -1,0 +1,66 @@
+{% extends "accounts/public_base.html" %}
+
+{% block title %}Política de Privacidade | BidXchange{% endblock %}
+
+{% block content %}
+  <div class="legal-page">
+    <header class="legal-hero">
+      <p class="eyebrow">Transparência</p>
+      <h1>Política de Privacidade</h1>
+      <p>Como o BidXchange trata dados pessoais durante o cadastro e os fluxos de cotação.</p>
+      <p class="legal-updated">Última atualização: 23 de agosto de 2026.</p>
+    </header>
+
+    <nav class="legal-nav" aria-label="Documentos legais">
+      <a href="{% url 'core:terms' %}">Termos de Uso</a>
+      <a aria-current="page" href="{% url 'core:privacy' %}">Política de Privacidade</a>
+    </nav>
+
+    <article class="legal-document">
+      <section>
+        <h2>1. Dados que tratamos</h2>
+        <p>Podemos tratar nome, e-mail, telefone, vínculo e cargo; dados da organização; conteúdo de cotações, propostas, mensagens e suporte; além de registros técnicos de autenticação, segurança, auditoria, endereço IP, sessão e dispositivo.</p>
+      </section>
+      <section>
+        <h2>2. Para que usamos os dados</h2>
+        <p>Usamos os dados para criar e proteger contas, executar os fluxos da plataforma, entregar notificações, permitir colaboração entre equipes, manter registros auditáveis, prevenir fraude, prestar suporte e cumprir obrigações legais.</p>
+      </section>
+      <section>
+        <h2>3. Bases legais</h2>
+        <p>Conforme o contexto, o tratamento pode se apoiar na execução de contrato ou de procedimentos relacionados, no cumprimento de obrigação legal, em interesse legítimo avaliado com os direitos do titular e, quando necessário, em consentimento.</p>
+      </section>
+      <section>
+        <h2>4. Compartilhamento</h2>
+        <p>Dados são exibidos a integrantes autorizados da organização e às contrapartes somente quando o fluxo exige. Também podem ser tratados por provedores essenciais de infraestrutura, banco de dados e e-mail, ou compartilhados com autoridades diante de obrigação válida.</p>
+      </section>
+      <section>
+        <h2>5. Retenção</h2>
+        <p>Mantemos dados pelo período necessário à prestação do serviço, segurança, auditoria e cumprimento de obrigações. Depois, eliminamos ou anonimizamos quando possível, respeitando hipóteses legais de conservação.</p>
+      </section>
+      <section>
+        <h2>6. Segurança</h2>
+        <p>Aplicamos controles de acesso, separação por organização, proteção de credenciais e registros de eventos. Nenhum ambiente é imune a riscos; por isso, usuários também devem proteger senhas e acessos da equipe.</p>
+      </section>
+      <section>
+        <h2>7. Seus direitos</h2>
+        <p>Nos termos da LGPD, você pode solicitar confirmação e acesso, correção, informação sobre compartilhamentos, portabilidade quando aplicável, anonimização, bloqueio ou eliminação em hipóteses legais, revogação do consentimento e revisão de decisões automatizadas quando cabível.</p>
+      </section>
+      <section>
+        <h2>8. Comparação de propostas</h2>
+        <p>Os pesos e limites pessoais configurados na comparação geram uma recomendação de apoio. A seleção de uma proposta exige confirmação humana, e um retrato dos critérios pode ser preservado no histórico de auditoria da decisão.</p>
+      </section>
+      <section>
+        <h2>9. Cookies e armazenamento local</h2>
+        <p>Usamos recursos essenciais de sessão e segurança. Preferências pessoais de comparação podem ficar apenas no navegador. O rascunho de cadastro fica na sessão da aba e não inclui senhas nem o aceite legal. Atualmente, a plataforma não usa cookies de publicidade.</p>
+      </section>
+      <section>
+        <h2>10. Crianças e adolescentes</h2>
+        <p>O serviço é destinado a representantes autorizados de organizações, não a estudantes ou crianças. Não solicitamos intencionalmente cadastro de menores para participação nos fluxos comerciais.</p>
+      </section>
+      <section>
+        <h2>11. Solicitações e atualizações</h2>
+        <p>Para exercer direitos ou tirar dúvidas, use a <a href="{% url 'core:support' %}">página de suporte</a>. Mudanças relevantes nesta Política serão informadas e terão a data de atualização indicada no início do documento.</p>
+      </section>
+    </article>
+  </div>
+{% endblock %}

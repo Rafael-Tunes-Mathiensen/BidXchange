@@ -1,0 +1,56 @@
+{% extends "accounts/public_base.html" %}
+
+{% block title %}Suporte | BidXchange{% endblock %}
+
+{% block content %}
+  <section class="support-hub" aria-labelledby="support-title">
+    <!--
+      THESIS: A central de ações substitui a página de status genérica por um ponto de decisão claro para acessar suporte ou recuperar acesso.
+      OWN-WORLD: Superfícies escuras editoriais, tipografia de destaque, regras finas e o azul institucional já usados pelo BidXchange.
+      STORY: O visitante entende que o suporte acontece dentro da própria conta, visualiza o percurso e escolhe a ação certa.
+      FIRST VIEWPORT: Percurso de atendimento à esquerda; área de ação única, com duas opções, à direita.
+      FORM: Central de ações, composição 7 de 7; seed 8bccf4c2.
+      FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+    -->
+    <div class="support-hub__grid">
+      <header class="support-hub__intro">
+        <h1 id="support-title">Como podemos ajudar?</h1>
+        <p>O atendimento fica vinculado à sua organização para que cada solicitação tenha contexto e possa ser acompanhada no mesmo ambiente.</p>
+
+        <ol class="support-hub__journey" aria-label="Como funciona o atendimento">
+          <li>
+            <span class="support-hub__step" aria-hidden="true">01</span>
+            <div><strong>Acesse sua conta</strong><span>Entre na plataforma para abrir a área de atendimento.</span></div>
+          </li>
+          <li>
+            <span class="support-hub__step" aria-hidden="true">02</span>
+            <div><strong>Registre a solicitação</strong><span>Descreva o que você precisa em um novo chamado.</span></div>
+          </li>
+          <li>
+            <span class="support-hub__step" aria-hidden="true">03</span>
+            <div><strong>Acompanhe o andamento</strong><span>Consulte suas solicitações no mesmo lugar.</span></div>
+          </li>
+        </ol>
+      </header>
+
+      <aside class="support-hub__action" aria-labelledby="support-action-title">
+        {% if user.is_authenticated %}
+          <h2 id="support-action-title">Acesse seus chamados</h2>
+          <p>Registre uma nova solicitação ou acompanhe as que já estão em andamento.</p>
+          <div class="support-hub__actions">
+            <a class="button" href="{% url 'core:support-requests' %}">Abrir meus chamados</a>
+            <a class="button button--secondary" href="{% url 'dashboard:index' %}">Voltar ao painel</a>
+          </div>
+        {% else %}
+          <h2 id="support-action-title">Entre para continuar</h2>
+          <p>Use sua conta para registrar uma solicitação e acompanhar o atendimento.</p>
+          <div class="support-hub__actions">
+            <a class="button" href="{% url 'accounts:login' %}?next={% url 'core:support-requests' %}">Entrar para pedir suporte</a>
+            <a class="button button--secondary" href="{% url 'accounts:password-reset' %}">Recuperar acesso</a>
+          </div>
+          <p class="support-hub__account-note">Ainda não tem conta? O cadastro orienta cada perfil desde o primeiro acesso.</p>
+        {% endif %}
+      </aside>
+    </div>
+  </section>
+{% endblock %}
