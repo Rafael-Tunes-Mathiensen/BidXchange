@@ -408,8 +408,7 @@
 
     .paper-back .paper-content,
     .paper-middle .paper-content {
-      opacity: 0;
-      transition: opacity .28s ease;
+      opacity: 1;
     }
 
     .paper-back.is-hovered .paper-content,
