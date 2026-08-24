@@ -81,12 +81,12 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px clamp(22px, 5vw, 76px);
+      padding: 5px clamp(22px, 5vw, 76px);
     }
 
     .brand img {
       display: block;
-      width: clamp(108px, 9.5vw, 128px);
+      width: clamp(102px, 9vw, 120px);
       height: auto;
       opacity: .82;
     }
@@ -307,7 +307,7 @@
       aspect-ratio: .92;
       justify-self: center;
       perspective: 1200px;
-      transform: translateY(-48px);
+      transform: translateY(-28px);
     }
 
     .paper {
