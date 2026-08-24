@@ -6,7 +6,7 @@
 
 {% block extra_styles %}
   <link rel="stylesheet" href="{% static 'core/css/core.css' %}?v=20260823-delight">
-  <link rel="stylesheet" href="{% static 'core/css/home.css' %}?v=20260822-impeccable">
+  <link rel="stylesheet" href="{% static 'core/css/home.css' %}?v=20260824-process-layout">
 {% endblock %}
 
 {% block page %}
@@ -83,29 +83,28 @@
 
   <section class="statement" data-reveal aria-labelledby="statement-title">
     <div class="statement-inner">
-      <p class="eyebrow">O essencial, bem organizado</p>
       <h2 id="statement-title">Uma única mesa para acompanhar <span>todo o processo.</span></h2>
       <div class="statement-line" aria-hidden="true"></div>
     </div>
   </section>
 
-  <section class="process" id="como-funciona">
+  <section class="process" id="como-funciona" aria-labelledby="process-title">
     <div class="process-inner">
       <header class="process-intro" data-reveal>
-        <p class="eyebrow">Como funciona</p>
-        <h2>Da necessidade à escolha, sem perder o contexto.</h2>
+        <h2 id="process-title">Da demanda à decisão.</h2>
+        <p>O contexto permanece junto, do início da cotação até a escolha final.</p>
       </header>
       <div class="steps">
         <article class="step" data-reveal>
-          <h3>Publique a demanda.</h3>
+          <h3>Publique demandas.</h3>
           <p>Descreva o que precisa, as condições e o prazo.</p>
         </article>
         <article class="step" data-reveal>
-          <h3>Compare as propostas.</h3>
+          <h3>Compare propostas.</h3>
           <p>Analise valores, entrega e fornecedores com o mesmo critério.</p>
         </article>
         <article class="step" data-reveal>
-          <h3>Registre a decisão.</h3>
+          <h3>Registre decisões.</h3>
           <p>Preserve o histórico e mantenha a equipe alinhada.</p>
         </article>
       </div>
