@@ -73,15 +73,24 @@
     }
 
     .site-header {
-      position: absolute;
+      position: fixed;
       z-index: 20;
-      top: 0;
-      left: 0;
-      width: 100%;
+      top: clamp(.5rem, 1.2vw, 1rem);
+      left: 50%;
+      width: min(1480px, calc(100% - clamp(1.5rem, 4vw, 4rem)));
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 5px clamp(22px, 5vw, 76px);
+      border: 1px solid rgba(212, 210, 202, .12);
+      background: rgba(16, 18, 20, .76);
+      transform: translateX(-50%);
+      transition: border-color .22s ease, background-color .22s ease,
+        box-shadow .22s ease, backdrop-filter .22s ease;
+    }
+
+    .landing-page section[id] {
+      scroll-margin-top: 5.25rem;
     }
 
     .brand img {
@@ -954,6 +963,8 @@
 
     @media (max-width: 620px) {
       .site-header {
+        top: .5rem;
+        width: calc(100% - 1rem);
         padding: 7px 18px;
       }
 
@@ -1172,7 +1183,7 @@
 
     @media (max-width: 620px) {
       html:not(.home-js-enhanced) .landing-page .site-header {
-        position: relative;
+        position: sticky;
         flex-wrap: wrap;
         gap: 4px 16px;
         background: #101214;
@@ -1278,7 +1289,8 @@
     }
 
     .landing-page .site-header.is-scrolled {
-      border: 0;
-      background: transparent;
-      box-shadow: none;
+      border-color: rgba(212, 210, 202, .18);
+      background: rgba(16, 18, 20, .94);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .2);
+      backdrop-filter: blur(16px);
     }
