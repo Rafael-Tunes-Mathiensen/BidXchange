@@ -1,8 +1,8 @@
 """Envio atomico de mensagens, notificacoes e auditoria."""
 
 from django.db import transaction
-from django.urls import reverse
 
+from bidxchange.routing import workspace_reverse
 from bidxchange.services import notify_organization, record_audit
 
 
@@ -33,7 +33,11 @@ def send_message(
             f"{proposal.quote.title}."
         ),
         kind="message.sent",
-        target_url=reverse("chat:thread", kwargs={"conversation_id": conversation.pk}),
+        target_url=workspace_reverse(
+            recipient_organization,
+            "chat-thread",
+            kwargs={"conversation_id": conversation.pk},
+        ),
         exclude_user=sender,
     )
     record_audit(

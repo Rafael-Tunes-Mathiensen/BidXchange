@@ -117,21 +117,26 @@ class ProposalViewRulesTests(TestCase):
         self.assertIn("prazo limite da cotação", form.errors["delivery_date"][0])
 
     def test_detail_only_offers_safe_comparison_to_institution(self):
-        detail_url = reverse(
-            "proposals:detail", kwargs={"proposal_id": self.proposal.pk}
+        supplier_detail_url = reverse(
+            "supplier:proposal-detail", kwargs={"proposal_id": self.proposal.pk}
         )
-        compare_url = reverse("proposals:compare", kwargs={"quote_id": self.quote.pk})
+        institution_detail_url = reverse(
+            "institution:proposal-detail", kwargs={"proposal_id": self.proposal.pk}
+        )
+        compare_url = reverse(
+            "institution:proposal-compare", kwargs={"quote_id": self.quote.pk}
+        )
         select_url = reverse(
-            "proposals:select", kwargs={"proposal_id": self.proposal.pk}
+            "institution:proposal-select", kwargs={"proposal_id": self.proposal.pk}
         )
 
         self.client.force_login(self.supplier_owner)
-        supplier_response = self.client.get(detail_url)
+        supplier_response = self.client.get(supplier_detail_url)
         self.assertEqual(supplier_response.status_code, 200)
         self.assertNotContains(supplier_response, compare_url)
 
         self.client.force_login(self.institution_owner)
-        institution_response = self.client.get(detail_url)
+        institution_response = self.client.get(institution_detail_url)
         self.assertContains(institution_response, "Revisar e selecionar")
         self.assertContains(institution_response, compare_url)
         self.assertNotContains(institution_response, select_url)
@@ -142,7 +147,7 @@ class ProposalViewRulesTests(TestCase):
         self.client.force_login(self.institution_owner)
 
         response = self.client.get(
-            reverse("proposals:compare", kwargs={"quote_id": self.quote.pk})
+            reverse("institution:proposal-compare", kwargs={"quote_id": self.quote.pk})
         )
 
         self.assertEqual(response.status_code, 200)
@@ -154,7 +159,7 @@ class ProposalViewRulesTests(TestCase):
         self.client.force_login(self.institution_owner)
 
         response = self.client.get(
-            reverse("proposals:compare", kwargs={"quote_id": self.quote.pk})
+            reverse("institution:proposal-compare", kwargs={"quote_id": self.quote.pk})
         )
 
         self.assertEqual(response.status_code, 200)
@@ -164,7 +169,10 @@ class ProposalViewRulesTests(TestCase):
         self.client.force_login(self.institution_owner)
 
         response = self.client.post(
-            reverse("proposals:select", kwargs={"proposal_id": self.proposal.pk}),
+            reverse(
+                "institution:proposal-select",
+                kwargs={"proposal_id": self.proposal.pk},
+            ),
             {
                 "confirm_selection": "1",
                 "decision_context": "{invalid-json",
@@ -173,7 +181,7 @@ class ProposalViewRulesTests(TestCase):
 
         self.assertRedirects(
             response,
-            reverse("proposals:compare", kwargs={"quote_id": self.quote.pk}),
+            reverse("institution:proposal-compare", kwargs={"quote_id": self.quote.pk}),
         )
         self.quote.refresh_from_db()
         self.proposal.refresh_from_db()
@@ -184,7 +192,10 @@ class ProposalViewRulesTests(TestCase):
         self.client.force_login(self.institution_owner)
 
         response = self.client.post(
-            reverse("proposals:select", kwargs={"proposal_id": self.proposal.pk}),
+            reverse(
+                "institution:proposal-select",
+                kwargs={"proposal_id": self.proposal.pk},
+            ),
             {
                 "confirm_selection": "1",
                 "decision_context": json.dumps(
@@ -203,7 +214,7 @@ class ProposalViewRulesTests(TestCase):
 
         self.assertRedirects(
             response,
-            reverse("proposals:compare", kwargs={"quote_id": self.quote.pk}),
+            reverse("institution:proposal-compare", kwargs={"quote_id": self.quote.pk}),
         )
         self.quote.refresh_from_db()
         self.proposal.refresh_from_db()
@@ -214,10 +225,10 @@ class ProposalViewRulesTests(TestCase):
         self.client.force_login(self.supplier_member)
 
         detail_response = self.client.get(
-            reverse("quotes:detail", kwargs={"quote_id": self.quote.pk})
+            reverse("supplier:quote-detail", kwargs={"quote_id": self.quote.pk})
         )
         submit_response = self.client.post(
-            reverse("proposals:submit", kwargs={"quote_id": self.quote.pk}),
+            reverse("supplier:proposal-submit", kwargs={"quote_id": self.quote.pk}),
             self.proposal_payload(),
         )
 
@@ -232,7 +243,7 @@ class ProposalViewRulesTests(TestCase):
         self.client.force_login(self.supplier_requester)
 
         response = self.client.post(
-            reverse("proposals:submit", kwargs={"quote_id": self.quote.pk}),
+            reverse("supplier:proposal-submit", kwargs={"quote_id": self.quote.pk}),
             self.proposal_payload(),
         )
 
@@ -243,7 +254,7 @@ class ProposalViewRulesTests(TestCase):
         )
         self.assertRedirects(
             response,
-            reverse("proposals:detail", kwargs={"proposal_id": replacement.pk}),
+            reverse("supplier:proposal-detail", kwargs={"proposal_id": replacement.pk}),
         )
         self.proposal.refresh_from_db()
         self.assertEqual(self.proposal.status, Proposal.Status.SUPERSEDED)

@@ -6,7 +6,6 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Min, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
@@ -18,6 +17,7 @@ from bidxchange.models import Proposal, Quote
 from bidxchange.policies.quotes import can_create_quote, can_manage_quote
 from bidxchange.presentation import format_brl
 from bidxchange.quote_presentation import format_quantity
+from bidxchange.routing import workspace_reverse
 from bidxchange.services.quotes import close_quote, create_quote, update_draft_quote
 from bidxchange.views.workspace import WorkspaceView
 
@@ -33,7 +33,7 @@ class QuoteListView(WorkspaceView):
         membership = get_active_membership(self.request)
         quotes = Quote.objects.none()
         primary_label = ""
-        primary_url_name = ""
+        primary_url = ""
 
         if membership and membership.organization.kind == Organization.Kind.INSTITUTION:
             quotes = Quote.objects.filter(institution=membership.organization)
@@ -42,7 +42,7 @@ class QuoteListView(WorkspaceView):
                 OrganizationMembership.Role.REQUESTER,
             }:
                 primary_label = "Nova cotação"
-                primary_url_name = "quotes:create"
+                primary_url = self.workspace_reverse("quote-create")
         elif membership and membership.organization.kind == Organization.Kind.SUPPLIER:
             quotes = Quote.objects.filter(
                 status=Quote.Status.OPEN,
@@ -71,7 +71,9 @@ class QuoteListView(WorkspaceView):
                 ),
                 "status": quote.get_status_display(),
                 "tone": "primary" if quote.is_accepting_proposals else "neutral",
-                "url": reverse("quotes:detail", kwargs={"quote_id": quote.pk}),
+                "url": self.workspace_reverse(
+                    "quote-detail", kwargs={"quote_id": quote.pk}
+                ),
             }
             for quote in quotes
         )
@@ -79,7 +81,7 @@ class QuoteListView(WorkspaceView):
             {
                 "eyebrow": "Compras e oportunidades",
                 "primary_label": primary_label,
-                "primary_url_name": primary_url_name,
+                "primary_url": primary_url,
                 "columns": ("Cotacao", "Categoria", "Encerramento", "Melhor oferta"),
                 "rows": rows,
                 "empty_message": (
@@ -132,7 +134,9 @@ class QuoteCreateView(WorkspaceView):
             if quote.status == Quote.Status.DRAFT
             else "Cotação publicada e aberta para propostas.",
         )
-        return redirect("quotes:detail", quote_id=quote.pk)
+        return redirect(
+            self.workspace_reverse("quote-detail", kwargs={"quote_id": quote.pk})
+        )
 
 
 class QuoteDetailView(WorkspaceView):
@@ -202,8 +206,12 @@ class QuoteDetailView(WorkspaceView):
                     }
                 ),
                 "can_compare": is_institution and active_proposals.exists(),
-                "compare_url": reverse(
-                    "proposals:compare", kwargs={"quote_id": self.quote.pk}
+                "compare_url": (
+                    self.workspace_reverse(
+                        "proposal-compare", kwargs={"quote_id": self.quote.pk}
+                    )
+                    if is_institution
+                    else ""
                 ),
                 "can_submit_proposal": bool(
                     not is_institution
@@ -290,7 +298,9 @@ class QuoteUpdateView(WorkspaceView):
             if quote.status == Quote.Status.OPEN
             else "Rascunho atualizado.",
         )
-        return redirect("quotes:detail", quote_id=quote.pk)
+        return redirect(
+            self.workspace_reverse("quote-detail", kwargs={"quote_id": quote.pk})
+        )
 
 
 class QuoteCloseView(LoginRequiredMixin, View):
@@ -312,4 +322,10 @@ class QuoteCloseView(LoginRequiredMixin, View):
             raise Http404 from exc
 
         messages.success(request, "Cotação encerrada.")
-        return redirect("quotes:detail", quote_id=quote.pk)
+        return redirect(
+            workspace_reverse(
+                membership.organization,
+                "quote-detail",
+                kwargs={"quote_id": quote.pk},
+            )
+        )

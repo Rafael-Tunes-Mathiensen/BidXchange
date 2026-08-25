@@ -13,6 +13,7 @@ from accounts.membership import get_active_membership
 from accounts.models import Organization
 from bidxchange.forms.core import SupportRequestForm
 from bidxchange.models import AuditEvent, Notification, Quote, SupportRequest
+from bidxchange.routing import workspace_reverse
 from bidxchange.selectors.core import dashboard_data
 from bidxchange.services import record_audit
 from bidxchange.views.workspace import StaffWorkspaceView, WorkspaceView
@@ -63,7 +64,7 @@ class NotificationMarkAllReadView(LoginRequiredMixin, View):
             read_at=timezone.now()
         )
         messages.success(request, "Notificações marcadas como lidas.")
-        return redirect("core:notifications")
+        return redirect(workspace_reverse(organization, "notifications"))
 
 
 class NotificationOpenView(LoginRequiredMixin, View):
@@ -84,7 +85,13 @@ class NotificationOpenView(LoginRequiredMixin, View):
             allowed_hosts={request.get_host()},
             require_https=request.is_secure(),
         ):
-            target_url = reverse("core:notifications")
+            if membership:
+                target_url = workspace_reverse(
+                    membership.organization,
+                    "notifications",
+                )
+            else:
+                target_url = reverse("core:workspace-entry")
         return redirect(target_url)
 
 
@@ -128,7 +135,8 @@ class SupportView(WorkspaceView):
             request=request,
         )
         messages.success(request, "Solicitação de suporte registrada.")
-        return redirect("core:support-requests")
+        membership = get_active_membership(request)
+        return redirect(workspace_reverse(membership.organization, "support"))
 
 
 class ReportsView(StaffWorkspaceView):
@@ -178,7 +186,7 @@ class ReportsView(StaffWorkspaceView):
                     },
                 ),
                 "is_demonstrative": False,
-                "section_base_template": "bidxchange/core/workspace_base.html",
+                "section_base_template": context["workspace_base_template"],
             }
         )
         return context

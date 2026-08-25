@@ -36,12 +36,18 @@ bidxchange/
 │   ├── css/
 │   └── js/
 ├── tests/
+├── institution_urls.py
+├── supplier_urls.py
+├── routing.py
 └── views/
 config/
 └── settings.py
 templates/
 ├── accounts/
 └── bidxchange/
+    ├── institution/
+    ├── supplier/
+    └── componentes compartilhados do domínio
 ```
 
 Templates são fontes do projeto e ficam somente na pasta `templates/` raiz,
@@ -49,6 +55,33 @@ separados pelo app proprietário. Estáticos são fontes dos apps e ficam soment
 em `accounts/static/` ou `bidxchange/static/`, com `css/`, `js/` e, quando
 necessário, `images/`. `staticfiles/` é saída gerada por `collectstatic` e nunca
 deve ser editada manualmente.
+
+## Áreas autenticadas
+
+O app `bidxchange` mantém duas árvores de apresentação independentes, sem criar
+apps Django artificiais para os tipos de participante:
+
+- instituições: namespace `institution`, prefixo `/instituicao/` e templates em
+  `templates/bidxchange/institution/`;
+- fornecedores: namespace `supplier`, prefixo `/fornecedor/` e templates em
+  `templates/bidxchange/supplier/`.
+
+As duas áreas compartilham modelos, formulários, selectors e serviços porque
+participam do mesmo ciclo de cotação. Views reutilizáveis podem compartilhar a
+lógica HTTP, mas cada rota seleciona um template pertencente ao seu perfil. O
+decorator de `bidxchange/routing.py` valida no servidor que a organização ativa
+corresponde ao namespace acessado. Links transversais usam `/acessar/` apenas
+como redirecionador para a URL própria do perfil; ele não renderiza páginas de
+trabalho.
+
+As URLs históricas `/painel/`, `/cotacoes/`, `/propostas/` e `/mensagens/`
+continuam disponíveis somente como redirecionadores de compatibilidade. Os
+atalhos `/login/` e `/cadastro/` encaminham para as páginas públicas em
+`/conta/`. Contas autenticadas sem organização ativa recebem uma página de
+estado explícita e continuam podendo abrir os formulários de cadastro. Contas
+com `is_staff=True` são encaminhadas ao Django Admin antes da seleção do espaço
+de trabalho; esse atributo nunca é usado para escolher entre instituição e
+fornecedor.
 
 ## Responsabilidades
 

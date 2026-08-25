@@ -4,7 +4,7 @@
 
 {% block workspace_content %}
   <nav class="breadcrumbs" aria-label="Navegação estrutural">
-    <a href="{% url 'proposals:list' %}">Propostas</a><span aria-hidden="true">/</span><span aria-current="page">{{ proposal.supplier }}</span>
+    <a href="{% url workspace_routes.proposal_list %}">Propostas</a><span aria-hidden="true">/</span><span aria-current="page">{{ proposal.supplier }}</span>
   </nav>
   <header class="page-heading">
     <div>
@@ -35,9 +35,9 @@
       <p class="eyebrow">Cotação</p>
       <h2>{{ proposal.quote.title }}</h2>
       <p>{{ proposal.quote.code }} · {{ proposal.quote.get_status_display }}</p>
-      <a class="text-link" href="{% url 'quotes:detail' proposal.quote.id %}">Abrir cotação {% include "accounts/partials/icon.html" with icon="arrow" %}</a>
+      <a class="text-link" href="{% url workspace_routes.quote_detail proposal.quote.id %}">Abrir cotação {% include "accounts/partials/icon.html" with icon="arrow" %}</a>
       {% if proposal.quote.institution_id == workspace_membership.organization_id %}
-        <form class="inline-form" method="post" action="{% url 'core:favorite-toggle' proposal.supplier.id %}">
+        <form class="inline-form" method="post" action="{% url 'institution:favorite-toggle' proposal.supplier.id %}">
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ request.path }}">
           <button class="button button--secondary button--small" type="submit">{% if is_favorite %}Remover dos favoritos{% else %}Favoritar fornecedor{% endif %}</button>

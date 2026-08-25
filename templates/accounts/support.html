@@ -38,14 +38,14 @@
           <h2 id="support-action-title">Acesse seus chamados</h2>
           <p>Registre uma nova solicitação ou acompanhe as que já estão em andamento.</p>
           <div class="support-hub__actions">
-            <a class="button" href="{% url 'core:support-requests' %}">Abrir meus chamados</a>
-            <a class="button button--secondary" href="{% url 'dashboard:index' %}">Voltar ao painel</a>
+            <a class="button" href="{% url 'core:workspace-support' %}">Abrir meus chamados</a>
+            <a class="button button--secondary" href="{% url 'core:workspace-entry' %}">Voltar ao painel</a>
           </div>
         {% else %}
           <h2 id="support-action-title">Entre para continuar</h2>
           <p>Use sua conta para registrar uma solicitação e acompanhar o atendimento.</p>
           <div class="support-hub__actions">
-            <a class="button" href="{% url 'accounts:login' %}?next={% url 'core:support-requests' %}">Entrar para pedir suporte</a>
+            <a class="button" href="{% url 'accounts:login' %}?next={% url 'core:workspace-support' %}">Entrar para pedir suporte</a>
             <a class="button button--secondary" href="{% url 'accounts:password-reset' %}">Recuperar acesso</a>
           </div>
           <p class="support-hub__account-note">Ainda não tem conta? O cadastro orienta cada perfil desde o primeiro acesso.</p>

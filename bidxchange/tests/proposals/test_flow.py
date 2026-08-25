@@ -65,7 +65,7 @@ class MarketplaceFlowTests(TestCase):
         now = timezone.localtime()
         self.client.force_login(self.institution_user)
         quote_response = self.client.post(
-            reverse("quotes:create"),
+            reverse("institution:quote-create"),
             {
                 "title": "Equipamentos de rede",
                 "category": str(self.category.pk),
@@ -81,13 +81,13 @@ class MarketplaceFlowTests(TestCase):
         quote = Quote.objects.get(title="Equipamentos de rede")
         self.assertRedirects(
             quote_response,
-            reverse("quotes:detail", kwargs={"quote_id": quote.pk}),
+            reverse("institution:quote-detail", kwargs={"quote_id": quote.pk}),
         )
         self.assertEqual(quote.status, Quote.Status.OPEN)
 
         self.client.force_login(self.supplier_user)
         proposal_response = self.client.post(
-            reverse("proposals:submit", kwargs={"quote_id": quote.pk}),
+            reverse("supplier:proposal-submit", kwargs={"quote_id": quote.pk}),
             {
                 "amount": "14990.00",
                 "delivery_date": (now + timedelta(days=9)).strftime("%Y-%m-%d"),
@@ -100,12 +100,12 @@ class MarketplaceFlowTests(TestCase):
         proposal = Proposal.objects.get(quote=quote, supplier=self.supplier)
         self.assertRedirects(
             proposal_response,
-            reverse("proposals:detail", kwargs={"proposal_id": proposal.pk}),
+            reverse("supplier:proposal-detail", kwargs={"proposal_id": proposal.pk}),
         )
 
         self.client.force_login(self.institution_user)
         compare_response = self.client.get(
-            reverse("proposals:compare", kwargs={"quote_id": quote.pk})
+            reverse("institution:proposal-compare", kwargs={"quote_id": quote.pk})
         )
         self.assertContains(compare_response, "Fornecedor Fluxo")
 
@@ -114,7 +114,7 @@ class MarketplaceFlowTests(TestCase):
             user=self.institution_user,
         )
         poll_response = self.client.post(
-            reverse("core:poll-create", kwargs={"quote_id": quote.pk}),
+            reverse("institution:poll-create", kwargs={"quote_id": quote.pk}),
             {
                 "title": "Escolha tecnica",
                 "description": "Validacao interna da proposta.",
@@ -125,25 +125,25 @@ class MarketplaceFlowTests(TestCase):
         poll = InternalPoll.objects.get(quote=quote)
         self.assertRedirects(
             poll_response,
-            reverse("core:poll-detail", kwargs={"poll_id": poll.pk}),
+            reverse("institution:poll-detail", kwargs={"poll_id": poll.pk}),
         )
         option = poll.options.get(proposal=proposal)
         vote_response = self.client.post(
-            reverse("core:poll-detail", kwargs={"poll_id": poll.pk}),
+            reverse("institution:poll-detail", kwargs={"poll_id": poll.pk}),
             {"option": str(option.pk)},
         )
         self.assertRedirects(
             vote_response,
-            reverse("core:poll-detail", kwargs={"poll_id": poll.pk}),
+            reverse("institution:poll-detail", kwargs={"poll_id": poll.pk}),
         )
         self.assertTrue(PollVote.objects.filter(option=option).exists())
 
         unconfirmed_response = self.client.post(
-            reverse("proposals:select", kwargs={"proposal_id": proposal.pk})
+            reverse("institution:proposal-select", kwargs={"proposal_id": proposal.pk})
         )
         self.assertRedirects(
             unconfirmed_response,
-            reverse("proposals:compare", kwargs={"quote_id": quote.pk}),
+            reverse("institution:proposal-compare", kwargs={"quote_id": quote.pk}),
         )
         quote.refresh_from_db()
         proposal.refresh_from_db()
@@ -151,7 +151,7 @@ class MarketplaceFlowTests(TestCase):
         self.assertEqual(proposal.status, Proposal.Status.ACTIVE)
 
         select_response = self.client.post(
-            reverse("proposals:select", kwargs={"proposal_id": proposal.pk}),
+            reverse("institution:proposal-select", kwargs={"proposal_id": proposal.pk}),
             {
                 "confirm_selection": "1",
                 "decision_context": json.dumps(
@@ -172,7 +172,10 @@ class MarketplaceFlowTests(TestCase):
         conversation = Conversation.objects.get(proposal=proposal)
         self.assertRedirects(
             select_response,
-            reverse("chat:thread", kwargs={"conversation_id": conversation.pk}),
+            reverse(
+                "institution:chat-thread",
+                kwargs={"conversation_id": conversation.pk},
+            ),
         )
         quote.refresh_from_db()
         proposal.refresh_from_db()
@@ -192,12 +195,16 @@ class MarketplaceFlowTests(TestCase):
 
         self.client.force_login(self.supplier_user)
         message_response = self.client.post(
-            reverse("chat:thread", kwargs={"conversation_id": conversation.pk}),
+            reverse(
+                "supplier:chat-thread", kwargs={"conversation_id": conversation.pk}
+            ),
             {"content": "Confirmamos o inicio da negociacao."},
         )
         self.assertRedirects(
             message_response,
-            reverse("chat:thread", kwargs={"conversation_id": conversation.pk}),
+            reverse(
+                "supplier:chat-thread", kwargs={"conversation_id": conversation.pk}
+            ),
         )
         self.assertTrue(
             Message.objects.filter(
@@ -211,5 +218,8 @@ class MarketplaceFlowTests(TestCase):
         )
         self.assertEqual(
             notification.target_url,
-            reverse("chat:thread", kwargs={"conversation_id": conversation.pk}),
+            reverse(
+                "institution:chat-thread",
+                kwargs={"conversation_id": conversation.pk},
+            ),
         )

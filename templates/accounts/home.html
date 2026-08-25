@@ -20,8 +20,18 @@
       <a href="#como-funciona">Como funciona</a>
       <a href="#para-quem">Para quem</a>
       {% if user.is_authenticated %}
-        <a href="{% url 'core:notifications' %}">Notificações</a>
-        <a class="nav-action" href="{% url 'dashboard:index' %}">Abrir painel</a>
+        <span class="nav-account" aria-label="Logado como {{ user.email }}">
+          <span class="nav-account__avatar" aria-hidden="true">{{ user.email|first|upper }}</span>
+          <span class="nav-account__copy">
+            <strong>{{ user.get_full_name|default:user.email }}</strong>
+            <small>{% if user.is_staff %}Administrador{% else %}Conta ativa{% endif %}</small>
+          </span>
+        </span>
+        <a class="nav-action" href="{% url 'core:workspace-entry' %}">{% if user.is_staff %}Abrir Admin{% else %}Abrir painel{% endif %}</a>
+        <form class="nav-logout" action="{% url 'accounts:logout' %}" method="post">
+          {% csrf_token %}
+          <button type="submit">Sair</button>
+        </form>
       {% else %}
         <a href="{% url 'accounts:login' %}">Entrar</a>
         <a class="nav-action" href="{% url 'accounts:signup' %}">Criar conta</a>
@@ -39,8 +49,8 @@
           oportunidade para quem fornece.</p>
         <div class="hero-actions">
           {% if user.is_authenticated %}
-            <a class="primary-action" href="{% url 'dashboard:index' %}">Acessar o painel <span>{% include "accounts/partials/icon.html" with icon="arrow" %}</span></a>
-            <a class="secondary-action" href="{% url 'quotes:list' %}">Ver cotações</a>
+            <a class="primary-action" href="{% url 'core:workspace-entry' %}">{% if user.is_staff %}Acessar o Admin{% else %}Acessar o painel{% endif %} <span>{% include "accounts/partials/icon.html" with icon="arrow" %}</span></a>
+            {% if not user.is_staff %}<a class="secondary-action" href="{% url 'core:workspace-quotes' %}">Ver cotações</a>{% endif %}
           {% else %}
             <a class="primary-action" href="{% url 'accounts:signup' %}">Começar uma cotação <span>{% include "accounts/partials/icon.html" with icon="arrow" %}</span></a>
             <a class="secondary-action" href="{% url 'accounts:login' %}">Já tenho uma conta</a>

@@ -48,11 +48,19 @@ class TeamView(WorkspaceView):
         organization_id = self.request.GET.get("organization")
         if self.request.method == "POST":
             organization_id = self.request.POST.get("organization")
-        return get_active_membership(
+        membership = get_active_membership(
             self.request,
             organization_id=organization_id,
             strict=organization_id is not None,
         )
+        expected_kind = getattr(self.request, "workspace_organization_kind", None)
+        if (
+            membership is not None
+            and expected_kind is not None
+            and membership.organization.kind != expected_kind
+        ):
+            raise PermissionDenied
+        return membership
 
     @property
     def can_manage_team(self):

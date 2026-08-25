@@ -9,7 +9,7 @@
 
 {% block workspace_content %}
   <nav class="breadcrumbs" aria-label="Navegação estrutural">
-    <a href="{% url 'quotes:detail' quote.id %}">{{ quote.code }}</a>
+    <a href="{% url 'institution:quote-detail' quote.id %}">{{ quote.code }}</a>
     <span aria-hidden="true">/</span>
     <span aria-current="page">Comparação</span>
   </nav>
@@ -171,14 +171,14 @@
             </dl>
             <p class="proposal-requirement-status" data-requirement-status></p>
             <div class="proposal-rank-card__actions">
-              <a class="row-action" href="{% url 'proposals:detail' proposal.id %}"
+              <a class="row-action" href="{% url 'institution:proposal-detail' proposal.id %}"
                 aria-label="Ver detalhes da proposta de {{ proposal.supplier }}">Ver detalhes</a>
               {% if can_select and proposal.status == "ACTIVE" %}
                 <button
                   class="button button--small"
                   type="button"
                   data-select-proposal="{{ proposal.id }}"
-                  data-select-url="{% url 'proposals:select' proposal.id %}"
+                  data-select-url="{% url 'institution:proposal-select' proposal.id %}"
                   aria-label="Selecionar a proposta de {{ proposal.supplier }}"
                 >Selecionar</button>
               {% elif proposal.status == "SELECTED" %}
@@ -246,14 +246,14 @@
               <th scope="row">Ação</th>
               {% for proposal in proposals %}
                 <td data-proposal-column="{{ proposal.id }}">
-                  <a class="row-action" href="{% url 'proposals:detail' proposal.id %}"
+                  <a class="row-action" href="{% url 'institution:proposal-detail' proposal.id %}"
                     aria-label="Ver detalhes da proposta de {{ proposal.supplier }}">Detalhes</a>
                   {% if can_select and proposal.status == "ACTIVE" %}
                     <button
                       class="button button--small"
                       type="button"
                       data-select-proposal="{{ proposal.id }}"
-                      data-select-url="{% url 'proposals:select' proposal.id %}"
+                      data-select-url="{% url 'institution:proposal-select' proposal.id %}"
                       aria-label="Selecionar a proposta de {{ proposal.supplier }}"
                     >Selecionar</button>
                   {% elif proposal.status == "SELECTED" %}

@@ -56,7 +56,7 @@ class TeamManagementTests(TestCase):
             user=self.outsider,
             role=OrganizationMembership.Role.OWNER,
         )
-        self.url = reverse("bidxchange:team")
+        self.url = reverse("institution:team")
 
     def test_owner_sees_role_and_management_controls(self):
         self.client.force_login(self.owner)
@@ -81,7 +81,7 @@ class TeamManagementTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["active_membership"], alternate_membership)
 
-        response = self.client.get(reverse("dashboard:index"))
+        response = self.client.get(reverse("institution:dashboard"))
         self.assertEqual(response.context["workspace_membership"], alternate_membership)
 
     def test_workspace_switcher_changes_the_active_organization(self):
@@ -100,12 +100,12 @@ class TeamManagementTests(TestCase):
         self.client.force_login(self.owner)
 
         response = self.client.post(
-            reverse("bidxchange:organization-switch"),
+            reverse("institution:organization-switch"),
             {"organization": str(supplier.id)},
         )
 
-        self.assertRedirects(response, reverse("dashboard:index"))
-        response = self.client.get(reverse("dashboard:index"))
+        self.assertRedirects(response, reverse("supplier:dashboard"))
+        response = self.client.get(reverse("supplier:dashboard"))
         self.assertEqual(
             response.context["workspace_membership"].organization, supplier
         )
@@ -129,7 +129,7 @@ class TeamManagementTests(TestCase):
         self.client.force_login(self.owner)
 
         response = self.client.post(
-            reverse("bidxchange:organization-switch"),
+            reverse("institution:organization-switch"),
             {"organization": str(supplier.id)},
             follow=True,
         )
@@ -144,7 +144,7 @@ class TeamManagementTests(TestCase):
             "Administrador do sistema",
         )
         self.assertTrue(dashboard.context["can_view_reports"])
-        self.assertContains(dashboard, reverse("core:reports"))
+        self.assertContains(dashboard, reverse("institution:reports"))
         self.assertNotContains(dashboard, "workspace-organization-switcher")
 
     def test_member_cannot_manage_team(self):
@@ -198,7 +198,7 @@ class TeamManagementTests(TestCase):
     def test_non_owner_profile_fields_are_read_only(self):
         self.client.force_login(self.member)
 
-        response = self.client.get(reverse("bidxchange:profile"))
+        response = self.client.get(reverse("institution:profile"))
 
         self.assertEqual(response.status_code, 200)
         self.assertTrue(
@@ -243,7 +243,7 @@ class TeamManagementTests(TestCase):
         self.client.force_login(self.new_member)
         accept_response = self.client.post(invitation_path)
 
-        self.assertRedirects(accept_response, reverse("dashboard:index"))
+        self.assertRedirects(accept_response, reverse("institution:dashboard"))
         membership = OrganizationMembership.objects.get(
             organization=self.organization, user=self.new_member
         )
@@ -315,7 +315,7 @@ class TeamManagementTests(TestCase):
             },
         )
 
-        self.assertRedirects(accept_response, reverse("dashboard:index"))
+        self.assertRedirects(accept_response, reverse("institution:dashboard"))
         user = get_user_model().objects.get(email=invited_email)
         self.assertTrue(user.is_active)
         self.assertIsNotNone(user.email_verified_at)

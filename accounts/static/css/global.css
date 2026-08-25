@@ -327,6 +327,51 @@ h3 {
   margin-left: auto;
 }
 
+.site-account {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.site-account__avatar {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+  border: 1px solid var(--primary-dark);
+  color: var(--primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  place-items: center;
+}
+
+.site-account__copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+  line-height: 1.15;
+}
+
+.site-account__copy strong {
+  max-width: 11rem;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-account__copy small {
+  color: var(--muted);
+  font-size: 0.66rem;
+}
+
+.site-account--mobile {
+  margin-bottom: 0.5rem;
+}
+
 .desktop-nav > a:not(.button) {
   position: relative;
     color: #b7cadc;

@@ -1,17 +1,17 @@
 <nav class="workspace-nav" aria-label="Navegação principal">
   <p class="workspace-nav__label">Operação</p>
-  <a class="{% if active_section == 'dashboard' %}is-active{% endif %}" href="{% url 'dashboard:index' %}" {% if active_section == 'dashboard' %}aria-current="page"{% endif %}>Visão geral</a>
-  <a class="{% if active_section == 'quotes' %}is-active{% endif %}" href="{% url 'quotes:list' %}" {% if active_section == 'quotes' %}aria-current="page"{% endif %}>Cotações</a>
-  <a class="{% if active_section == 'proposals' %}is-active{% endif %}" href="{% url 'proposals:list' %}" {% if active_section == 'proposals' %}aria-current="page"{% endif %}>Propostas</a>
-  <a class="{% if active_section == 'chat' %}is-active{% endif %}" href="{% url 'chat:inbox' %}" {% if active_section == 'chat' %}aria-current="page"{% endif %}>Mensagens</a>
+  <a class="{% if active_section == 'dashboard' %}is-active{% endif %}" href="{% url workspace_routes.dashboard %}" {% if active_section == 'dashboard' %}aria-current="page"{% endif %}>Visão geral</a>
+  <a class="{% if active_section == 'quotes' %}is-active{% endif %}" href="{% url workspace_routes.quote_list %}" {% if active_section == 'quotes' %}aria-current="page"{% endif %}>Cotações</a>
+  <a class="{% if active_section == 'proposals' %}is-active{% endif %}" href="{% url workspace_routes.proposal_list %}" {% if active_section == 'proposals' %}aria-current="page"{% endif %}>Propostas</a>
+  <a class="{% if active_section == 'chat' %}is-active{% endif %}" href="{% url workspace_routes.chat_inbox %}" {% if active_section == 'chat' %}aria-current="page"{% endif %}>Mensagens</a>
 
   <p class="workspace-nav__label">Relacionamento</p>
-  <a class="{% if active_section == 'favorites' %}is-active{% endif %}" href="{% url 'core:favorites' %}" {% if active_section == 'favorites' %}aria-current="page"{% endif %}>Favoritos</a>
-  <a class="{% if active_section == 'ratings' %}is-active{% endif %}" href="{% url 'core:ratings' %}" {% if active_section == 'ratings' %}aria-current="page"{% endif %}>Avaliações</a>
-  <a class="{% if active_section == 'votes' %}is-active{% endif %}" href="{% url 'core:votes' %}" {% if active_section == 'votes' %}aria-current="page"{% endif %}>Votações</a>
+  <a class="{% if active_section == 'favorites' %}is-active{% endif %}" href="{% url workspace_routes.favorites %}" {% if active_section == 'favorites' %}aria-current="page"{% endif %}>Favoritos</a>
+  <a class="{% if active_section == 'ratings' %}is-active{% endif %}" href="{% url workspace_routes.ratings %}" {% if active_section == 'ratings' %}aria-current="page"{% endif %}>Avaliações</a>
+  <a class="{% if active_section == 'votes' %}is-active{% endif %}" href="{% url workspace_routes.votes %}" {% if active_section == 'votes' %}aria-current="page"{% endif %}>Votações</a>
 
   <p class="workspace-nav__label">Organização</p>
-  <a class="{% if active_section == 'team' %}is-active{% endif %}" href="{% url 'bidxchange:team' %}" {% if active_section == 'team' %}aria-current="page"{% endif %}>Equipe e acessos</a>
-  <a class="{% if active_section == 'support' %}is-active{% endif %}" href="{% url 'core:support-requests' %}" {% if active_section == 'support' %}aria-current="page"{% endif %}>Suporte</a>
-  {% if user.is_staff %}<a class="{% if active_section == 'reports' %}is-active{% endif %}" href="{% url 'core:reports' %}" {% if active_section == 'reports' %}aria-current="page"{% endif %}>Relatórios</a>{% endif %}
+  <a class="{% if active_section == 'team' %}is-active{% endif %}" href="{% url workspace_routes.team %}" {% if active_section == 'team' %}aria-current="page"{% endif %}>Equipe e acessos</a>
+  <a class="{% if active_section == 'support' %}is-active{% endif %}" href="{% url workspace_routes.support %}" {% if active_section == 'support' %}aria-current="page"{% endif %}>Suporte</a>
+  {% if user.is_staff %}<a class="{% if active_section == 'reports' %}is-active{% endif %}" href="{% url workspace_routes.reports %}" {% if active_section == 'reports' %}aria-current="page"{% endif %}>Relatórios</a>{% endif %}
 </nav>

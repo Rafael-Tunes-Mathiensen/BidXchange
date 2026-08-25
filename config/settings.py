@@ -174,7 +174,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 AUTH_USER_MODEL = "accounts.User"
 LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "dashboard:index"
+LOGIN_REDIRECT_URL = "core:workspace-entry"
 LOGOUT_REDIRECT_URL = "core:home"
 
 # Os links transacionais sao curtos, de uso unico e configuraveis por ambiente.

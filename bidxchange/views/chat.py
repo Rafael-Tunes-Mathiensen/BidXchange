@@ -3,7 +3,6 @@
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect
-from django.urls import reverse
 
 from accounts.membership import get_active_membership
 from bidxchange.forms.chat import MessageForm
@@ -60,8 +59,8 @@ class InboxView(WorkspaceView):
                     "time": last_message.created_at
                     if last_message
                     else conversation.created_at,
-                    "url": reverse(
-                        "chat:thread", kwargs={"conversation_id": conversation.pk}
+                    "url": self.workspace_reverse(
+                        "chat-thread", kwargs={"conversation_id": conversation.pk}
                     ),
                 }
             )
@@ -135,4 +134,8 @@ class ThreadView(InboxView):
             request=request,
         )
         messages.success(request, "Mensagem enviada.")
-        return redirect("chat:thread", conversation_id=conversation.pk)
+        return redirect(
+            self.workspace_reverse(
+                "chat-thread", kwargs={"conversation_id": conversation.pk}
+            )
+        )

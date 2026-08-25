@@ -3,7 +3,6 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse
 
 from accounts.membership import get_active_membership
 from accounts.models import Organization
@@ -47,7 +46,9 @@ class RatingsView(SectionView):
                     ),
                     "status": "Concluída" if quote.pk in reviews else "Pendente",
                     "tone": "success" if quote.pk in reviews else "warning",
-                    "url": reverse("core:rating-create", kwargs={"quote_id": quote.pk}),
+                    "url": self.workspace_reverse(
+                        "rating-create", kwargs={"quote_id": quote.pk}
+                    ),
                 }
                 for quote in quotes
             ]
@@ -117,4 +118,4 @@ class RatingCreateView(WorkspaceView):
             request=request,
         )
         messages.success(request, "Avaliação salva.")
-        return redirect("core:ratings")
+        return redirect(self.workspace_reverse("ratings"))
