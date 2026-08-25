@@ -3,7 +3,7 @@
 {% block title %}Visão geral | BidXchange{% endblock %}
 
 {% block workspace_content %}
-  <div class="dashboard-overview">
+  <div class="dashboard-overview" data-live-resource="quotes proposals">
     <header class="page-heading page-heading--dashboard">
       <div><p class="eyebrow">Hoje · {{ today|date:"d \d\e F" }}</p><h1>{{ page_title }}</h1><p>{{ page_description }}</p></div>
       {% if can_create_quote %}<a class="button" href="{% url workspace_routes.quote_create %}">Nova cotação</a>{% endif %}

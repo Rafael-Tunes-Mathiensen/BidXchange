@@ -258,3 +258,68 @@ class ProposalViewRulesTests(TestCase):
         )
         self.proposal.refresh_from_db()
         self.assertEqual(self.proposal.status, Proposal.Status.SUPERSEDED)
+
+    def test_invalid_submission_preserves_values_and_shows_field_error(self):
+        self.client.force_login(self.supplier_owner)
+        payload = {
+            **self.proposal_payload(),
+            "brand": "Marca que não pode ser perdida",
+            "delivery_date": (
+                self.quote.delivery_deadline + timedelta(days=1)
+            ).isoformat(),
+        }
+
+        response = self.client.post(
+            reverse("supplier:proposal-submit", kwargs={"quote_id": self.quote.pk}),
+            payload,
+        )
+
+        self.assertEqual(response.status_code, 422)
+        self.assertContains(
+            response,
+            "Marca que não pode ser perdida",
+            status_code=422,
+        )
+        self.assertContains(response, "prazo limite da cotação", status_code=422)
+
+    def test_async_invalid_submission_returns_errors_by_field(self):
+        self.client.force_login(self.supplier_owner)
+        payload = {
+            **self.proposal_payload(),
+            "delivery_date": (
+                self.quote.delivery_deadline + timedelta(days=1)
+            ).isoformat(),
+        }
+
+        response = self.client.post(
+            reverse("supplier:proposal-submit", kwargs={"quote_id": self.quote.pk}),
+            payload,
+            headers={"accept": "application/json"},
+        )
+
+        self.assertEqual(response.status_code, 422)
+        self.assertFalse(response.json()["ok"])
+        self.assertIn("delivery_date", response.json()["errors"])
+
+    def test_async_valid_submission_returns_redirect_without_html_refresh(self):
+        self.client.force_login(self.supplier_requester)
+
+        response = self.client.post(
+            reverse("supplier:proposal-submit", kwargs={"quote_id": self.quote.pk}),
+            self.proposal_payload(),
+            headers={"accept": "application/json"},
+        )
+
+        replacement = Proposal.objects.get(
+            quote=self.quote,
+            supplier=self.supplier,
+            status=Proposal.Status.ACTIVE,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["redirect_url"],
+            reverse(
+                "supplier:proposal-detail",
+                kwargs={"proposal_id": replacement.pk},
+            ),
+        )

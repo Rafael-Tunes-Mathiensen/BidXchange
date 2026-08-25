@@ -3,6 +3,7 @@
 {% block title %}{{ page_title }} | BidXchange{% endblock %}
 
 {% block workspace_content %}
+  <div data-live-resource="{{ active_section }}">
   <header class="page-heading">
     <div>
       <p class="eyebrow">{{ eyebrow|default:"Área de trabalho" }}</p>
@@ -50,4 +51,5 @@
       {% endif %}
     {% endif %}
   </section>
+  </div>
 {% endblock %}

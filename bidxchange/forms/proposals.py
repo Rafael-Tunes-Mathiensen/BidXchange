@@ -34,6 +34,10 @@ class ProposalForm(forms.ModelForm):
     def __init__(self, *args, quote=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.quote = quote
+        delivery_widget = self.fields["delivery_date"].widget
+        delivery_widget.attrs["min"] = timezone.localdate().isoformat()
+        if quote is not None:
+            delivery_widget.attrs["max"] = quote.delivery_deadline.isoformat()
         self.fields["payment_terms"].help_text = (
             "Informe como e quando o pagamento será realizado, incluindo prazo, "
             "parcelas ou condições especiais."

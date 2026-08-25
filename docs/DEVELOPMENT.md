@@ -40,7 +40,8 @@ O servidor de desenvolvimento estara em `http://127.0.0.1:8000/`. O comando
 
 ## Banco de dados
 
-`compose.yaml` cria o banco `bidxchange` e o usuario de aplicacao `bidxchange`.
+`compose.yaml` cria o banco `bidxchange`, o usuario de aplicacao `bidxchange` e
+o Redis usado para distribuir eventos WebSocket.
 As credenciais sao exclusivas para desenvolvimento local e correspondem a
 `DATABASE_URL` de `.env.example`.
 
@@ -55,7 +56,7 @@ python manage.py showmigrations
 Para interromper o PostgreSQL sem apagar os dados:
 
 ```powershell
-docker compose stop database
+docker compose stop database redis
 ```
 
 `docker compose down --volumes` apaga definitivamente o banco local e so deve
@@ -85,6 +86,7 @@ $env:DJANGO_ENV = "production"
 $env:DJANGO_SECRET_KEY = "valor-do-gerenciador-de-segredos"
 $env:DJANGO_ALLOWED_HOSTS = "example.com,www.example.com"
 $env:DATABASE_URL = "postgresql://usuario:senha@host:5432/banco"
+$env:REDIS_URL = "rediss://usuario:senha@host:6379/0"
 $env:RESEND_API_KEY = "chave-com-permissao-somente-de-envio"
 $env:DEFAULT_FROM_EMAIL = "BidXchange <nao-responda@dominio-verificado.com>"
 python manage.py check --deploy
@@ -92,11 +94,11 @@ python manage.py collectstatic --noinput
 python manage.py migrate --noinput
 ```
 
-Em sistemas POSIX, instale `requirements/production.txt` e execute a aplicacao
-com Gunicorn:
+Em sistemas POSIX, instale `requirements/production.txt` e execute a aplicação
+ASGI com Daphne para servir HTTP e WebSocket no mesmo processo:
 
 ```text
-gunicorn config.wsgi:application
+daphne -b 0.0.0.0 -p 8000 config.asgi:application
 ```
 
 TLS, limites de corpo para uploads e restricoes de rede para `/admin/` devem

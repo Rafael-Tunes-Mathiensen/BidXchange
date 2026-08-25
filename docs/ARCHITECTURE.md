@@ -83,6 +83,21 @@ com `is_staff=True` são encaminhadas ao Django Admin antes da seleção do espa
 de trabalho; esse atributo nunca é usado para escolher entre instituição e
 fornecedor.
 
+## Atualizações em tempo real
+
+O endpoint ASGI `/ws/atualizacoes/` usa Django Channels com a autenticação da
+sessão. Cada conexão participa somente dos grupos do usuário, da organização
+ativa e do tipo autorizado de organização. Serviços de domínio publicam eventos
+com `transaction.on_commit()`, evitando anunciar alterações que ainda possam ser
+revertidas. Desenvolvimento e testes podem usar a camada em memória; produção
+exige `channels_redis` e `REDIS_URL` com TLS.
+
+O JavaScript atua como melhoria progressiva: notificações, contadores e regiões
+de listas são atualizados sem recarregar a página. Regiões que contêm formulário
+alterado não são substituídas, preservando o trabalho em andamento. A validação
+do navegador antecipa restrições, mas os Django Forms continuam sendo a fonte
+definitiva das regras e retornam erros por campo para envios assíncronos.
+
 ## Responsabilidades
 
 - `models/`: persistência, restrições e invariantes locais;

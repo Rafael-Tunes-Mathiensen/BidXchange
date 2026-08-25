@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from bidxchange.models import Notification
+from bidxchange.realtime import publish_event, user_group
+from bidxchange.routing import workspace_reverse
 
 
 def notify_organization(
@@ -33,4 +35,21 @@ def notify_organization(
         for membership in memberships
     ]
     Notification.objects.bulk_create(notifications)
+    for notification in notifications:
+        publish_event(
+            groups=[user_group(notification.recipient_id)],
+            payload={
+                "type": "notification.created",
+                "id": str(notification.pk),
+                "title": notification.title,
+                "description": notification.description,
+                "kind": notification.kind,
+                "url": workspace_reverse(
+                    organization,
+                    "notification-open",
+                    kwargs={"notification_id": notification.pk},
+                ),
+                "created_at": notification.created_at.isoformat(),
+            },
+        )
     return len(notifications)

@@ -92,6 +92,7 @@ if IS_PRODUCTION and (
 
 INSTALLED_APPS = [
     "anymail",
+    "daphne",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -133,6 +134,22 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
+
+REDIS_URL = os.getenv("REDIS_URL", "").strip()
+if IS_PRODUCTION and not REDIS_URL:
+    raise ImproperlyConfigured(
+        "A variável de ambiente obrigatória REDIS_URL não foi definida."
+    )
+CHANNEL_LAYERS = {
+    "default": (
+        {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {"hosts": [REDIS_URL]},
+        }
+        if REDIS_URL
+        else {"BACKEND": "channels.layers.InMemoryChannelLayer"}
+    )
+}
 
 DATABASE_URL = (
     required_env("DATABASE_URL")

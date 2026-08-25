@@ -223,7 +223,8 @@ class QuoteDetailView(WorkspaceView):
                     and self.quote.is_accepting_proposals
                 ),
                 "current_proposal": current_proposal,
-                "proposal_form": ProposalForm(
+                "proposal_form": kwargs.get("proposal_form")
+                or ProposalForm(
                     quote=self.quote,
                     initial=(
                         {

@@ -1,0 +1,60 @@
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
+from channels.testing import WebsocketCommunicator
+from django.contrib.auth import get_user_model
+from django.test import TransactionTestCase
+
+from accounts.membership import ACTIVE_ORGANIZATION_SESSION_KEY
+from accounts.models import Organization, OrganizationMembership
+from bidxchange.consumers import WorkspaceConsumer
+from bidxchange.realtime import user_group
+
+
+class WorkspaceConsumerTests(TransactionTestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            email="realtime@example.com",
+            full_name="Pessoa em Tempo Real",
+            password="Senha-Realtime-2026!",
+        )
+        self.organization = Organization.objects.create(
+            kind=Organization.Kind.INSTITUTION,
+            legal_name="Instituição WebSocket",
+            cnpj="12345678000888",
+            email="realtime-org@example.com",
+            address="Rua WebSocket, 1",
+        )
+        OrganizationMembership.objects.create(
+            organization=self.organization,
+            user=self.user,
+            role=OrganizationMembership.Role.OWNER,
+        )
+
+    def test_authenticated_member_receives_private_event(self):
+        async_to_sync(self._assert_private_event)()
+
+    async def _assert_private_event(self):
+        communicator = WebsocketCommunicator(WorkspaceConsumer.as_asgi(), "/")
+        communicator.scope["user"] = self.user
+        communicator.scope["session"] = {
+            ACTIVE_ORGANIZATION_SESSION_KEY: str(self.organization.pk)
+        }
+
+        connected, _ = await communicator.connect()
+        self.assertTrue(connected)
+        self.assertEqual(
+            await communicator.receive_json_from(),
+            {"type": "connection.ready"},
+        )
+        await get_channel_layer().group_send(
+            user_group(self.user.pk),
+            {
+                "type": "realtime.event",
+                "payload": {"type": "notification.created", "title": "Nova oferta"},
+            },
+        )
+        self.assertEqual(
+            await communicator.receive_json_from(),
+            {"type": "notification.created", "title": "Nova oferta"},
+        )
+        await communicator.disconnect()

@@ -5,7 +5,7 @@ import json
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.views import View
@@ -89,15 +89,23 @@ class ProposalSubmitView(LoginRequiredMixin, View):
         )
         form = ProposalForm(request.POST, quote=quote)
         if not form.is_valid():
-            for errors in form.errors.values():
-                for error in errors:
-                    messages.error(request, error)
-            return redirect(
-                workspace_reverse(
-                    membership.organization,
-                    "quote-detail",
-                    kwargs={"quote_id": quote.pk},
+            if request.headers.get("Accept") == "application/json":
+                return JsonResponse(
+                    {"ok": False, "errors": form.errors.get_json_data()},
+                    status=422,
                 )
+            from bidxchange.views.quotes import QuoteDetailView
+
+            detail_view = QuoteDetailView(
+                template_name="bidxchange/supplier/quotes/detail.html"
+            )
+            detail_view.setup(request, quote_id=quote.pk)
+            detail_view.membership = membership
+            detail_view.quote = quote
+            detail_view.page_title = quote.title
+            return detail_view.render_to_response(
+                detail_view.get_context_data(proposal_form=form),
+                status=422,
             )
         try:
             proposal, previous = submit_proposal(
@@ -116,13 +124,14 @@ class ProposalSubmitView(LoginRequiredMixin, View):
             if previous
             else "Proposta enviada com sucesso.",
         )
-        return redirect(
-            workspace_reverse(
-                membership.organization,
-                "proposal-detail",
-                kwargs={"proposal_id": proposal.pk},
-            )
+        redirect_url = workspace_reverse(
+            membership.organization,
+            "proposal-detail",
+            kwargs={"proposal_id": proposal.pk},
         )
+        if request.headers.get("Accept") == "application/json":
+            return JsonResponse({"ok": True, "redirect_url": redirect_url})
+        return redirect(redirect_url)
 
 
 class ProposalDetailView(WorkspaceView):

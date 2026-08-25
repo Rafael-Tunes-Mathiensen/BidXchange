@@ -46,6 +46,7 @@ DJANGO_SECRET_KEY=<chave-aleatoria-longa>
 DJANGO_ALLOWED_HOSTS=<nome-do-app>.azurewebsites.net
 DJANGO_CSRF_TRUSTED_ORIGINS=https://<nome-do-app>.azurewebsites.net
 DATABASE_URL=<url-do-neon-com-sslmode-require>
+REDIS_URL=<url-tls-rediss-do-provedor-redis>
 DJANGO_TRUST_X_FORWARDED_PROTO=true
 RESEND_API_KEY=<chave-do-resend>
 DEFAULT_FROM_EMAIL=BidXchange <nao-responda@seu-dominio.com>
@@ -56,13 +57,18 @@ SCM_DO_BUILD_DURING_DEPLOYMENT=true
 links de confirmação, redefinição de senha e convites. O domínio do remetente
 precisa estar verificado no Resend.
 
+`REDIS_URL` é obrigatória para que eventos em tempo real funcionem entre todas
+as instâncias. Use um Redis gerenciado com TLS (`rediss://`). No App Service,
+habilite também **Web sockets** em **Settings > Configuration > General
+settings**.
+
 Em **Settings > Configuration > General settings**, defina o *Startup Command*:
 
 ```text
 startup.txt
 ```
 
-O arquivo está versionado no repositório e inicia o Django com Gunicorn.
+O arquivo está versionado no repositório e inicia o Django ASGI com Daphne.
 
 ## 5. Primeiro deploy
 

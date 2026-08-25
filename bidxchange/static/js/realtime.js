@@ -1,0 +1,295 @@
+"use strict";
+
+(() => {
+  const workspace = document.querySelector(".workspace-shell");
+  const asyncForms = [...document.querySelectorAll("[data-async-form]")];
+
+  const markFormsAsDirty = () => {
+    document.querySelectorAll("form").forEach((form) => {
+      form.addEventListener("input", () => {
+        form.dataset.dirty = "true";
+      });
+      form.addEventListener("change", () => {
+        form.dataset.dirty = "true";
+      });
+    });
+  };
+
+  const resetSubmittingState = (form) => {
+    delete form.dataset.submitting;
+    delete form.dataset.asyncSubmitting;
+    form.querySelectorAll(".is-submitting").forEach((button) => {
+      button.classList.remove("is-submitting");
+      button.removeAttribute("aria-busy");
+      button.disabled = false;
+    });
+  };
+
+  const setFormStatus = (form, message, tone = "danger") => {
+    const status = form.querySelector("[data-form-status]");
+    if (!status) return;
+    status.hidden = !message;
+    status.textContent = message;
+    status.className = `form-status form-status--${tone}`;
+  };
+
+  const clearServerErrors = (form) => {
+    form.querySelectorAll("[data-field-errors]").forEach((container) => {
+      container.replaceChildren();
+    });
+    form.querySelectorAll('[aria-invalid="true"]').forEach((field) => {
+      field.removeAttribute("aria-invalid");
+      const ids = (field.getAttribute("aria-describedby") || "")
+        .split(/\s+/)
+        .filter((id) => id && !id.startsWith("async-error-"));
+      if (ids.length) field.setAttribute("aria-describedby", ids.join(" "));
+      else field.removeAttribute("aria-describedby");
+    });
+    setFormStatus(form, "");
+  };
+
+  const renderServerErrors = (form, errors) => {
+    clearServerErrors(form);
+    let firstInvalidField = null;
+    Object.entries(errors || {}).forEach(([fieldName, fieldErrors], fieldIndex) => {
+      const messages = fieldErrors.map((error) => error.message).filter(Boolean);
+      if (fieldName === "__all__") {
+        setFormStatus(form, messages.join(" "));
+        return;
+      }
+      const field = form.elements.namedItem(fieldName);
+      const container = form.querySelector(`[data-field-errors="${fieldName}"]`);
+      if (!field || !container) return;
+      messages.forEach((message, errorIndex) => {
+        const error = document.createElement("p");
+        error.className = "field-error";
+        error.id = `async-error-${fieldIndex}-${errorIndex}`;
+        error.textContent = message;
+        container.appendChild(error);
+        const describedBy = new Set(
+          (field.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean),
+        );
+        describedBy.add(error.id);
+        field.setAttribute("aria-describedby", [...describedBy].join(" "));
+      });
+      field.setAttribute("aria-invalid", "true");
+      firstInvalidField ||= field;
+    });
+    setFormStatus(form, "Revise os campos indicados antes de enviar.");
+    firstInvalidField?.focus();
+  };
+
+  const setupAsyncForms = () => {
+    asyncForms.forEach((form) => {
+      form.addEventListener(
+        "invalid",
+        () => setFormStatus(form, "Revise o campo indicado antes de enviar."),
+        true,
+      );
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!form.checkValidity()) {
+          form.reportValidity();
+          resetSubmittingState(form);
+          return;
+        }
+        if (form.dataset.asyncSubmitting === "true") return;
+
+        clearServerErrors(form);
+        form.dataset.asyncSubmitting = "true";
+        const submitter = event.submitter || form.querySelector('[type="submit"]');
+        if (submitter) {
+          submitter.disabled = true;
+          submitter.classList.add("is-submitting");
+          submitter.setAttribute("aria-busy", "true");
+        }
+        setFormStatus(form, "Validando e enviando…", "info");
+
+        try {
+          const response = await fetch(form.action || window.location.href, {
+            method: (form.method || "post").toUpperCase(),
+            body: new FormData(form),
+            headers: { Accept: "application/json" },
+            credentials: "same-origin",
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (response.status === 422) {
+            renderServerErrors(form, payload.errors);
+            return;
+          }
+          if (!response.ok || !payload.ok) {
+            setFormStatus(
+              form,
+              response.status === 403
+                ? "Sua conta não tem permissão para concluir esta ação."
+                : "Não foi possível enviar agora. Seus dados continuam preenchidos.",
+            );
+            return;
+          }
+          delete form.dataset.dirty;
+          setFormStatus(form, "Proposta validada. Abrindo o registro…", "success");
+          window.location.assign(payload.redirect_url);
+        } catch (error) {
+          setFormStatus(
+            form,
+            navigator.onLine
+              ? "A conexão falhou. Tente novamente; seus dados foram preservados."
+              : "Você está offline. Reconecte-se e tente novamente; nada foi apagado.",
+          );
+        } finally {
+          resetSubmittingState(form);
+        }
+      });
+    });
+  };
+
+  const ensureRealtimeStack = () => {
+    let stack = document.querySelector("[data-realtime-stack]");
+    if (stack) return stack;
+    stack = document.createElement("div");
+    stack.className = "realtime-stack";
+    stack.dataset.realtimeStack = "";
+    stack.setAttribute("aria-live", "polite");
+    stack.setAttribute("aria-label", "Atualizações em tempo real");
+    document.body.appendChild(stack);
+    return stack;
+  };
+
+  const showRealtimeNotice = (message, url = "") => {
+    const notice = document.createElement(url ? "a" : "div");
+    notice.className = "realtime-notice";
+    if (url) notice.href = url;
+    const copy = document.createElement("span");
+    copy.textContent = message;
+    notice.appendChild(copy);
+    const dismiss = document.createElement("button");
+    dismiss.type = "button";
+    dismiss.setAttribute("aria-label", "Dispensar atualização");
+    dismiss.textContent = "×";
+    dismiss.addEventListener("click", (event) => {
+      event.preventDefault();
+      notice.remove();
+    });
+    notice.appendChild(dismiss);
+    ensureRealtimeStack().prepend(notice);
+    window.setTimeout(() => notice.remove(), 10000);
+  };
+
+  const updateNotificationBadge = () => {
+    const link = document.querySelector(".topbar-notifications");
+    if (!link) return;
+    let badge = link.querySelector(".topbar-notifications__badge");
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.className = "topbar-notifications__badge";
+      link.appendChild(badge);
+    }
+    const count = Number.parseInt(badge.textContent || "0", 10) + 1;
+    badge.textContent = String(count);
+    badge.setAttribute("aria-label", `${count} notificações não lidas`);
+  };
+
+  const prependNotification = (event) => {
+    const list = document.querySelector(".notification-list");
+    if (!list) return;
+    list.querySelector(".empty-state")?.remove();
+    const item = document.createElement("a");
+    item.className = "notification-item is-unread";
+    item.href = event.url;
+    const dot = document.createElement("span");
+    dot.className = "workspace-context__dot";
+    dot.setAttribute("aria-hidden", "true");
+    const content = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = event.title;
+    const description = document.createElement("p");
+    description.textContent = event.description;
+    content.append(title, description);
+    const time = document.createElement("time");
+    time.dateTime = event.created_at;
+    time.textContent = "agora";
+    item.append(dot, content, time);
+    list.prepend(item);
+  };
+
+  const resourceFromNotification = (kind = "") => {
+    if (kind.startsWith("proposal.")) return "proposals";
+    if (kind.startsWith("quote.")) return "quotes";
+    if (kind.startsWith("message.")) return "messages";
+    return "";
+  };
+
+  const refreshLiveRegions = async (resource) => {
+    if (!resource) return;
+    const regions = [...document.querySelectorAll("[data-live-resource]")].filter(
+      (region) => region.dataset.liveResource.split(/\s+/).includes(resource),
+    );
+    const safeRegions = regions.filter(
+      (region) => !region.querySelector('form[data-dirty="true"]'),
+    );
+    if (safeRegions.length === 0) return;
+    try {
+      const response = await fetch(window.location.href, {
+        headers: { "X-Realtime-Refresh": "1" },
+        credentials: "same-origin",
+      });
+      if (!response.ok) return;
+      const incoming = new DOMParser().parseFromString(await response.text(), "text/html");
+      const replacements = [...incoming.querySelectorAll("[data-live-resource]")];
+      safeRegions.forEach((region) => {
+        const replacement = replacements.find(
+          (candidate) => candidate.dataset.liveResource === region.dataset.liveResource,
+        );
+        if (replacement) region.replaceWith(replacement);
+      });
+    } catch (error) {
+      // A notificação continua disponível mesmo se a atualização parcial falhar.
+    }
+  };
+
+  const setupRealtime = () => {
+    if (!workspace || !("WebSocket" in window)) return;
+    let retries = 0;
+    let socket;
+    let retryTimer;
+
+    const connect = () => {
+      const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+      socket = new WebSocket(`${protocol}://${window.location.host}/ws/atualizacoes/`);
+      socket.addEventListener("open", () => {
+        retries = 0;
+        document.documentElement.dataset.realtime = "connected";
+      });
+      socket.addEventListener("message", (message) => {
+        const event = JSON.parse(message.data);
+        if (event.type === "notification.created") {
+          updateNotificationBadge();
+          prependNotification(event);
+          showRealtimeNotice(event.title, event.url);
+          refreshLiveRegions(resourceFromNotification(event.kind));
+        } else if (event.type === "resource.changed") {
+          showRealtimeNotice(event.message);
+          refreshLiveRegions(event.resource);
+        }
+      });
+      socket.addEventListener("close", (event) => {
+        document.documentElement.dataset.realtime = "disconnected";
+        if (event.code === 4403) return;
+        retries += 1;
+        retryTimer = window.setTimeout(connect, Math.min(1000 * 2 ** retries, 30000));
+      });
+    };
+
+    connect();
+    window.addEventListener("pagehide", () => {
+      window.clearTimeout(retryTimer);
+      socket?.close(1000);
+    });
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    markFormsAsDirty();
+    setupAsyncForms();
+    setupRealtime();
+  });
+})();
