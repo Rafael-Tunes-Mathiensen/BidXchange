@@ -1,4 +1,3 @@
 -r base.txt
 
-gunicorn==26.0.0
 whitenoise[brotli]==6.12.0

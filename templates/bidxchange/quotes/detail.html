@@ -4,7 +4,7 @@
 
 {% block workspace_content %}
   <nav class="breadcrumbs" aria-label="Navegação estrutural">
-    <a href="{% url 'quotes:list' %}">Cotações</a><span aria-hidden="true">/</span><span aria-current="page">{{ quote.code }}</span>
+    <a href="{% url workspace_routes.quote_list %}">Cotações</a><span aria-hidden="true">/</span><span aria-current="page">{{ quote.code }}</span>
   </nav>
   <header class="page-heading">
     <div>
@@ -13,10 +13,10 @@
       <p>{{ page_description }}</p>
     </div>
     <div class="button-row">
-      {% if can_manage_quote and quote.status == "DRAFT" %}<a class="button" href="{% url 'quotes:update' quote.id %}">Editar e publicar</a>{% endif %}
+      {% if can_manage_quote and quote.status == "DRAFT" %}<a class="button" href="{% url 'institution:quote-update' quote.id %}">Editar e publicar</a>{% endif %}
       {% if can_compare %}<a class="button" href="{{ compare_url }}">Comparar propostas</a>{% endif %}
       {% if can_manage_quote and quote.status == "OPEN" or can_manage_quote and quote.status == "DRAFT" %}
-        <form method="post" action="{% url 'quotes:close' quote.id %}" data-confirm-message="{% if quote.status == 'DRAFT' %}Cancelar este rascunho? Ele não poderá ser recuperado.{% else %}Encerrar esta cotação? Ela deixará de receber novas propostas.{% endif %}">
+        <form method="post" action="{% url 'institution:quote-close' quote.id %}" data-confirm-message="{% if quote.status == 'DRAFT' %}Cancelar este rascunho? Ele não poderá ser recuperado.{% else %}Encerrar esta cotação? Ela deixará de receber novas propostas.{% endif %}">
           {% csrf_token %}
           <button class="button button--secondary" type="submit">{% if quote.status == "DRAFT" %}Cancelar rascunho{% else %}Encerrar cotação{% endif %}</button>
         </form>
@@ -24,7 +24,7 @@
     </div>
   </header>
 
-  <section class="summary-strip" aria-label="Resumo da cotação">
+  <section class="summary-strip" aria-label="Resumo da cotação" data-live-resource="quotes proposals">
     {% for label, value in facts %}<div><p>{{ label }}</p><strong class="summary-strip__compact">{{ value }}</strong></div>{% endfor %}
   </section>
 
@@ -45,14 +45,15 @@
         <p class="eyebrow">Sua oferta</p>
         <h2 id="proposal-title">{% if current_proposal %}Atualizar proposta{% else %}Enviar proposta{% endif %}</h2>
         {% if current_proposal %}<p class="form-note">Uma atualização preserva a proposta anterior no histórico.</p>{% endif %}
-        <form class="form-stack" method="post" action="{% url 'proposals:submit' quote.id %}">
+        <form class="form-stack" method="post" action="{% url 'supplier:proposal-submit' quote.id %}" data-async-form data-form-name="proposta">
           {% csrf_token %}
+          <div class="form-status" data-form-status role="status" aria-live="polite" hidden></div>
           {% for field in proposal_form %}
             <div class="field-group {% if field.field.widget.input_type == 'checkbox' %}field-group--checkbox{% endif %}">
               <label for="{{ field.id_for_label }}">{{ field.label }}</label>
               {{ field }}
               {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
-              {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+              <div data-field-errors="{{ field.name }}">{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
             </div>
           {% endfor %}
           <button class="button" type="submit">{% if current_proposal %}Atualizar oferta{% else %}Enviar oferta{% endif %}</button>
@@ -63,7 +64,7 @@
         <p class="eyebrow">Sua proposta</p>
         <h2>{{ current_proposal.get_status_display }}</h2>
         <p>Valor enviado: {{ current_proposal.amount }}</p>
-        <a class="text-link" href="{% url 'proposals:detail' current_proposal.id %}">Ver proposta {% include "accounts/partials/icon.html" with icon="arrow" %}</a>
+        <a class="text-link" href="{% url 'supplier:proposal-detail' current_proposal.id %}">Ver proposta {% include "accounts/partials/icon.html" with icon="arrow" %}</a>
       </aside>
     {% else %}
       <aside class="activity-panel">

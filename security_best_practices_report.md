@@ -15,7 +15,7 @@ Não foram encontrados segredos reais versionados no checkout ou no histórico G
 
 - Regra: DJANGO-AUTH-001 / DJANGO-DEPLOY-001
 - Severidade anterior: Alta
-- Local corrigido: `docs/AZURE_DEPLOY.md`; `apps/accounts/management/commands/bootstrap_test_account.py`
+- Local corrigido: `docs/VERCEL_DEPLOY.md`; `apps/accounts/management/commands/bootstrap_test_account.py`
 - Evidência original: a documentação de primeiro deploy mandava executar `python manage.py bootstrap_test_account`; o comando criava usuários ativos com senhas padrão para duas contas de demonstração:
 
   ```python

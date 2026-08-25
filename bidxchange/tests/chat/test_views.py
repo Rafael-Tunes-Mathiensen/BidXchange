@@ -95,13 +95,19 @@ class ChatViewTests(TestCase):
         self.client.force_login(self.institution_user)
 
         response = self.client.post(
-            reverse("chat:thread", kwargs={"conversation_id": self.conversation.pk}),
+            reverse(
+                "institution:chat-thread",
+                kwargs={"conversation_id": self.conversation.pk},
+            ),
             {"content": "Podemos confirmar o prazo de entrega?"},
         )
 
         self.assertRedirects(
             response,
-            reverse("chat:thread", kwargs={"conversation_id": self.conversation.pk}),
+            reverse(
+                "institution:chat-thread",
+                kwargs={"conversation_id": self.conversation.pk},
+            ),
         )
         self.assertEqual(
             Message.objects.filter(conversation=self.conversation).count(), 1
@@ -123,14 +129,17 @@ class ChatViewTests(TestCase):
         self.client.force_login(self.outsider)
 
         response = self.client.get(
-            reverse("chat:thread", kwargs={"conversation_id": self.conversation.pk})
+            reverse(
+                "institution:chat-thread",
+                kwargs={"conversation_id": self.conversation.pk},
+            )
         )
 
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.status_code, 403)
 
     def test_chat_template_loads_namespaced_stylesheet(self):
         self.client.force_login(self.supplier_user)
 
-        response = self.client.get(reverse("chat:inbox"))
+        response = self.client.get(reverse("supplier:chat-inbox"))
 
         self.assertContains(response, "/static/css/chat.css")

@@ -70,7 +70,7 @@ class SignupFlowTests(TestCase):
         self.assertEqual(self.client.get(confirmation_path).status_code, 200)
         confirmation_response = self.client.post(confirmation_path)
 
-        self.assertRedirects(confirmation_response, reverse("dashboard:index"))
+        self.assertRedirects(confirmation_response, reverse("institution:dashboard"))
         user.refresh_from_db()
         self.assertTrue(user.is_active)
         self.assertIsNotNone(user.email_verified_at)
@@ -134,5 +134,20 @@ class SignupFlowTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, reverse("dashboard:index"))
+        self.assertRedirects(response, reverse("core:workspace-unavailable"))
         self.assertEqual(str(self.client.session["_auth_user_id"]), str(user.pk))
+
+    def test_authenticated_user_without_organization_can_open_signup_forms(self):
+        user = get_user_model().objects.create_user(
+            email="sem-organizacao-cadastro@example.com",
+            full_name="Cadastro sem Organização",
+        )
+        self.client.force_login(user)
+
+        institution = self.client.get(reverse("accounts:signup-institution"))
+        supplier = self.client.get(reverse("accounts:signup-supplier"))
+
+        self.assertEqual(institution.status_code, 200)
+        self.assertEqual(supplier.status_code, 200)
+        self.assertContains(institution, "Instituicao")
+        self.assertContains(supplier, "Fornecedor")

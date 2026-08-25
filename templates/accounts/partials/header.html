@@ -6,9 +6,18 @@
 
     <nav class="desktop-nav" aria-label="Navegação principal">
       {% if user.is_authenticated %}
-        <a href="{% url 'dashboard:index' %}">Painel</a>
-        <a href="{% url 'quotes:list' %}">Cotações</a>
-        <a href="{% url 'core:notifications' %}">Notificações</a>
+        {% if not user.is_staff %}
+          <a href="{% url 'core:workspace-quotes' %}">Cotações</a>
+          <a href="{% url 'core:workspace-notifications' %}">Notificações</a>
+        {% endif %}
+        <span class="site-account" aria-label="Logado como {{ user.email }}">
+          <span class="site-account__avatar" aria-hidden="true">{{ user.email|first|upper }}</span>
+          <span class="site-account__copy">
+            <strong>{{ user.get_full_name|default:user.email }}</strong>
+            <small>{% if user.is_staff %}Administrador{% else %}Conta ativa{% endif %}</small>
+          </span>
+        </span>
+        <a href="{% url 'core:workspace-entry' %}">{% if user.is_staff %}Abrir Admin{% else %}Painel{% endif %}</a>
         <form action="{% url 'accounts:logout' %}" method="post">
           {% csrf_token %}
           <button class="button button--quiet" type="submit">Sair</button>
@@ -25,9 +34,18 @@
       <summary aria-label="Menu de navegação">Menu</summary>
       <nav aria-label="Navegação móvel">
         {% if user.is_authenticated %}
-          <a href="{% url 'dashboard:index' %}">Painel</a>
-          <a href="{% url 'quotes:list' %}">Cotações</a>
-          <a href="{% url 'core:notifications' %}">Notificações</a>
+          <span class="site-account site-account--mobile" aria-label="Logado como {{ user.email }}">
+            <span class="site-account__avatar" aria-hidden="true">{{ user.email|first|upper }}</span>
+            <span class="site-account__copy">
+              <strong>{{ user.get_full_name|default:user.email }}</strong>
+              <small>{% if user.is_staff %}Administrador{% else %}Conta ativa{% endif %}</small>
+            </span>
+          </span>
+          <a href="{% url 'core:workspace-entry' %}">{% if user.is_staff %}Abrir Admin{% else %}Painel{% endif %}</a>
+          {% if not user.is_staff %}
+            <a href="{% url 'core:workspace-quotes' %}">Cotações</a>
+            <a href="{% url 'core:workspace-notifications' %}">Notificações</a>
+          {% endif %}
           <form action="{% url 'accounts:logout' %}" method="post">
             {% csrf_token %}
             <button class="button button--quiet" type="submit">Sair</button>

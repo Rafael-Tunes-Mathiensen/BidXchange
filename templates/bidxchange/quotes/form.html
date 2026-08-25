@@ -9,10 +9,10 @@
       <h1>{{ page_title }}</h1>
       <p>{{ page_description }}</p>
     </div>
-    <a class="button button--secondary" href="{% url 'quotes:list' %}">Cancelar</a>
+    <a class="button button--secondary" href="{% url 'institution:quote-list' %}">Cancelar</a>
   </header>
 
-  <form class="form-surface form-stack" method="post" novalidate>
+  <form class="form-surface form-stack" method="post" data-validate-form data-form-kind="quote">
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="notice notice--danger">{{ form.non_field_errors }}</div>{% endif %}
     <fieldset>

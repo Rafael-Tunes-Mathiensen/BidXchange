@@ -5,6 +5,7 @@ from django.shortcuts import redirect
 from django.views import View
 
 from accounts.membership import get_active_membership
+from bidxchange.routing import redirect_to_workspace
 
 
 class OrganizationSwitchView(View):
@@ -19,7 +20,7 @@ class OrganizationSwitchView(View):
                 "A conta administradora utiliza o acesso global do sistema e não "
                 "alterna entre organizações.",
             )
-            return redirect("dashboard:index")
+            return redirect_to_workspace(request)
 
         membership = get_active_membership(
             request,
@@ -30,4 +31,4 @@ class OrganizationSwitchView(View):
             request,
             f"Agora você está atuando como {membership.organization}.",
         )
-        return redirect("dashboard:index")
+        return redirect_to_workspace(request)

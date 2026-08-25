@@ -4,10 +4,10 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
-from django.urls import reverse
 from django.utils import timezone
 
 from bidxchange.models import Conversation, Proposal, Quote
+from bidxchange.routing import workspace_reverse
 from bidxchange.services import notify_organization, record_audit
 
 DECISION_CRITERIA = ("invoice", "price", "delivery")
@@ -252,7 +252,11 @@ def submit_proposal(*, proposal, quote, supplier, actor, request=None):
         title="Nova proposta recebida",
         description=f"{supplier} enviou uma oferta para {locked_quote.title}.",
         kind="proposal.submitted",
-        target_url=reverse("quotes:detail", kwargs={"quote_id": locked_quote.pk}),
+        target_url=workspace_reverse(
+            locked_quote.institution,
+            "quote-detail",
+            kwargs={"quote_id": locked_quote.pk},
+        ),
     )
     return proposal, previous
 
@@ -322,7 +326,11 @@ def select_winning_proposal(
         title="Sua proposta foi selecionada",
         description=f"A proposta para {quote.title} foi escolhida.",
         kind="proposal.selected",
-        target_url=reverse("chat:thread", kwargs={"conversation_id": conversation.pk}),
+        target_url=workspace_reverse(
+            proposal.supplier,
+            "chat-thread",
+            kwargs={"conversation_id": conversation.pk},
+        ),
     )
     return proposal, conversation
 

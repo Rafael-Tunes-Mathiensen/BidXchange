@@ -5,7 +5,6 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
@@ -22,6 +21,7 @@ from bidxchange.models import (
     Quote,
 )
 from bidxchange.policies.quotes import can_manage_poll
+from bidxchange.routing import workspace_reverse
 from bidxchange.selectors.quotes import favorite_suppliers_for, polls_for
 from bidxchange.services.quotes import cast_poll_vote, create_poll, toggle_favorite
 from bidxchange.views.workspace import SectionView, WorkspaceView
@@ -101,7 +101,7 @@ class FavoriteToggleView(LoginRequiredMixin, View):
             allowed_hosts={request.get_host()},
             require_https=request.is_secure(),
         ):
-            next_url = reverse("core:favorites")
+            next_url = workspace_reverse(membership.organization, "favorites")
         return redirect(next_url)
 
 
@@ -129,7 +129,9 @@ class VotesView(SectionView):
                 ),
                 "status": poll.effective_status_label,
                 "tone": "primary" if poll.is_open else "neutral",
-                "url": reverse("core:poll-detail", kwargs={"poll_id": poll.pk}),
+                "url": self.workspace_reverse(
+                    "poll-detail", kwargs={"poll_id": poll.pk}
+                ),
             }
             for poll in polls
         )
@@ -185,7 +187,9 @@ class PollCreateView(WorkspaceView):
             request=request,
         )
         messages.success(request, "Votação interna criada.")
-        return redirect("core:poll-detail", poll_id=poll.pk)
+        return redirect(
+            self.workspace_reverse("poll-detail", kwargs={"poll_id": poll.pk})
+        )
 
 
 class PollDetailView(WorkspaceView):
@@ -248,4 +252,6 @@ class PollDetailView(WorkspaceView):
             request=request,
         )
         messages.success(request, "Voto registrado.")
-        return redirect("core:poll-detail", poll_id=self.poll.pk)
+        return redirect(
+            self.workspace_reverse("poll-detail", kwargs={"poll_id": self.poll.pk})
+        )

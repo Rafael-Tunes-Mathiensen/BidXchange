@@ -3,10 +3,10 @@
 {% block title %}Visão geral | BidXchange{% endblock %}
 
 {% block workspace_content %}
-  <div class="dashboard-overview">
+  <div class="dashboard-overview" data-live-resource="quotes proposals">
     <header class="page-heading page-heading--dashboard">
       <div><p class="eyebrow">Hoje · {{ today|date:"d \d\e F" }}</p><h1>{{ page_title }}</h1><p>{{ page_description }}</p></div>
-      {% if can_create_quote %}<a class="button" href="{% url 'quotes:create' %}">Nova cotação</a>{% endif %}
+      {% if can_create_quote %}<a class="button" href="{% url workspace_routes.quote_create %}">Nova cotação</a>{% endif %}
     </header>
 
     {% if workspace_membership %}
@@ -22,12 +22,12 @@
       </aside>
 
       <section class="dashboard-primary" aria-labelledby="recent-title">
-        <div class="section-heading"><div><p class="eyebrow">Acompanhamento</p><h2 id="recent-title">Cotações recentes</h2></div><a href="{% url 'quotes:list' %}">Ver todas</a></div>
+        <div class="section-heading"><div><p class="eyebrow">Acompanhamento</p><h2 id="recent-title">Cotações recentes</h2></div><a href="{% url workspace_routes.quote_list %}">Ver todas</a></div>
         <div class="quote-list">
           {% for quote in recent_quotes %}
             <a href="{{ quote.url }}"><span><small>{{ quote.code }}</small><strong>{{ quote.title }}</strong></span><span>{{ quote.offers }}</span><span class="status-badge status-badge--{{ quote.tone }}">{{ quote.status }}</span><span aria-hidden="true">{% include "accounts/partials/icon.html" with icon="arrow" %}</span></a>
           {% empty %}
-            {% url 'quotes:create' as create_quote_url %}
+            {% url workspace_routes.quote_create as create_quote_url %}
             {% if can_create_quote %}
               {% include "accounts/partials/empty_state.html" with empty_icon="records" empty_title="Sua primeira cotação começa aqui" empty_message="Publique uma necessidade para receber e comparar propostas de fornecedores." empty_action_url=create_quote_url empty_action_label="Criar cotação" %}
             {% else %}

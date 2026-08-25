@@ -22,6 +22,10 @@ from django.views.generic import FormView, TemplateView
 
 from accounts.services import register_organization
 from bidxchange.models import AuditEvent
+from bidxchange.routing import (
+    redirect_to_workspace,
+    workspace_entry_url,
+)
 
 from .dtos import LoginAttemptDTO, OrganizationRegistrationDTO
 from .emails import digest_token, send_email_verification
@@ -31,6 +35,7 @@ from .forms import (
     InvitationSignupForm,
     OrganizationSignupForm,
 )
+from .membership import get_active_membership
 from .models import (
     EmailVerificationToken,
     Organization,
@@ -79,6 +84,12 @@ class RateLimitedLoginView(auth_views.LoginView):
         cache.delete(self.get_rate_limit_key())
         return super().form_valid(form)
 
+    def get_success_url(self):
+        redirect_url = self.get_redirect_url()
+        if redirect_url:
+            return redirect_url
+        return workspace_entry_url(self.request)
+
 
 class SignupChoiceView(TemplateView):
     template_name = "accounts/signup_choice.html"
@@ -94,8 +105,8 @@ class SignupView(FormView):
     organization_kind = None
 
     def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated:
-            return redirect("dashboard:index")
+        if request.user.is_authenticated and get_active_membership(request) is not None:
+            return redirect_to_workspace(request)
         return super().dispatch(request, *args, **kwargs)
 
     def get_form_kwargs(self):
@@ -266,7 +277,7 @@ class EmailConfirmationView(TemplateView):
 
         login(request, user)
         messages.success(request, "E-mail confirmado. Sua conta esta pronta para uso.")
-        return redirect("dashboard:index")
+        return redirect_to_workspace(request)
 
 
 class TeamInvitationAcceptView(TemplateView):
@@ -409,4 +420,4 @@ class TeamInvitationAcceptView(TemplateView):
         if created_user:
             login(request, user)
         messages.success(request, f"Voce agora faz parte de {invitation.organization}.")
-        return redirect("dashboard:index")
+        return redirect_to_workspace(request)

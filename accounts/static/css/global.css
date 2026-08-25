@@ -327,6 +327,51 @@ h3 {
   margin-left: auto;
 }
 
+.site-account {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.site-account__avatar {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+  border: 1px solid var(--primary-dark);
+  color: var(--primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  place-items: center;
+}
+
+.site-account__copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+  line-height: 1.15;
+}
+
+.site-account__copy strong {
+  max-width: 11rem;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-account__copy small {
+  color: var(--muted);
+  font-size: 0.66rem;
+}
+
+.site-account--mobile {
+  margin-bottom: 0.5rem;
+}
+
 .desktop-nav > a:not(.button) {
   position: relative;
     color: #b7cadc;
@@ -824,6 +869,78 @@ h3 {
     color: var(--danger);
     font-size: 0.82rem;
     font-weight: 650;
+}
+
+.form-status {
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: var(--surface-subtle);
+  font-size: 0.875rem;
+}
+
+.form-status--danger {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.form-status--success {
+  border-color: var(--success);
+  color: var(--success);
+  background: var(--success-soft);
+}
+
+.form-status--info {
+  border-color: var(--info);
+  color: var(--ink);
+  background: var(--info-soft);
+}
+
+[aria-invalid="true"] {
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 3px var(--danger-soft) !important;
+}
+
+.realtime-stack {
+  position: fixed;
+  z-index: 100;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  display: grid;
+  width: min(26rem, calc(100vw - 2rem));
+  gap: 0.65rem;
+}
+
+.realtime-notice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--primary-dark);
+  color: var(--ink);
+  background: var(--surface-subtle);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-decoration: none;
+}
+
+.realtime-notice:hover {
+  color: var(--ink);
+  border-color: var(--primary);
+}
+
+.realtime-notice button {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  background: transparent;
+  font-size: 1.35rem;
+  cursor: pointer;
 }
 
 .form-note,

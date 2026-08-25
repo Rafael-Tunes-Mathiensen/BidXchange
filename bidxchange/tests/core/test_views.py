@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
+from accounts.models import Organization, OrganizationMembership
 from accounts.public_views import permission_denied
 from accounts.public_views import server_error as render_500
 from bidxchange.models import Notification
@@ -26,6 +27,23 @@ class HomeViewTests(TestCase):
         self.assertNotIn(
             "https://cdn.jsdelivr.net", response.headers["Content-Security-Policy"]
         )
+
+    def test_authenticated_admin_can_open_admin_or_logout_from_home(self):
+        admin_user = get_user_model().objects.create_user(
+            email="admin@example.com",
+            full_name="Administração BidXchange",
+            is_staff=True,
+        )
+        self.client.force_login(admin_user)
+
+        response = self.client.get(reverse("core:home"))
+
+        self.assertContains(response, "Administração BidXchange")
+        self.assertContains(response, "Administrador")
+        self.assertContains(response, f'href="{reverse("core:workspace-entry")}"')
+        self.assertContains(response, f'action="{reverse("accounts:logout")}"')
+        self.assertContains(response, "Abrir Admin")
+        self.assertContains(response, "Sair")
 
 
 class ErrorPageTests(TestCase):
@@ -70,6 +88,20 @@ class HealthCheckTests(TestCase):
 
 
 class PublicHelpPagesTests(TestCase):
+    def test_public_login_and_signup_aliases_point_to_accounts_pages(self):
+        self.assertRedirects(
+            self.client.get("/login/"),
+            reverse("accounts:login"),
+        )
+        self.assertRedirects(
+            self.client.get("/cadastro/"),
+            reverse("accounts:signup"),
+        )
+        self.assertRedirects(
+            self.client.get("/conta/"),
+            reverse("accounts:login"),
+        )
+
     def test_support_is_a_public_html_page(self):
         support = self.client.get(reverse("core:support"))
 
@@ -77,7 +109,7 @@ class PublicHelpPagesTests(TestCase):
         self.assertContains(support, "Como podemos ajudar?")
 
     def test_private_support_requests_still_require_login(self):
-        response = self.client.get(reverse("core:support-requests"))
+        response = self.client.get(reverse("core:workspace-support"))
 
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response.url.startswith(reverse("accounts:login")))
@@ -107,31 +139,55 @@ class NavigationAccessTests(TestCase):
             password="outra-senha-local-forte",
             is_staff=True,
         )
+        self.organization = Organization.objects.create(
+            kind=Organization.Kind.INSTITUTION,
+            legal_name="Instituição Navegação",
+            cnpj="12345678000901",
+            email="compras-organizacao@example.com",
+            address="Rua da Instituição, 10",
+        )
+        self.staff_organization = Organization.objects.create(
+            kind=Organization.Kind.INSTITUTION,
+            legal_name="Instituição Gestão",
+            cnpj="12345678000902",
+            email="gestao-organizacao@example.com",
+            address="Rua da Gestão, 20",
+        )
+        OrganizationMembership.objects.create(
+            organization=self.organization,
+            user=self.user,
+            role=OrganizationMembership.Role.OWNER,
+        )
+        OrganizationMembership.objects.create(
+            organization=self.staff_organization,
+            user=self.staff_user,
+            role=OrganizationMembership.Role.OWNER,
+        )
 
     def private_urls(self):
         return (
-            reverse("dashboard:index"),
-            reverse("quotes:list"),
-            reverse("quotes:create"),
-            reverse("proposals:list"),
-            reverse("chat:inbox"),
-            reverse("core:favorites"),
-            reverse("core:ratings"),
-            reverse("core:notifications"),
-            reverse("core:votes"),
-            reverse("core:support-requests"),
-            reverse("bidxchange:profile"),
-            reverse("bidxchange:team"),
-            reverse("bidxchange:password-change"),
+            reverse("institution:dashboard"),
+            reverse("institution:quote-list"),
+            reverse("institution:quote-create"),
+            reverse("institution:proposal-list"),
+            reverse("institution:chat-inbox"),
+            reverse("institution:favorites"),
+            reverse("institution:ratings"),
+            reverse("institution:notifications"),
+            reverse("institution:votes"),
+            reverse("institution:support"),
+            reverse("institution:profile"),
+            reverse("institution:team"),
+            reverse("institution:password-change"),
         )
 
     def private_object_urls(self):
         identifier = uuid.uuid4()
         return (
-            reverse("quotes:detail", kwargs={"quote_id": identifier}),
-            reverse("proposals:compare", kwargs={"quote_id": identifier}),
-            reverse("proposals:detail", kwargs={"proposal_id": identifier}),
-            reverse("chat:thread", kwargs={"conversation_id": identifier}),
+            reverse("institution:quote-detail", kwargs={"quote_id": identifier}),
+            reverse("institution:proposal-compare", kwargs={"quote_id": identifier}),
+            reverse("institution:proposal-detail", kwargs={"proposal_id": identifier}),
+            reverse("institution:chat-thread", kwargs={"conversation_id": identifier}),
         )
 
     def test_public_account_pages_are_available(self):
@@ -163,20 +219,17 @@ class NavigationAccessTests(TestCase):
         for url in self.private_urls():
             with self.subTest(url=url):
                 response = self.client.get(url)
-                if url == reverse("quotes:create"):
-                    self.assertEqual(response.status_code, 403)
-                else:
-                    self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.status_code, 200)
 
     def test_workspace_contains_main_navigation(self):
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("dashboard:index"))
+        response = self.client.get(reverse("institution:dashboard"))
 
-        self.assertContains(response, reverse("quotes:list"))
-        self.assertContains(response, reverse("proposals:list"))
-        self.assertContains(response, reverse("chat:inbox"))
-        self.assertContains(response, reverse("bidxchange:team"))
+        self.assertContains(response, reverse("institution:quote-list"))
+        self.assertContains(response, reverse("institution:proposal-list"))
+        self.assertContains(response, reverse("institution:chat-inbox"))
+        self.assertContains(response, reverse("institution:team"))
         self.assertContains(response, "topbar-profile")
 
     def test_workspace_always_shows_unread_notification_count(self):
@@ -188,7 +241,7 @@ class NavigationAccessTests(TestCase):
         )
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("dashboard:index"))
+        response = self.client.get(reverse("institution:dashboard"))
 
         self.assertEqual(response.context["unread_count"], 1)
         self.assertContains(response, "topbar-notifications__badge")
@@ -199,30 +252,30 @@ class NavigationAccessTests(TestCase):
             title="Nova atualização",
             description="Uma cotação foi atualizada.",
             kind="quote.updated",
-            target_url=reverse("core:notifications"),
+            target_url=reverse("institution:notifications"),
         )
         self.client.force_login(self.user)
 
         response = self.client.get(
             reverse(
-                "core:notification-open",
+                "institution:notification-open",
                 kwargs={"notification_id": notification.pk},
             )
         )
 
-        self.assertRedirects(response, reverse("core:notifications"))
+        self.assertRedirects(response, reverse("institution:notifications"))
         notification.refresh_from_db()
         self.assertIsNotNone(notification.read_at)
 
     def test_real_sections_do_not_show_demonstrative_label(self):
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("quotes:list"))
+        response = self.client.get(reverse("institution:quote-list"))
 
         self.assertNotContains(response, "Dados demonstrativos do layout")
 
     def test_reports_require_staff_permission(self):
-        reports_url = reverse("core:reports")
+        reports_url = reverse("institution:reports")
 
         self.client.force_login(self.user)
         self.assertEqual(self.client.get(reports_url).status_code, 403)
@@ -239,3 +292,34 @@ class NavigationAccessTests(TestCase):
 
         self.assertRedirects(response, reverse("core:home"))
         self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_authenticated_account_without_organization_gets_explanation(self):
+        user_without_organization = get_user_model().objects.create_user(
+            email="sem-organizacao@example.com",
+            full_name="Conta sem Organização",
+        )
+        self.client.force_login(user_without_organization)
+
+        response = self.client.get(reverse("core:workspace-entry"))
+
+        self.assertRedirects(response, reverse("core:workspace-unavailable"))
+        unavailable = self.client.get(reverse("core:workspace-unavailable"))
+        self.assertContains(unavailable, "ainda não possui uma organização ativa")
+
+    def test_staff_account_opens_django_admin(self):
+        staff_without_organization = get_user_model().objects.create_user(
+            email="staff-sem-organizacao@example.com",
+            full_name="Staff sem Organização",
+            is_staff=True,
+            password="Senha-Admin-2026!",
+        )
+
+        response = self.client.post(
+            reverse("accounts:login"),
+            {
+                "username": staff_without_organization.email,
+                "password": "Senha-Admin-2026!",
+            },
+        )
+
+        self.assertRedirects(response, reverse("admin:index"))

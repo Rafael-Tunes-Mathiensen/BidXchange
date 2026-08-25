@@ -5,6 +5,11 @@ from django.core.exceptions import PermissionDenied
 from django.views.generic import TemplateView
 
 from accounts.membership import available_memberships, get_active_membership
+from bidxchange.routing import (
+    redirect_to_workspace,
+    workspace_reverse,
+    workspace_routes,
+)
 
 
 class WorkspaceView(LoginRequiredMixin, TemplateView):
@@ -13,6 +18,16 @@ class WorkspaceView(LoginRequiredMixin, TemplateView):
     active_section = ""
     page_title = "BidXchange"
     page_description = ""
+
+    def workspace_reverse(self, route_name, *, kwargs=None):
+        membership = get_active_membership(self.request)
+        if membership is None:
+            raise PermissionDenied
+        return workspace_reverse(
+            membership.organization,
+            route_name,
+            kwargs=kwargs,
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -33,6 +48,12 @@ class WorkspaceView(LoginRequiredMixin, TemplateView):
                 "workspace_privilege": privilege,
                 "can_view_reports": self.request.user.is_staff,
                 "unread_count": self.get_unread_count(membership),
+                "workspace_base_template": (
+                    f"bidxchange/{self.request.resolver_match.namespace}/base.html"
+                ),
+                "workspace_routes": workspace_routes(
+                    self.request.resolver_match.namespace
+                ),
             }
         )
         return context
@@ -87,4 +108,31 @@ class StaffWorkspaceView(WorkspaceView):
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated and not request.user.is_staff:
             raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+
+class WorkspaceEntryView(LoginRequiredMixin, TemplateView):
+    """Encaminhe o usuário autenticado para a página inicial do seu perfil."""
+
+    def get(self, request, *args, **kwargs):
+        return redirect_to_workspace(request)
+
+
+class WorkspaceSectionEntryView(LoginRequiredMixin, TemplateView):
+    """Encaminhe links públicos para uma seção no espaço correto."""
+
+    route_name = "dashboard"
+
+    def get(self, request, *args, **kwargs):
+        return redirect_to_workspace(request, self.route_name)
+
+
+class WorkspaceUnavailableView(LoginRequiredMixin, TemplateView):
+    """Explique o estado de contas autenticadas sem uma organização ativa."""
+
+    template_name = "bidxchange/workspace/unavailable.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and get_active_membership(request) is not None:
+            return redirect_to_workspace(request)
         return super().dispatch(request, *args, **kwargs)

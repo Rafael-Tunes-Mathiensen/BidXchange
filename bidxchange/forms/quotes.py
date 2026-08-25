@@ -77,6 +77,13 @@ class QuoteForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        now = timezone.localtime()
+        self.fields["closes_at"].widget.attrs.update(
+            {
+                "min": (now + timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M"),
+                "max": (now + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M"),
+            }
+        )
         self.fields["category"].queryset = Category.objects.filter(is_active=True)
         selected_unit = self.initial.get("unit")
         known_units = {value for value, _label in UNIT_CHOICES}

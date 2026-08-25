@@ -91,7 +91,7 @@ if IS_PRODUCTION and (
     )
 
 INSTALLED_APPS = [
-    "anymail",
+    "daphne",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -126,6 +126,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "django.template.context_processors.csp",
+                "config.context_processors.feature_flags",
             ],
         },
     }
@@ -133,6 +134,19 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
+
+ENABLE_REALTIME = env_bool("ENABLE_REALTIME", not IS_PRODUCTION)
+REDIS_URL = os.getenv("REDIS_URL", "").strip()
+CHANNEL_LAYERS = {
+    "default": (
+        {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {"hosts": [REDIS_URL]},
+        }
+        if ENABLE_REALTIME and REDIS_URL
+        else {"BACKEND": "channels.layers.InMemoryChannelLayer"}
+    )
+}
 
 DATABASE_URL = (
     required_env("DATABASE_URL")
@@ -174,7 +188,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 AUTH_USER_MODEL = "accounts.User"
 LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "dashboard:index"
+LOGIN_REDIRECT_URL = "core:workspace-entry"
 LOGOUT_REDIRECT_URL = "core:home"
 
 # Os links transacionais sao curtos, de uso unico e configuraveis por ambiente.
@@ -266,9 +280,16 @@ if IS_PRODUCTION:
                 "DJANGO_CSRF_TRUSTED_ORIGINS deve conter origens HTTPS completas."
             )
 
-    EMAIL_BACKEND = "anymail.backends.resend.EmailBackend"
-    ANYMAIL = {"RESEND_API_KEY": required_env("RESEND_API_KEY")}
-    DEFAULT_FROM_EMAIL = required_env("DEFAULT_FROM_EMAIL")
+    # O Gmail exige uma senha de app, nunca a senha normal da conta.
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = "smtp.gmail.com"
+    EMAIL_PORT = 587
+    EMAIL_USE_TLS = True
+    EMAIL_HOST_USER = required_env("EMAIL_HOST_USER")
+    EMAIL_HOST_PASSWORD = required_env("EMAIL_HOST_PASSWORD")
+    DEFAULT_FROM_EMAIL = os.getenv(
+        "DEFAULT_FROM_EMAIL", "BidXchange <app.bidxchange@gmail.com>"
+    )
     SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
     MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")

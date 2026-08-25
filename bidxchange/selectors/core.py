@@ -1,12 +1,12 @@
 """Consultas compostas para painel, notificacoes e relatorios."""
 
 from django.db.models import Count, Q
-from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Organization
 from bidxchange.models import Proposal, Quote
 from bidxchange.policies.quotes import can_create_quote
+from bidxchange.routing import workspace_reverse
 
 
 def dashboard_data(membership):
@@ -65,7 +65,9 @@ def dashboard_data(membership):
                     f"{quote.offer_count} proposta(s) · encerra "
                     f"{timezone.localtime(quote.closes_at):%d/%m %H:%M}"
                 ),
-                "url": reverse("quotes:detail", kwargs={"quote_id": quote.pk}),
+                "url": workspace_reverse(
+                    organization, "quote-detail", kwargs={"quote_id": quote.pk}
+                ),
             }
             for quote in open_quotes.annotate(
                 offer_count=Count(
@@ -113,7 +115,9 @@ def dashboard_data(membership):
             {
                 "title": f"Avaliar oportunidade: {quote.title}",
                 "meta": (f"Encerra {timezone.localtime(quote.closes_at):%d/%m %H:%M}"),
-                "url": reverse("quotes:detail", kwargs={"quote_id": quote.pk}),
+                "url": workspace_reverse(
+                    organization, "quote-detail", kwargs={"quote_id": quote.pk}
+                ),
             }
             for quote in available_quotes.order_by("closes_at")[:4]
         )
@@ -124,7 +128,9 @@ def dashboard_data(membership):
             "offers": f"{quote.offer_count} proposta(s)",
             "status": quote.get_status_display(),
             "tone": "primary" if quote.is_accepting_proposals else "neutral",
-            "url": reverse("quotes:detail", kwargs={"quote_id": quote.pk}),
+            "url": workspace_reverse(
+                organization, "quote-detail", kwargs={"quote_id": quote.pk}
+            ),
         }
         for quote in source_quotes
     )

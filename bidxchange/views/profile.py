@@ -76,4 +76,4 @@ class ProfileView(WorkspaceView):
             target_id=str(organization.pk),
         )
         messages.success(request, "Dados da organizacao atualizados.")
-        return redirect("bidxchange:profile")
+        return redirect(self.workspace_reverse("profile"))

@@ -5,9 +5,8 @@ import json
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
@@ -17,6 +16,7 @@ from bidxchange.forms.proposals import ProposalForm
 from bidxchange.models import Conversation, FavoriteSupplier, Proposal, Quote
 from bidxchange.policies.proposals import can_submit_proposal
 from bidxchange.presentation import format_brl
+from bidxchange.routing import workspace_reverse
 from bidxchange.services.proposals import select_winning_proposal, submit_proposal
 from bidxchange.views.workspace import WorkspaceView
 
@@ -57,7 +57,9 @@ class ProposalListView(WorkspaceView):
                     if proposal.status == Proposal.Status.ACTIVE
                     else "neutral"
                 ),
-                "url": reverse("proposals:detail", kwargs={"proposal_id": proposal.pk}),
+                "url": self.workspace_reverse(
+                    "proposal-detail", kwargs={"proposal_id": proposal.pk}
+                ),
             }
             for proposal in proposals
         )
@@ -87,10 +89,24 @@ class ProposalSubmitView(LoginRequiredMixin, View):
         )
         form = ProposalForm(request.POST, quote=quote)
         if not form.is_valid():
-            for errors in form.errors.values():
-                for error in errors:
-                    messages.error(request, error)
-            return redirect("quotes:detail", quote_id=quote.pk)
+            if request.headers.get("Accept") == "application/json":
+                return JsonResponse(
+                    {"ok": False, "errors": form.errors.get_json_data()},
+                    status=422,
+                )
+            from bidxchange.views.quotes import QuoteDetailView
+
+            detail_view = QuoteDetailView(
+                template_name="bidxchange/supplier/quotes/detail.html"
+            )
+            detail_view.setup(request, quote_id=quote.pk)
+            detail_view.membership = membership
+            detail_view.quote = quote
+            detail_view.page_title = quote.title
+            return detail_view.render_to_response(
+                detail_view.get_context_data(proposal_form=form),
+                status=422,
+            )
         try:
             proposal, previous = submit_proposal(
                 proposal=form.save(commit=False),
@@ -108,7 +124,14 @@ class ProposalSubmitView(LoginRequiredMixin, View):
             if previous
             else "Proposta enviada com sucesso.",
         )
-        return redirect("proposals:detail", proposal_id=proposal.pk)
+        redirect_url = workspace_reverse(
+            membership.organization,
+            "proposal-detail",
+            kwargs={"proposal_id": proposal.pk},
+        )
+        if request.headers.get("Accept") == "application/json":
+            return JsonResponse({"ok": True, "redirect_url": redirect_url})
+        return redirect(redirect_url)
 
 
 class ProposalDetailView(WorkspaceView):
@@ -179,12 +202,18 @@ class ProposalDetailView(WorkspaceView):
                 "comparison_cta_label": (
                     "Revisar e selecionar" if can_select else "Revisar comparação"
                 ),
-                "compare_url": reverse(
-                    "proposals:compare",
-                    kwargs={"quote_id": self.proposal.quote_id},
+                "compare_url": (
+                    self.workspace_reverse(
+                        "proposal-compare",
+                        kwargs={"quote_id": self.proposal.quote_id},
+                    )
+                    if is_institution
+                    else ""
                 ),
                 "message_url": (
-                    reverse("chat:thread", kwargs={"conversation_id": conversation.pk})
+                    self.workspace_reverse(
+                        "chat-thread", kwargs={"conversation_id": conversation.pk}
+                    )
                     if conversation
                     else ""
                 ),
@@ -265,8 +294,8 @@ class ProposalCompareView(WorkspaceView):
                     f"{self.quote.title} · {len(proposals)} proposta(s) atual(is)."
                 ),
                 "can_select": can_select,
-                "poll_create_url": reverse(
-                    "core:poll-create",
+                "poll_create_url": self.workspace_reverse(
+                    "poll-create",
                     kwargs={"quote_id": self.quote.pk},
                 ),
             }
@@ -294,7 +323,13 @@ class ProposalSelectView(LoginRequiredMixin, View):
                 pk=proposal_id,
                 quote__institution=membership.organization,
             )
-            return redirect("proposals:compare", quote_id=proposal.quote_id)
+            return redirect(
+                workspace_reverse(
+                    membership.organization,
+                    "proposal-compare",
+                    kwargs={"quote_id": proposal.quote_id},
+                )
+            )
 
         raw_decision_context = request.POST.get("decision_context", "").strip()
         try:
@@ -312,7 +347,13 @@ class ProposalSelectView(LoginRequiredMixin, View):
                 pk=proposal_id,
                 quote__institution=membership.organization,
             )
-            return redirect("proposals:compare", quote_id=proposal.quote_id)
+            return redirect(
+                workspace_reverse(
+                    membership.organization,
+                    "proposal-compare",
+                    kwargs={"quote_id": proposal.quote_id},
+                )
+            )
 
         try:
             _, conversation = select_winning_proposal(
@@ -329,7 +370,13 @@ class ProposalSelectView(LoginRequiredMixin, View):
                 pk=proposal_id,
                 quote__institution=membership.organization,
             )
-            return redirect("proposals:compare", quote_id=proposal.quote_id)
+            return redirect(
+                workspace_reverse(
+                    membership.organization,
+                    "proposal-compare",
+                    kwargs={"quote_id": proposal.quote_id},
+                )
+            )
         except (Proposal.DoesNotExist, Quote.DoesNotExist) as exc:
             raise Http404 from exc
 
@@ -337,4 +384,10 @@ class ProposalSelectView(LoginRequiredMixin, View):
             request,
             "Proposta selecionada. A análise foi registrada e a conversa foi liberada.",
         )
-        return redirect("chat:thread", conversation_id=conversation.pk)
+        return redirect(
+            workspace_reverse(
+                membership.organization,
+                "chat-thread",
+                kwargs={"conversation_id": conversation.pk},
+            )
+        )

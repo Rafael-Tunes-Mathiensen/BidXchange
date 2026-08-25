@@ -3,6 +3,7 @@
 from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import RedirectView
 
 from accounts import public_views
 
@@ -12,12 +13,24 @@ handler500 = "accounts.public_views.server_error"
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path(
+        "login/",
+        RedirectView.as_view(pattern_name="accounts:login", permanent=False),
+        name="login-alias",
+    ),
+    path(
+        "cadastro/",
+        RedirectView.as_view(pattern_name="accounts:signup", permanent=False),
+        name="signup-alias",
+    ),
+    path(
+        "conta/",
+        RedirectView.as_view(pattern_name="accounts:login", permanent=False),
+        name="account-entry",
+    ),
     path("conta/", include("accounts.urls")),
-    path("conta/", include("bidxchange.account_urls")),
-    path("painel/", include("bidxchange.dashboard_urls")),
-    path("cotacoes/", include("bidxchange.quote_urls")),
-    path("propostas/", include("bidxchange.proposal_urls")),
-    path("mensagens/", include("bidxchange.chat_urls")),
+    path("instituicao/", include("bidxchange.institution_urls")),
+    path("fornecedor/", include("bidxchange.supplier_urls")),
     path("", include("bidxchange.urls")),
 ]
 

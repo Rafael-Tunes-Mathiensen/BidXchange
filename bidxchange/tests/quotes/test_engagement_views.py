@@ -59,7 +59,7 @@ class VotesViewTests(TestCase):
     def test_votes_view_renders_poll_rows_with_expected_cells(self):
         self.client.force_login(self.user)
 
-        response = self.client.get(reverse("core:votes"))
+        response = self.client.get(reverse("institution:votes"))
 
         self.assertEqual(response.status_code, 200)
         expected_cells = (

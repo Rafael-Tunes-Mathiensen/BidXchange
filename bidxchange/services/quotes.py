@@ -12,6 +12,7 @@ from bidxchange.models import (
     Proposal,
     Quote,
 )
+from bidxchange.realtime import publish_resource_change
 from bidxchange.services import record_audit
 
 QUOTE_INPUT_FIELDS = (
@@ -49,6 +50,13 @@ def create_quote(*, institution, actor, validated_data, publish: bool, request=N
         metadata={"status": quote.status},
         request=request,
     )
+    publish_resource_change(
+        resource="quotes",
+        action="created",
+        message=f"Nova cotação disponível: {quote.title}.",
+        organization_id=institution.pk,
+        audience_kind="SUPPLIER" if quote.status == Quote.Status.OPEN else "",
+    )
     return quote
 
 
@@ -76,6 +84,13 @@ def update_draft_quote(
         metadata={"status": quote.status},
         request=request,
     )
+    publish_resource_change(
+        resource="quotes",
+        action="updated",
+        message=f"A cotação {quote.title} foi atualizada.",
+        organization_id=institution.pk,
+        audience_kind="SUPPLIER" if quote.status == Quote.Status.OPEN else "",
+    )
     return quote
 
 
@@ -100,6 +115,15 @@ def close_quote(*, quote_id, institution, actor, request=None):
         target_id=quote.pk,
         metadata={"status": quote.status},
         request=request,
+    )
+    publish_resource_change(
+        resource="quotes",
+        action="closed",
+        message=f"A cotação {quote.title} foi encerrada.",
+        organization_id=institution.pk,
+        audience_kind=(
+            "SUPPLIER" if quote.status == Quote.Status.CLOSED_WITHOUT_WINNER else ""
+        ),
     )
     return quote
 
