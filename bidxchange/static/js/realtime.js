@@ -248,7 +248,13 @@
   };
 
   const setupRealtime = () => {
-    if (!workspace || !("WebSocket" in window)) return;
+    if (
+      !workspace ||
+      document.body.dataset.realtimeEnabled !== "true" ||
+      !("WebSocket" in window)
+    ) {
+      return;
+    }
     let retries = 0;
     let socket;
     let retryTimer;

@@ -168,9 +168,8 @@ A organização dos apps, serviços, templates e estáticos está descrita em
 
 ## Implantação em produção
 
-A configuração de produção é independente de provedor e usa `config.settings`
-com `DJANGO_ENV=production`. Para publicar no Azure App Service com o benefício
-estudantil e PostgreSQL Neon, siga [docs/AZURE_DEPLOY.md](docs/AZURE_DEPLOY.md).
+A configuração de produção usa `config.settings` com `DJANGO_ENV=production`.
+Para publicar na Vercel, siga [docs/VERCEL_DEPLOY.md](docs/VERCEL_DEPLOY.md).
 Antes de publicar, configure as variáveis de ambiente exigidas e execute
 `python manage.py check --deploy`.
 
@@ -190,7 +189,6 @@ BidXchange/
 ├── compose.yaml
 ├── manage.py
 ├── requirements.txt
-├── startup.txt
 └── README.md
 ```
 

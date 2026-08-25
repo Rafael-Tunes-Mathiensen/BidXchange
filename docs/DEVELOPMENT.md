@@ -85,29 +85,26 @@ $env:DJANGO_SETTINGS_MODULE = "config.settings"
 $env:DJANGO_ENV = "production"
 $env:DJANGO_SECRET_KEY = "valor-do-gerenciador-de-segredos"
 $env:DJANGO_ALLOWED_HOSTS = "example.com,www.example.com"
-$env:DATABASE_URL = "postgresql://usuario:senha@host:5432/banco"
-$env:REDIS_URL = "rediss://usuario:senha@host:6379/0"
-$env:RESEND_API_KEY = "chave-com-permissao-somente-de-envio"
-$env:DEFAULT_FROM_EMAIL = "BidXchange <nao-responda@dominio-verificado.com>"
+$env:DJANGO_CSRF_TRUSTED_ORIGINS = "https://example.com,https://www.example.com"
+$env:DATABASE_URL = "postgresql://usuario:senha@host:5432/banco?sslmode=require"
+$env:EMAIL_HOST_USER = "app.bidxchange@gmail.com"
+$env:EMAIL_HOST_PASSWORD = "senha-de-app-do-gmail"
+$env:DEFAULT_FROM_EMAIL = "BidXchange <app.bidxchange@gmail.com>"
+$env:ENABLE_REALTIME = "false"
 python manage.py check --deploy
 python manage.py collectstatic --noinput
 python manage.py migrate --noinput
 ```
 
-Em sistemas POSIX, instale `requirements/production.txt` e execute a aplicação
-ASGI com Daphne para servir HTTP e WebSocket no mesmo processo:
-
-```text
-daphne -b 0.0.0.0 -p 8000 config.asgi:application
-```
-
-TLS, limites de corpo para uploads e restricoes de rede para `/admin/` devem
-ser configurados tambem no proxy. Nunca versione `.env`, URLs privadas, chaves,
-senhas ou tokens.
+Na Vercel, instale `requirements/production.txt` por meio do `requirements.txt`
+na raiz e siga [VERCEL_DEPLOY.md](VERCEL_DEPLOY.md). A Vercel executa este
+projeto por WSGI; por isso, atualizações via WebSocket ficam desativadas na
+produção. Nunca versione `.env`, URLs privadas, chaves, senhas ou tokens.
 
 Em desenvolvimento, os e-mails sao exibidos no console. Em producao, eles sao
-enviados pela API HTTPS do Resend; o domínio do remetente deve estar verificado
-e a chave deve possuir somente permissao de envio.
+enviados pelo SMTP do Gmail com TLS na porta 587. Use a conta
+`app.bidxchange@gmail.com` e gere uma senha de app no Google; a senha normal da
+conta nao funciona e a senha de app nunca deve ser versionada.
 
 ## Organizacao
 

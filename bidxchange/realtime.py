@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
+from django.conf import settings
 from django.db import transaction
 
 
@@ -21,6 +22,9 @@ def audience_group(organization_kind: str) -> str:
 
 def publish_event(*, groups, payload: dict) -> None:
     """Publique somente depois do commit que tornou a alteração visível."""
+
+    if not settings.ENABLE_REALTIME:
+        return
 
     unique_groups = tuple(dict.fromkeys(group for group in groups if group))
     if not unique_groups:

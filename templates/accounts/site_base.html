@@ -14,7 +14,7 @@
     <script src="{% static 'js/realtime.js' %}?v=20260826-websocket" defer></script>
     {% block extra_scripts %}{% endblock %}
   </head>
-  <body class="{% block body_class %}{% endblock %}">
+  <body class="{% block body_class %}{% endblock %}" data-realtime-enabled="{{ ENABLE_REALTIME|yesno:'true,false' }}">
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
     {% block page %}
       {% include "accounts/partials/header.html" %}
