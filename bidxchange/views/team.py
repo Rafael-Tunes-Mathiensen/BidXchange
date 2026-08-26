@@ -35,8 +35,8 @@ class TeamView(WorkspaceView):
 
     template_name = "bidxchange/account/team.html"
     active_section = "team"
-    page_title = "Equipe e permissoes"
-    page_description = "Controle acessos e responsabilidades da sua organizacao."
+    page_title = "Equipe e permissões"
+    page_description = "Controle acessos e responsabilidades da sua organização."
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -124,7 +124,7 @@ class TeamView(WorkspaceView):
         try:
             membership_id = uuid.UUID(membership_id)
         except (TypeError, ValueError, AttributeError) as exc:
-            raise Http404("Membro nao encontrado.") from exc
+            raise Http404("Membro não encontrado.") from exc
 
         return (
             OrganizationMembership.objects.select_for_update()
@@ -150,7 +150,7 @@ class TeamView(WorkspaceView):
             return self.resend_invitation()
         if action == "cancel-invitation":
             return self.cancel_invitation()
-        raise Http404("Acao nao encontrada.")
+        raise Http404("Ação não encontrada.")
 
     def add_member(self):
         organization = self.active_membership.organization
@@ -170,11 +170,11 @@ class TeamView(WorkspaceView):
             )
         except Exception:
             logger.exception(
-                "Falha ao enviar convite da organizacao %s", organization.pk
+                "Falha ao enviar convite da organização %s", organization.pk
             )
             messages.error(
                 self.request,
-                "O convite ficou pendente, mas o e-mail nao pode ser enviado agora. "
+                "O convite ficou pendente, mas o e-mail não pode ser enviado agora. "
                 "Tente reenviar.",
             )
             return redirect(self.get_team_url())
@@ -193,7 +193,7 @@ class TeamView(WorkspaceView):
         try:
             invitation_id = uuid.UUID(invitation_id)
         except (TypeError, ValueError, AttributeError) as exc:
-            raise Http404("Convite nao encontrado.") from exc
+            raise Http404("Convite não encontrado.") from exc
 
         invitation = TeamInvitation.objects.filter(
             id=invitation_id,
@@ -202,7 +202,7 @@ class TeamView(WorkspaceView):
             revoked_at__isnull=True,
         ).first()
         if invitation is None:
-            raise Http404("Convite nao encontrado.")
+        raise Http404("Convite não encontrado.")
         return invitation
 
     def resend_invitation(self):
@@ -219,7 +219,7 @@ class TeamView(WorkspaceView):
             )
         except Exception:
             logger.exception("Falha ao reenviar convite %s", invitation.pk)
-            messages.error(self.request, "Nao foi possivel reenviar o convite agora.")
+                messages.error(self.request, "Não foi possível reenviar o convite agora.")
             return redirect(self.get_team_url())
 
         AuditEvent.objects.create(
@@ -253,7 +253,7 @@ class TeamView(WorkspaceView):
         with transaction.atomic():
             membership = self.get_target_membership(self.request.POST.get("membership"))
             if membership is None:
-                raise Http404("Membro nao encontrado.")
+                raise Http404("Membro não encontrado.")
             if membership.role == OrganizationMembership.Role.OWNER:
                 raise PermissionDenied
             membership.role = form.cleaned_data["role"]
@@ -266,7 +266,7 @@ class TeamView(WorkspaceView):
         with transaction.atomic():
             membership = self.get_target_membership(self.request.POST.get("membership"))
             if membership is None:
-                raise Http404("Membro nao encontrado.")
+                raise Http404("Membro não encontrado.")
             if membership.role == OrganizationMembership.Role.OWNER:
                 raise PermissionDenied
             membership.is_active = False

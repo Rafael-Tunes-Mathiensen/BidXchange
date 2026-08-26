@@ -84,12 +84,12 @@ class Organization(UUIDTimeStampedModel):
     """Pessoa juridica participante como instituicao ou fornecedor."""
 
     class Kind(models.TextChoices):
-        INSTITUTION = "INSTITUTION", "Instituicao de ensino"
+        INSTITUTION = "INSTITUTION", "Instituição de ensino"
         SUPPLIER = "SUPPLIER", "Fornecedor"
 
     cnpj_validator = RegexValidator(
         regex=r"^\d{14}$",
-        message="Informe o CNPJ somente com os 14 digitos.",
+        message="Informe o CNPJ somente com os 14 dígitos.",
     )
 
     kind = models.CharField(max_length=20, choices=Kind)
@@ -114,7 +114,7 @@ class OrganizationMembership(UUIDTimeStampedModel):
     """Vinculo de um usuario com uma organizacao e seu nivel de permissao."""
 
     class Role(models.TextChoices):
-        OWNER = "OWNER", "Administrador da organizacao"
+        OWNER = "OWNER", "Administrador da organização"
         REQUESTER = "REQUESTER", "Solicitante"
         APPROVER = "APPROVER", "Aprovador"
         MEMBER = "MEMBER", "Membro"
