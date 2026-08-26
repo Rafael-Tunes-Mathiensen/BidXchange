@@ -5,7 +5,13 @@ from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from accounts.models import Organization, OrganizationMembership, TeamInvitation
+from accounts.models import (
+    Organization,
+    OrganizationEmailVerificationToken,
+    OrganizationMembership,
+    TeamInvitation,
+)
+from bidxchange.models import AuditEvent
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
@@ -207,6 +213,59 @@ class TeamManagementTests(TestCase):
                 for field in response.context["profile_form"].fields.values()
             )
         )
+
+    def test_email_change_requires_confirmation_before_it_is_applied(self):
+        self.organization.is_verified = True
+        self.organization.save(update_fields=["is_verified", "updated_at"])
+        self.client.force_login(self.owner)
+        profile_url = reverse("institution:profile")
+
+        response = self.client.post(
+            profile_url,
+            {
+                "legal_name": self.organization.legal_name,
+                "trade_name": self.organization.trade_name,
+                "email": "novo-contato@example.com",
+                "phone": self.organization.phone,
+                "address": "Novo endereco, 2",
+            },
+        )
+
+        self.assertRedirects(response, profile_url)
+        self.organization.refresh_from_db()
+        self.assertEqual(self.organization.email, "principal@example.com")
+        self.assertTrue(self.organization.is_verified)
+        self.assertEqual(self.organization.address, "Novo endereco, 2")
+        verification = OrganizationEmailVerificationToken.objects.get(
+            organization=self.organization
+        )
+        self.assertEqual(verification.email, "novo-contato@example.com")
+        self.assertIsNone(verification.used_at)
+        self.assertEqual(mail.outbox[0].to, ["novo-contato@example.com"])
+        confirmation_path = re.search(
+            r"http://testserver(/conta/confirmar-email-organizacao/[^\s]+/)",
+            mail.outbox[0].body,
+        ).group(1)
+
+        self.assertEqual(self.client.get(confirmation_path).status_code, 200)
+        confirmation_response = self.client.post(confirmation_path)
+
+        self.assertRedirects(
+            confirmation_response,
+            reverse("institution:dashboard"),
+        )
+        self.organization.refresh_from_db()
+        verification.refresh_from_db()
+        self.assertEqual(self.organization.email, "novo-contato@example.com")
+        self.assertTrue(self.organization.is_verified)
+        self.assertIsNotNone(verification.used_at)
+        self.assertTrue(
+            AuditEvent.objects.filter(
+                action="organization.email_verified",
+                target_id=str(self.organization.pk),
+            ).exists()
+        )
+        self.assertEqual(self.client.post(confirmation_path).status_code, 400)
 
     def test_owner_can_invite_existing_account_and_member_accepts(self):
         self.client.force_login(self.owner)

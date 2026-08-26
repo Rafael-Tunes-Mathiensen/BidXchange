@@ -14,7 +14,11 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .dtos import TeamInvitationRequestDTO
-from .models import EmailVerificationToken, TeamInvitation
+from .models import (
+    EmailVerificationToken,
+    OrganizationEmailVerificationToken,
+    TeamInvitation,
+)
 
 
 def digest_token(raw_token: str) -> str:
@@ -81,6 +85,60 @@ def send_email_verification(*, request, user) -> bool:
             template_name="account_verification",
             context={
                 "user": user,
+                "confirmation_url": confirmation_url,
+                "expires_at": verification.expires_at,
+            },
+        )
+    except Exception:
+        verification.delete()
+        raise
+    return True
+
+
+def send_organization_email_verification(
+    *, request, organization, email: str, requested_by
+) -> bool:
+    """Emita uma confirmacao para trocar o e-mail de contato da organizacao."""
+
+    now = timezone.now()
+    cooldown = timedelta(
+        seconds=getattr(settings, "EMAIL_VERIFICATION_RESEND_COOLDOWN", 60)
+    )
+    if OrganizationEmailVerificationToken.objects.filter(
+        organization=organization,
+        email__iexact=email,
+        used_at__isnull=True,
+        created_at__gte=now - cooldown,
+    ).exists():
+        return False
+
+    raw_token = _new_token()
+    with transaction.atomic():
+        OrganizationEmailVerificationToken.objects.filter(
+            organization=organization,
+            used_at__isnull=True,
+        ).update(used_at=now)
+        verification = OrganizationEmailVerificationToken.objects.create(
+            organization=organization,
+            requested_by=requested_by,
+            email=email,
+            token_hash=digest_token(raw_token),
+            expires_at=now
+            + timedelta(
+                seconds=getattr(settings, "EMAIL_VERIFICATION_TIMEOUT", 86_400)
+            ),
+        )
+
+    confirmation_url = request.build_absolute_uri(
+        reverse("accounts:organization-email-confirm", kwargs={"token": raw_token})
+    )
+    try:
+        send_templated_email(
+            subject="Confirme o novo e-mail da organizacao | BidXchange",
+            recipient=email,
+            template_name="organization_email_verification",
+            context={
+                "organization": organization,
                 "confirmation_url": confirmation_url,
                 "expires_at": verification.expires_at,
             },

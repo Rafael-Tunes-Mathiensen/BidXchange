@@ -4,6 +4,7 @@ from .auth_views import (
     EmailConfirmationView,
     EmailVerificationResendView,
     EmailVerificationSentView,
+    OrganizationEmailConfirmationView,
     RateLimitedLoginView,
     SecurePasswordResetView,
     SignupChoiceView,
@@ -13,6 +14,7 @@ from .auth_views import (
 
 __all__ = [
     "EmailConfirmationView",
+    "OrganizationEmailConfirmationView",
     "EmailVerificationResendView",
     "EmailVerificationSentView",
     "RateLimitedLoginView",

@@ -5,12 +5,13 @@ import logging
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect
+from django.utils import timezone
 
-from accounts.forms import (
-    OrganizationProfileForm,
-)
+from accounts.emails import send_organization_email_verification
+from accounts.forms import OrganizationProfileForm
 from accounts.membership import get_active_membership
 from accounts.models import (
+    OrganizationEmailVerificationToken,
     OrganizationMembership,
 )
 from accounts.policies import can_manage_team
@@ -54,6 +55,15 @@ class ProfileView(WorkspaceView):
                     if organization
                     else 0
                 ),
+                "pending_email_verification": (
+                    OrganizationEmailVerificationToken.objects.filter(
+                        organization=organization,
+                        used_at__isnull=True,
+                        expires_at__gt=timezone.now(),
+                    ).first()
+                    if organization
+                    else None
+                ),
             }
         )
         return context
@@ -63,17 +73,55 @@ class ProfileView(WorkspaceView):
         if not membership or membership.role != OrganizationMembership.Role.OWNER:
             raise PermissionDenied
 
+        current_email = membership.organization.email
         form = OrganizationProfileForm(request.POST, instance=membership.organization)
         if not form.is_valid():
             self.profile_form = form
             return self.render_to_response(self.get_context_data())
 
-        organization = form.save()
+        organization = membership.organization
+        requested_email = form.cleaned_data["email"]
+        email_changed = requested_email.casefold() != current_email.casefold()
+        organization = form.save(commit=False)
+        if email_changed:
+            organization.email = current_email
+        organization.save()
         AuditEvent.objects.create(
             actor=request.user,
             action="organization.updated",
             target_type="accounts.Organization",
             target_id=str(organization.pk),
         )
-        messages.success(request, "Dados da organizacao atualizados.")
+        if email_changed:
+            try:
+                sent = send_organization_email_verification(
+                    request=request,
+                    organization=organization,
+                    email=requested_email,
+                    requested_by=request.user,
+                )
+            except Exception:
+                logger.exception(
+                    "Falha ao enviar confirmacao do e-mail da organizacao %s",
+                    organization.pk,
+                )
+                messages.warning(
+                    request,
+                    "Os dados foram atualizados, mas nao foi possivel enviar a "
+                    "confirmacao do novo e-mail agora.",
+                )
+            else:
+                if sent:
+                    messages.success(
+                        request,
+                        "Os dados foram atualizados. Confirme o novo e-mail para "
+                        "concluir a troca.",
+                    )
+                else:
+                    messages.info(
+                        request,
+                        "Ja existe uma confirmacao pendente para este e-mail.",
+                    )
+        else:
+            messages.success(request, "Dados da organizacao atualizados.")
         return redirect(self.workspace_reverse("profile"))

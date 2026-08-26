@@ -5,6 +5,7 @@ from .forms import AdminUserChangeForm, AdminUserCreationForm
 from .models import (
     EmailVerificationToken,
     Organization,
+    OrganizationEmailVerificationToken,
     OrganizationMembership,
     TeamInvitation,
     User,
@@ -97,4 +98,18 @@ class TeamInvitationAdmin(admin.ModelAdmin):
 class EmailVerificationTokenAdmin(admin.ModelAdmin):
     list_display = ("user", "created_at", "expires_at", "used_at")
     search_fields = ("user__email",)
+    readonly_fields = ("token_hash", "created_at", "updated_at")
+
+
+@admin.register(OrganizationEmailVerificationToken)
+class OrganizationEmailVerificationTokenAdmin(admin.ModelAdmin):
+    list_display = (
+        "organization",
+        "email",
+        "requested_by",
+        "created_at",
+        "expires_at",
+        "used_at",
+    )
+    search_fields = ("organization__legal_name", "email", "requested_by__email")
     readonly_fields = ("token_hash", "created_at", "updated_at")
