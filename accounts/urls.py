@@ -8,6 +8,7 @@ from .views import (
     EmailConfirmationView,
     EmailVerificationResendView,
     EmailVerificationSentView,
+    OrganizationEmailConfirmationView,
     RateLimitedLoginView,
     SecurePasswordResetView,
     SignupChoiceView,
@@ -53,6 +54,11 @@ urlpatterns = [
         "confirmar-email/<str:token>/",
         EmailConfirmationView.as_view(),
         name="email-confirm",
+    ),
+    path(
+        "confirmar-email-organizacao/<str:token>/",
+        OrganizationEmailConfirmationView.as_view(),
+        name="organization-email-confirm",
     ),
     path(
         "convites/<str:token>/",

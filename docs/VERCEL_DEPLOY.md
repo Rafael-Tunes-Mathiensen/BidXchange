@@ -38,19 +38,19 @@ expostas em capturas de tela, logs ou código.
 
 1. Em **Add New > Project**, importe `Rafael-Tunes-Mathiensen/BidXchange` do
    GitHub e selecione a branch `main` como Production Branch.
-2. Mantenha a detecção automática de Django da Vercel. Em **Build and
-   Deployment Settings**, defina o *Build Command* como:
-
-   ```text
-   python manage.py migrate --noinput && python manage.py collectstatic --noinput
-   ```
+2. Mantenha a detecção automática de Django da Vercel. O `vercel.json` do
+   repositório define o *Build Command*: as migrations rodam somente em
+   Production e a coleta de arquivos estáticos roda em todos os ambientes.
+   Não sobrescreva esse comando no painel.
 
 3. Salve as variáveis, faça o primeiro deploy e valide
    `https://<nome-do-projeto>.vercel.app/health/`.
 
 As migrations são executadas no build de produção. Antes de publicar uma
 migration destrutiva, faça backup do PostgreSQL. Os deployments de Preview não
-devem receber as credenciais da produção.
+devem receber as credenciais da produção. Caso um Preview precise ser testado
+com dados, configure para ele um `DATABASE_URL` separado e variáveis próprias;
+nunca reutilize o banco de produção.
 
 ## Limitação de tempo real
 

@@ -22,6 +22,9 @@
             <div class="field-group">
               <label for="{{ field.id_for_label }}">{{ field.label }}</label>
               {{ field }}
+              {% if field.name == "email" %}
+                <small class="form-note">A troca só entra em vigor após a confirmação no novo endereço.</small>
+              {% endif %}
               {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
             </div>
           {% endfor %}
@@ -47,6 +50,9 @@
           <div><dt>Status</dt><dd>{% if organization.is_active %}Ativo{% else %}Inativo{% endif %}</dd></div>
           <div><dt>Equipe</dt><dd>{{ team_size }} membro{{ team_size|pluralize:"s" }}</dd></div>
           <div><dt>Verificação</dt><dd>{% if organization.is_verified %}Verificada{% else %}Pendente{% endif %}</dd></div>
+          {% if pending_email_verification %}
+            <div><dt>Novo e-mail</dt><dd>{{ pending_email_verification.email }} — aguardando confirmação</dd></div>
+          {% endif %}
         </dl>
         <a class="text-link" href="{% url workspace_routes.team %}">Gerenciar equipe {% include "accounts/partials/icon.html" with icon="arrow" %}</a>
       </aside>

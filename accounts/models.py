@@ -181,6 +181,36 @@ class EmailVerificationToken(UUIDTimeStampedModel):
         return f"Confirmacao de {self.user.email}"
 
 
+class OrganizationEmailVerificationToken(UUIDTimeStampedModel):
+    """Token opaco para confirmar uma troca do e-mail da organizacao."""
+
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="email_verification_tokens",
+    )
+    requested_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        related_name="organization_email_verifications_requested",
+        blank=True,
+        null=True,
+    )
+    email = models.EmailField()
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["organization", "used_at", "expires_at"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"Troca de e-mail de {self.organization}"
+
+
 class TeamInvitation(UUIDTimeStampedModel):
     """Convite de acesso que vincula ou cria uma conta somente no aceite."""
 

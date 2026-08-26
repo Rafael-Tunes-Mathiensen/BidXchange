@@ -155,6 +155,9 @@ class OrganizationProfileForm(forms.ModelForm):
             "address": "Endereco",
         }
 
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
+
 
 class TeamMemberAddForm(forms.Form):
     """Convide um e-mail, exista ou nao uma conta para ele."""

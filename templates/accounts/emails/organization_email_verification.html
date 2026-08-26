@@ -1,0 +1,17 @@
+{% extends "accounts/emails/base.html" %}
+{% block email_title %}Confirme o novo e-mail da organização | BidXchange{% endblock %}
+{% block preheader %}Confirme o novo e-mail da sua organização.{% endblock %}
+{% block eyebrow %}Organização · segurança{% endblock %}
+{% block heading %}Confirme que este novo e-mail é seu.{% endblock %}
+{% block email_content %}
+  <p style="margin:0 0 16px;">Foi solicitada a troca do e-mail principal de <strong>{{ organization }}</strong> para este endereço.</p>
+  <p style="margin:0;">Até a confirmação, o e-mail atual continuará ativo e nenhum endereço não confirmado será utilizado.</p>
+{% endblock %}
+{% block email_action %}
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:28px 0;">
+    <tr><td style="background:#3f68bf;"><a href="{{ confirmation_url }}" style="display:inline-block;padding:15px 24px;color:#fff;text-decoration:none;font-size:14px;font-weight:bold;">Confirmar novo e-mail&nbsp; →</a></td></tr>
+  </table>
+{% endblock %}
+{% block email_note %}
+  <p style="margin:0;padding-top:20px;border-top:1px solid #2a3036;font-size:12px;line-height:1.6;color:#7f8992;">O link expira em {{ expires_at|timeuntil }} e só pode ser usado uma vez. O botão abre uma página de confirmação antes de aplicar a alteração.</p>
+{% endblock %}

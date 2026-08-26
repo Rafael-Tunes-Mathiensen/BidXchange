@@ -1,0 +1,9 @@
+Olá.
+
+Foi solicitada a troca do e-mail principal da organização {{ organization }} para este endereço.
+
+Confirme a alteração em:
+{{ confirmation_url }}
+
+O link expira em {{ expires_at|timeuntil }} e só pode ser usado uma vez.
+Se você não solicitou esta alteração, ignore esta mensagem: o e-mail atual continuará em uso.

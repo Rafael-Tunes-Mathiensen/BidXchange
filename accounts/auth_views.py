@@ -39,6 +39,7 @@ from .membership import get_active_membership
 from .models import (
     EmailVerificationToken,
     Organization,
+    OrganizationEmailVerificationToken,
     OrganizationMembership,
     TeamInvitation,
 )
@@ -264,6 +265,12 @@ class EmailConfirmationView(TemplateView):
             user.is_active = True
             user.email_verified_at = now
             user.save(update_fields=["is_active", "email_verified_at"])
+            Organization.objects.filter(
+                memberships__user=user,
+                memberships__role=OrganizationMembership.Role.OWNER,
+                memberships__is_active=True,
+                email__iexact=user.email,
+            ).update(is_verified=True)
             EmailVerificationToken.objects.filter(
                 user=user,
                 used_at__isnull=True,
@@ -278,6 +285,76 @@ class EmailConfirmationView(TemplateView):
         login(request, user)
         messages.success(request, "E-mail confirmado. Sua conta esta pronta para uso.")
         return redirect_to_workspace(request)
+
+
+class OrganizationEmailConfirmationView(TemplateView):
+    """Confirme o novo e-mail antes de aplicá-lo à organização."""
+
+    template_name = "accounts/organization_email_confirmation.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        self.raw_token = kwargs["token"]
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_verification(self, *, lock=False):
+        queryset = OrganizationEmailVerificationToken.objects.select_related(
+            "organization", "requested_by"
+        )
+        if lock:
+            # ``requested_by`` is optional, therefore ``select_related`` uses an
+            # outer join. PostgreSQL cannot lock the nullable side of that join;
+            # lock only the verification token row that is being consumed.
+            queryset = queryset.select_for_update(of=("self",))
+        return queryset.filter(token_hash=digest_token(self.raw_token)).first()
+
+    @staticmethod
+    def is_valid(verification):
+        return bool(
+            verification
+            and verification.used_at is None
+            and verification.expires_at > timezone.now()
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        verification = kwargs.get("verification") or self.get_verification()
+        context.update(
+            {
+                "verification": verification,
+                "verification_valid": self.is_valid(verification),
+            }
+        )
+        return context
+
+    def post(self, request, *args, **kwargs):
+        with transaction.atomic():
+            verification = self.get_verification(lock=True)
+            if not self.is_valid(verification):
+                return self.render_to_response(
+                    self.get_context_data(verification=verification), status=400
+                )
+
+            now = timezone.now()
+            organization = verification.organization
+            organization.email = verification.email
+            organization.is_verified = True
+            organization.save(update_fields=["email", "is_verified", "updated_at"])
+            OrganizationEmailVerificationToken.objects.filter(
+                organization=organization,
+                used_at__isnull=True,
+            ).update(used_at=now)
+            AuditEvent.objects.create(
+                actor=verification.requested_by,
+                action="organization.email_verified",
+                target_type="accounts.Organization",
+                target_id=str(organization.pk),
+                metadata={"email": organization.email},
+            )
+
+        messages.success(request, "O novo e-mail da organizacao foi confirmado.")
+        if request.user.is_authenticated:
+            return redirect_to_workspace(request)
+        return redirect("core:home")
 
 
 class TeamInvitationAcceptView(TemplateView):

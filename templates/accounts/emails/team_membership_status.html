@@ -1,0 +1,12 @@
+{% extends "accounts/emails/base.html" %}
+{% block email_title %}Atualização de acesso à equipe | BidXchange{% endblock %}
+{% block preheader %}Há uma atualização no seu acesso à equipe.{% endblock %}
+{% block eyebrow %}Equipe · acesso{% endblock %}
+{% block heading %}{{ heading }}{% endblock %}
+{% block email_content %}
+  <p style="margin:0 0 16px;">Olá, {{ member.get_short_name|default:member.email }}.</p>
+  <p style="margin:0;">{{ description }}</p>
+{% endblock %}
+{% block email_note %}
+  <p style="margin:0;padding-top:20px;border-top:1px solid #2a3036;font-size:12px;line-height:1.6;color:#7f8992;">Se precisar de ajuda, entre em contato com o administrador da organização ou com o suporte BidXchange.</p>
+{% endblock %}
