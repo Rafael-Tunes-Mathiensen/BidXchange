@@ -301,7 +301,10 @@ class OrganizationEmailConfirmationView(TemplateView):
             "organization", "requested_by"
         )
         if lock:
-            queryset = queryset.select_for_update()
+            # ``requested_by`` is optional, therefore ``select_related`` uses an
+            # outer join. PostgreSQL cannot lock the nullable side of that join;
+            # lock only the verification token row that is being consumed.
+            queryset = queryset.select_for_update(of=("self",))
         return queryset.filter(token_hash=digest_token(self.raw_token)).first()
 
     @staticmethod
