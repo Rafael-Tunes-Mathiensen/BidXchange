@@ -1,69 +1,78 @@
 # Arquitetura Django
 
-O BidXchange é uma aplicação Django 6 server-rendered organizada em cinco apps
-instalados. Os limites seguem capacidades de negócio e preservam os rótulos e o
-histórico de migrations dos domínios persistidos.
+O BidXchange usa Django 6 server-rendered e possui somente dois apps de projeto,
+ambos na raiz do repositório:
 
-## Apps instalados
+- `accounts`: experiência pública e pré-login, autenticação, cadastro, usuário e
+  organizações;
+- `bidxchange`: todo o ambiente após o login, incluindo perfil, equipe,
+  cotações, propostas, conversas, notificações, suporte e auditoria.
 
-- `accounts`: usuário, organização, associação ativa, autenticação e equipe.
-- `quotes`: categorias, cotações, favoritos e votações internas.
-- `proposals`: propostas versionadas, escolha da vencedora e avaliações.
-- `chat`: conversa privada e mensagens da negociação selecionada.
-- `core`: visão geral, notificações, suporte, auditoria e páginas públicas.
+`config/` contém apenas a configuração do site (`settings.py`, `urls.py`,
+`asgi.py` e `wsgi.py`). Recursos do domínio autenticado são módulos internos de
+`bidxchange`, não apps Django adicionais.
 
-O antigo app `dashboard` não representava um domínio independente. A visão geral
-foi incorporada ao `core`, mantendo o namespace público `dashboard:`. A pasta de
-migrations histórica permanece no repositório para não reescrever o histórico.
-
-## Responsabilidades dos módulos
-
-- `models.py`: persistência, restrições e invariantes locais.
-- `forms.py`: entrada e validação dos formulários server-rendered.
-- `policies.py`: decisões de autorização do domínio.
-- `selectors.py`: consultas complexas e reutilizáveis.
-- `services.py` ou `services/`: workflows com múltiplas escritas, transações,
-  auditoria ou notificações.
-- `views.py`: adaptação HTTP, mensagens e seleção da resposta.
-- `apps/workspace.py`: contexto visual compartilhado do ambiente autenticado;
-  não é um app Django.
-
-Os serviços recebem objetos e valores do domínio, não o estado global da sessão.
-Views continuam responsáveis por obter a associação ativa e transformar falhas
-de domínio em respostas HTTP.
-
-## Templates e arquivos estáticos
-
-Cada app mantém fontes próprias em:
+## Estrutura
 
 ```text
-apps/<app>/templates/<app>/
-apps/<app>/static/<app>/css/
-apps/<app>/static/<app>/js/
+accounts/
+├── migrations/
+├── static/
+│   ├── css/
+│   ├── js/
+│   └── images/
+├── tests/
+├── models.py
+├── urls.py
+└── views.py
+bidxchange/
+├── forms/
+├── migrations/
+├── models/
+├── policies/
+├── selectors/
+├── services/
+├── static/
+│   ├── css/
+│   └── js/
+├── tests/
+└── views/
+config/
+└── settings.py
+templates/
+├── accounts/
+└── bidxchange/
 ```
 
-`templates/` contém somente layouts, parciais e páginas de erro compartilhadas.
-`static/css/global.css` contém tokens, paleta e componentes usados por mais de um
-app; `static/images/` contém a identidade visual compartilhada.
+Templates são fontes do projeto e ficam somente na pasta `templates/` raiz,
+separados pelo app proprietário. Estáticos são fontes dos apps e ficam somente
+em `accounts/static/` ou `bidxchange/static/`, com `css/`, `js/` e, quando
+necessário, `images/`. `staticfiles/` é saída gerada por `collectstatic` e nunca
+deve ser editada manualmente.
 
-`STATIC_ROOT` aponta para `staticfiles/`, que é saída gerada. Um único comando
-coleta as fontes globais e as fontes namespaced dos apps:
+## Responsabilidades
 
-```powershell
-python manage.py collectstatic --noinput
-```
+- `models/`: persistência, restrições e invariantes locais;
+- `forms/`: validação dos formulários server-rendered;
+- `policies/`: autorização de domínio;
+- `selectors/`: consultas complexas e reutilizáveis;
+- `services/`: workflows transacionais e efeitos colaterais;
+- `views/`: adaptação HTTP e seleção da resposta.
 
-Nunca edite ou versione arquivos dentro de `staticfiles/`.
+## Banco e migrations
 
-## Alterações de banco
+O app `accounts` preserva seu rótulo e histórico. Os antigos apps de produto
+foram consolidados na migration inicial de `bidxchange`, mantendo os nomes
+físicos das tabelas (`quotes_*`, `proposals_*`, `chat_*` e `core_*`).
 
-Migrations são a fonte oficial do esquema. A remoção do campo redundante
-`User.account_type` mantém `Organization.kind`, `OrganizationMembership.role`,
-`is_staff` e `is_superuser` como fontes de verdade. A migration de limpeza do
-dashboard remove somente a tabela de relatórios gerados que não participava de
-nenhum fluxo da aplicação.
+- banco novo: execute `python manage.py migrate`;
+- banco criado pela arquitetura antiga: no primeiro deploy desta mudança,
+  execute `python manage.py migrate --fake-initial --noinput`.
 
-Antes de integrar mudanças, execute:
+O `--fake-initial` reconhece as tabelas preservadas e registra a nova migration
+sem recriá-las. Faça backup antes de qualquer migration em produção.
+
+## Validação
 
 ```powershell
 python manage.py check

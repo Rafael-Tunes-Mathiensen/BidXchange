@@ -1,0 +1,355 @@
+import re
+
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from accounts.models import Organization, OrganizationMembership, TeamInvitation
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class TeamManagementTests(TestCase):
+    def setUp(self):
+        self.owner = get_user_model().objects.create_user(
+            email="owner@example.com", full_name="Owner", password="test-password"
+        )
+        self.member = get_user_model().objects.create_user(
+            email="member@example.com", full_name="Member", password="test-password"
+        )
+        self.new_member = get_user_model().objects.create_user(
+            email="new-member@example.com",
+            full_name="New Member",
+            password="test-password",
+        )
+        self.outsider = get_user_model().objects.create_user(
+            email="outsider@example.com",
+            full_name="Outsider",
+            password="test-password",
+        )
+        self.organization = Organization.objects.create(
+            kind=Organization.Kind.INSTITUTION,
+            legal_name="Escola Principal",
+            cnpj="12345678000190",
+            email="principal@example.com",
+            address="Rua Principal, 1",
+        )
+        self.other_organization = Organization.objects.create(
+            kind=Organization.Kind.INSTITUTION,
+            legal_name="Outra Escola",
+            cnpj="12345678000191",
+            email="outra@example.com",
+            address="Rua Secundaria, 2",
+        )
+        self.owner_membership = OrganizationMembership.objects.create(
+            organization=self.organization,
+            user=self.owner,
+            role=OrganizationMembership.Role.OWNER,
+        )
+        self.member_membership = OrganizationMembership.objects.create(
+            organization=self.organization,
+            user=self.member,
+            role=OrganizationMembership.Role.MEMBER,
+        )
+        self.other_membership = OrganizationMembership.objects.create(
+            organization=self.other_organization,
+            user=self.outsider,
+            role=OrganizationMembership.Role.OWNER,
+        )
+        self.url = reverse("bidxchange:team")
+
+    def test_owner_sees_role_and_management_controls(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get(self.url)
+
+        self.assertContains(response, "Administrador da organização")
+        self.assertContains(response, "Convidar membro")
+
+    def test_selected_organization_persists_across_workspace_pages(self):
+        alternate_membership = OrganizationMembership.objects.create(
+            organization=self.other_organization,
+            user=self.owner,
+            role=OrganizationMembership.Role.MEMBER,
+        )
+        self.client.force_login(self.owner)
+
+        response = self.client.get(
+            self.url,
+            {"organization": str(self.other_organization.id)},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["active_membership"], alternate_membership)
+
+        response = self.client.get(reverse("dashboard:index"))
+        self.assertEqual(response.context["workspace_membership"], alternate_membership)
+
+    def test_workspace_switcher_changes_the_active_organization(self):
+        supplier = Organization.objects.create(
+            kind=Organization.Kind.SUPPLIER,
+            legal_name="Fornecedor Principal",
+            cnpj="12345678000192",
+            email="fornecedor@example.com",
+            address="Rua do Fornecedor, 1",
+        )
+        OrganizationMembership.objects.create(
+            organization=supplier,
+            user=self.owner,
+            role=OrganizationMembership.Role.OWNER,
+        )
+        self.client.force_login(self.owner)
+
+        response = self.client.post(
+            reverse("bidxchange:organization-switch"),
+            {"organization": str(supplier.id)},
+        )
+
+        self.assertRedirects(response, reverse("dashboard:index"))
+        response = self.client.get(reverse("dashboard:index"))
+        self.assertEqual(
+            response.context["workspace_membership"].organization, supplier
+        )
+
+    def test_platform_admin_does_not_receive_organization_switcher(self):
+        supplier = Organization.objects.create(
+            kind=Organization.Kind.SUPPLIER,
+            legal_name="Fornecedor Administrativo",
+            cnpj="12345678000193",
+            email="fornecedor-administrativo@example.com",
+            address="Rua do Fornecedor, 2",
+        )
+        OrganizationMembership.objects.create(
+            organization=supplier,
+            user=self.owner,
+            role=OrganizationMembership.Role.OWNER,
+        )
+        self.owner.is_staff = True
+        self.owner.is_superuser = True
+        self.owner.save(update_fields=["is_staff", "is_superuser"])
+        self.client.force_login(self.owner)
+
+        response = self.client.post(
+            reverse("bidxchange:organization-switch"),
+            {"organization": str(supplier.id)},
+            follow=True,
+        )
+
+        dashboard = response
+        self.assertEqual(
+            dashboard.context["workspace_membership"].organization,
+            self.organization,
+        )
+        self.assertEqual(
+            dashboard.context["workspace_privilege"],
+            "Administrador do sistema",
+        )
+        self.assertTrue(dashboard.context["can_view_reports"])
+        self.assertContains(dashboard, reverse("core:reports"))
+        self.assertNotContains(dashboard, "workspace-organization-switcher")
+
+    def test_member_cannot_manage_team(self):
+        self.client.force_login(self.member)
+
+        response = self.client.post(
+            self.url,
+            {
+                "action": "add",
+                "organization": str(self.organization.id),
+                "identifier": self.new_member.email,
+                "role": OrganizationMembership.Role.APPROVER,
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(
+            OrganizationMembership.objects.filter(
+                organization=self.organization, user=self.new_member
+            ).exists()
+        )
+
+    def test_member_list_is_a_safe_dto_without_email_addresses(self):
+        self.client.force_login(self.member)
+
+        response = self.client.get(self.url)
+
+        team_member = next(
+            item
+            for item in response.context["team_members"]
+            if item.id == self.member_membership.id
+        )
+        self.assertIsNone(team_member.email)
+        self.assertFalse(hasattr(team_member, "user"))
+        self.assertEqual(team_member.display_name, self.member.full_name)
+        self.assertNotContains(response, self.owner.email)
+
+    def test_manager_list_is_a_safe_dto_with_authorized_email_addresses(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get(self.url)
+
+        team_member = next(
+            item
+            for item in response.context["team_members"]
+            if item.id == self.owner_membership.id
+        )
+        self.assertEqual(team_member.email, self.owner.email)
+        self.assertFalse(hasattr(team_member, "user"))
+
+    def test_non_owner_profile_fields_are_read_only(self):
+        self.client.force_login(self.member)
+
+        response = self.client.get(reverse("bidxchange:profile"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(
+            all(
+                field.disabled
+                for field in response.context["profile_form"].fields.values()
+            )
+        )
+
+    def test_owner_can_invite_existing_account_and_member_accepts(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.post(
+            self.url,
+            {
+                "action": "add",
+                "organization": str(self.organization.id),
+                "identifier": self.new_member.email,
+                "role": OrganizationMembership.Role.APPROVER,
+            },
+        )
+
+        expected_url = f"{self.url}?organization={self.organization.id}"
+        self.assertRedirects(response, expected_url)
+        invitation = TeamInvitation.objects.get(
+            organization=self.organization,
+            email=self.new_member.email,
+        )
+        self.assertEqual(invitation.role, OrganizationMembership.Role.APPROVER)
+        self.assertFalse(
+            OrganizationMembership.objects.filter(
+                organization=self.organization,
+                user=self.new_member,
+            ).exists()
+        )
+        self.assertEqual(len(mail.outbox), 1)
+        invitation_path = re.search(
+            r"http://testserver(/conta/convites/[^\s]+/)",
+            mail.outbox[0].body,
+        ).group(1)
+
+        self.client.force_login(self.new_member)
+        accept_response = self.client.post(invitation_path)
+
+        self.assertRedirects(accept_response, reverse("dashboard:index"))
+        membership = OrganizationMembership.objects.get(
+            organization=self.organization, user=self.new_member
+        )
+        self.assertEqual(membership.role, OrganizationMembership.Role.APPROVER)
+        self.assertTrue(membership.is_active)
+        invitation.refresh_from_db()
+        self.assertEqual(invitation.accepted_by, self.new_member)
+        self.assertIsNotNone(invitation.accepted_at)
+
+    def test_owner_can_change_or_deactivate_non_owner_member(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.post(
+            self.url,
+            {
+                "action": "change-role",
+                "organization": str(self.organization.id),
+                "membership": str(self.member_membership.id),
+                "role": OrganizationMembership.Role.REQUESTER,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.member_membership.refresh_from_db()
+        self.assertEqual(
+            self.member_membership.role,
+            OrganizationMembership.Role.REQUESTER,
+        )
+
+        response = self.client.post(
+            self.url,
+            {
+                "action": "deactivate",
+                "organization": str(self.organization.id),
+                "membership": str(self.member_membership.id),
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.member_membership.refresh_from_db()
+        self.assertFalse(self.member_membership.is_active)
+
+    def test_invitation_creates_verified_account_for_new_member(self):
+        self.client.force_login(self.owner)
+        invited_email = "pessoa-convidada@example.com"
+
+        response = self.client.post(
+            self.url,
+            {
+                "action": "add",
+                "organization": str(self.organization.id),
+                "identifier": invited_email,
+                "role": OrganizationMembership.Role.REQUESTER,
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(get_user_model().objects.filter(email=invited_email).exists())
+        invitation_path = re.search(
+            r"http://testserver(/conta/convites/[^\s]+/)",
+            mail.outbox[0].body,
+        ).group(1)
+        self.client.logout()
+
+        accept_response = self.client.post(
+            invitation_path,
+            {
+                "full_name": "Pessoa Convidada",
+                "password1": "Senha-Segura-Convite-2026!",
+                "password2": "Senha-Segura-Convite-2026!",
+            },
+        )
+
+        self.assertRedirects(accept_response, reverse("dashboard:index"))
+        user = get_user_model().objects.get(email=invited_email)
+        self.assertTrue(user.is_active)
+        self.assertIsNotNone(user.email_verified_at)
+        membership = OrganizationMembership.objects.get(
+            organization=self.organization,
+            user=user,
+        )
+        self.assertEqual(membership.role, OrganizationMembership.Role.REQUESTER)
+        self.assertEqual(self.client.post(invitation_path).status_code, 400)
+
+    def test_owner_cannot_change_the_owner_or_external_membership(self):
+        self.client.force_login(self.owner)
+
+        owner_response = self.client.post(
+            self.url,
+            {
+                "action": "change-role",
+                "organization": str(self.organization.id),
+                "membership": str(self.owner_membership.id),
+                "role": OrganizationMembership.Role.MEMBER,
+            },
+        )
+        external_response = self.client.post(
+            self.url,
+            {
+                "action": "deactivate",
+                "organization": str(self.organization.id),
+                "membership": str(self.other_membership.id),
+            },
+        )
+
+        self.assertEqual(owner_response.status_code, 403)
+        self.assertEqual(external_response.status_code, 404)
+        self.owner_membership.refresh_from_db()
+        self.other_membership.refresh_from_db()
+        self.assertEqual(self.owner_membership.role, OrganizationMembership.Role.OWNER)
+        self.assertTrue(self.other_membership.is_active)

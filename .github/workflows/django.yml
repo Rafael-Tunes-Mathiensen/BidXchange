@@ -52,10 +52,10 @@ jobs:
           python manage.py collectstatic --dry-run --noinput
           ruff check .
           ruff format --check .
-          node --check apps/core/static/core/js/interactions.js
-          node --check apps/core/static/core/js/home.js
-          node --check apps/accounts/static/accounts/js/password-visibility.js
-          node --check apps/proposals/static/proposals/js/comparison.js
+          node --check accounts/static/js/interactions.js
+          node --check accounts/static/js/home.js
+          node --check accounts/static/js/password-visibility.js
+          node --check bidxchange/static/js/comparison.js
       - name: Run tests
         env:
           DATABASE_URL: postgresql://bidxchange:bidxchange-local@127.0.0.1:5432/bidxchange

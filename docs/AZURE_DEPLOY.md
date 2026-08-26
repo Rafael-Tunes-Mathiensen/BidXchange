@@ -40,7 +40,8 @@ No App Service, abra **Settings > Environment variables** e adicione estes
 valores em *App settings*. Troque todos os exemplos pelos valores reais:
 
 ```text
-DJANGO_SETTINGS_MODULE=config.settings.production
+DJANGO_SETTINGS_MODULE=config.settings
+DJANGO_ENV=production
 DJANGO_SECRET_KEY=<chave-aleatoria-longa>
 DJANGO_ALLOWED_HOSTS=<nome-do-app>.azurewebsites.net
 DJANGO_CSRF_TRUSTED_ORIGINS=https://<nome-do-app>.azurewebsites.net
@@ -69,7 +70,7 @@ Depois que o workflow do GitHub Actions terminar, abra **Development Tools > SSH
 no App Service e execute as migrations:
 
 ```bash
-python manage.py migrate --noinput
+python manage.py migrate --fake-initial --noinput
 ```
 
 Se for necessário acessar o Django Admin, crie um superusuário manualmente com
