@@ -27,7 +27,7 @@
     <section class="team-notice" aria-label="Seu nível de acesso">
       <span class="status-badge status-badge--primary">{{ workspace_privilege }}</span>
       {% if can_manage_team %}
-          <p>Como administrador, você pode convidar membros, definir cargos e desativar acessos.</p>
+          <p>Como administrador, você pode convidar membros, definir cargos, desativar, reativar ou remover acessos.</p>
       {% else %}
         <p>Seu cargo é exibido aqui. Somente o administrador da organização pode alterar acessos.</p>
       {% endif %}
@@ -158,7 +158,22 @@
                             <input type="hidden" name="membership" value="{{ membership.id }}">
                             <button class="row-action row-action--danger" type="submit">Desativar</button>
                           </form>
+                        {% else %}
+                          <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="reactivate">
+                            <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
+                            <input type="hidden" name="membership" value="{{ membership.id }}">
+                            <button class="row-action" type="submit">Reativar</button>
+                          </form>
                         {% endif %}
+                        <form method="post" data-confirm-message="Remover este membro da equipe? A conta pessoal dele continuará ativa, mas perderá o acesso a esta organização.">
+                          {% csrf_token %}
+                          <input type="hidden" name="action" value="remove">
+                          <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
+                          <input type="hidden" name="membership" value="{{ membership.id }}">
+                          <button class="row-action row-action--danger" type="submit">Remover</button>
+                        </form>
                       </div>
                     {% endif %}
                   </td>

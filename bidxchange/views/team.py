@@ -25,6 +25,7 @@ from accounts.models import (
 from accounts.policies import can_manage_team
 from accounts.selectors import list_pending_invitations, list_team_members
 from bidxchange.models import AuditEvent
+from bidxchange.services.team import notify_team_access_change
 from bidxchange.views.workspace import WorkspaceView
 
 logger = logging.getLogger(__name__)
@@ -146,6 +147,10 @@ class TeamView(WorkspaceView):
             return self.change_role()
         if action == "deactivate":
             return self.deactivate_member()
+        if action == "reactivate":
+            return self.reactivate_member()
+        if action == "remove":
+            return self.remove_member()
         if action == "resend-invitation":
             return self.resend_invitation()
         if action == "cancel-invitation":
@@ -258,6 +263,15 @@ class TeamView(WorkspaceView):
                 raise PermissionDenied
             membership.role = form.cleaned_data["role"]
             membership.save(update_fields=["role", "updated_at"])
+            AuditEvent.objects.create(
+                actor=self.request.user,
+                action="team.member_role_changed",
+                target_type="accounts.OrganizationMembership",
+                target_id=str(membership.pk),
+                metadata={"role": membership.role},
+            )
+
+        self.notify_member(membership, "role_changed")
 
         messages.success(self.request, "Cargo do membro atualizado.")
         return redirect(self.get_team_url())
@@ -271,6 +285,69 @@ class TeamView(WorkspaceView):
                 raise PermissionDenied
             membership.is_active = False
             membership.save(update_fields=["is_active", "updated_at"])
+            AuditEvent.objects.create(
+                actor=self.request.user,
+                action="team.member_deactivated",
+                target_type="accounts.OrganizationMembership",
+                target_id=str(membership.pk),
+            )
+
+        self.notify_member(membership, "deactivated")
 
         messages.success(self.request, "Acesso do membro desativado.")
         return redirect(self.get_team_url())
+
+    def reactivate_member(self):
+        with transaction.atomic():
+            membership = self.get_target_membership(self.request.POST.get("membership"))
+            if membership is None:
+                raise Http404("Membro nao encontrado.")
+            if membership.role == OrganizationMembership.Role.OWNER:
+                raise PermissionDenied
+            membership.is_active = True
+            membership.save(update_fields=["is_active", "updated_at"])
+            AuditEvent.objects.create(
+                actor=self.request.user,
+                action="team.member_reactivated",
+                target_type="accounts.OrganizationMembership",
+                target_id=str(membership.pk),
+            )
+
+        self.notify_member(membership, "reactivated")
+        messages.success(self.request, "Acesso do membro reativado.")
+        return redirect(self.get_team_url())
+
+    def remove_member(self):
+        with transaction.atomic():
+            membership = self.get_target_membership(self.request.POST.get("membership"))
+            if membership is None:
+                raise Http404("Membro nao encontrado.")
+            if membership.role == OrganizationMembership.Role.OWNER:
+                raise PermissionDenied
+            membership_id = membership.pk
+            membership.delete()
+            AuditEvent.objects.create(
+                actor=self.request.user,
+                action="team.member_removed",
+                target_type="accounts.OrganizationMembership",
+                target_id=str(membership_id),
+            )
+
+        self.notify_member(membership, "removed")
+        messages.success(self.request, "Membro removido da equipe.")
+        return redirect(self.get_team_url())
+
+    def notify_member(self, membership, action):
+        try:
+            notify_team_access_change(membership=membership, action=action)
+        except Exception:
+            logger.exception(
+                "Falha ao avisar membro %s sobre a alteracao %s",
+                membership.user_id,
+                action,
+            )
+            messages.warning(
+                self.request,
+                "A alteracao foi aplicada, mas o aviso por e-mail nao pode ser "
+                "enviado agora.",
+            )

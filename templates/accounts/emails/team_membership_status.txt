@@ -1,0 +1,5 @@
+Olá, {{ member.get_short_name|default:member.email }}.
+
+{{ description }}
+
+Se precisar de ajuda, entre em contato com o administrador da organização ou com o suporte BidXchange.

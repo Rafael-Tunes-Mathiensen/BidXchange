@@ -11,7 +11,7 @@ from accounts.models import (
     OrganizationMembership,
     TeamInvitation,
 )
-from bidxchange.models import AuditEvent
+from bidxchange.models import AuditEvent, Notification
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
@@ -343,6 +343,87 @@ class TeamManagementTests(TestCase):
         self.member_membership.refresh_from_db()
         self.assertFalse(self.member_membership.is_active)
 
+    def test_owner_can_reactivate_or_remove_member_and_member_is_notified(self):
+        self.client.force_login(self.owner)
+
+        deactivate_response = self.client.post(
+            self.url,
+            {
+                "action": "deactivate",
+                "organization": str(self.organization.id),
+                "membership": str(self.member_membership.id),
+            },
+        )
+
+        self.assertEqual(deactivate_response.status_code, 302)
+        self.member_membership.refresh_from_db()
+        self.member.refresh_from_db()
+        self.assertFalse(self.member_membership.is_active)
+        self.assertTrue(self.member.is_active)
+        self.assertEqual(mail.outbox[0].to, [self.member.email])
+        self.assertTrue(
+            Notification.objects.filter(
+                recipient=self.member,
+                kind="team.membership_deactivated",
+            ).exists()
+        )
+        self.client.force_login(self.member)
+        self.assertRedirects(
+            self.client.get(reverse("core:workspace-entry")),
+            reverse("core:workspace-unavailable"),
+        )
+
+        self.client.force_login(self.owner)
+        reactivate_response = self.client.post(
+            self.url,
+            {
+                "action": "reactivate",
+                "organization": str(self.organization.id),
+                "membership": str(self.member_membership.id),
+            },
+        )
+
+        self.assertEqual(reactivate_response.status_code, 302)
+        self.member_membership.refresh_from_db()
+        self.assertTrue(self.member_membership.is_active)
+        self.assertEqual(mail.outbox[1].to, [self.member.email])
+        self.assertTrue(
+            Notification.objects.filter(
+                recipient=self.member,
+                kind="team.membership_reactivated",
+            ).exists()
+        )
+
+        membership_id = self.member_membership.pk
+        remove_response = self.client.post(
+            self.url,
+            {
+                "action": "remove",
+                "organization": str(self.organization.id),
+                "membership": str(membership_id),
+            },
+        )
+
+        self.assertEqual(remove_response.status_code, 302)
+        self.assertFalse(
+            OrganizationMembership.objects.filter(pk=membership_id).exists()
+        )
+        self.member.refresh_from_db()
+        self.assertTrue(self.member.is_active)
+        self.assertEqual(mail.outbox[2].to, [self.member.email])
+        self.assertTrue(
+            Notification.objects.filter(
+                recipient=self.member,
+                kind="team.membership_removed",
+            ).exists()
+        )
+        self.assertTrue(
+            AuditEvent.objects.filter(
+                action="team.member_removed",
+                target_id=str(membership_id),
+            ).exists()
+        )
+
     def test_invitation_creates_verified_account_for_new_member(self):
         self.client.force_login(self.owner)
         invited_email = "pessoa-convidada@example.com"
@@ -405,9 +486,27 @@ class TeamManagementTests(TestCase):
                 "membership": str(self.other_membership.id),
             },
         )
+        owner_reactivate_response = self.client.post(
+            self.url,
+            {
+                "action": "reactivate",
+                "organization": str(self.organization.id),
+                "membership": str(self.owner_membership.id),
+            },
+        )
+        owner_remove_response = self.client.post(
+            self.url,
+            {
+                "action": "remove",
+                "organization": str(self.organization.id),
+                "membership": str(self.owner_membership.id),
+            },
+        )
 
         self.assertEqual(owner_response.status_code, 403)
         self.assertEqual(external_response.status_code, 404)
+        self.assertEqual(owner_reactivate_response.status_code, 403)
+        self.assertEqual(owner_remove_response.status_code, 403)
         self.owner_membership.refresh_from_db()
         self.other_membership.refresh_from_db()
         self.assertEqual(self.owner_membership.role, OrganizationMembership.Role.OWNER)
