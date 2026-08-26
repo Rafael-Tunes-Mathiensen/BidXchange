@@ -104,7 +104,7 @@ class Migration(migrations.Migration):
                 ('brand', models.CharField(blank=True, max_length=100)),
                 ('notes', models.TextField(blank=True)),
                 ('issues_tax_document', models.BooleanField()),
-                ('status', models.CharField(choices=[('ACTIVE', 'Ativa'), ('SUPERSEDED', 'Substituida'), ('WITHDRAWN', 'Retirada'), ('SELECTED', 'Selecionada'), ('REJECTED', 'Nao selecionada')], default='ACTIVE', max_length=15)),
+                ('status', models.CharField(choices=[('ACTIVE', 'Ativa'), ('SUPERSEDED', 'Substituída'), ('WITHDRAWN', 'Retirada'), ('SELECTED', 'Selecionada'), ('REJECTED', 'Não selecionada')], default='ACTIVE', max_length=15)),
                 ('submitted_by', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='submitted_proposals', to=settings.AUTH_USER_MODEL)),
                 ('supersedes', models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='replacement', to='bidxchange.proposal')),
                 ('supplier', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='proposals', to='accounts.organization')),

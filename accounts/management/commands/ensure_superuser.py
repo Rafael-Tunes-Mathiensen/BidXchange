@@ -39,7 +39,7 @@ class Command(BaseCommand):
         except ValidationError as exc:
             self.stderr.write(
                 self.style.WARNING(
-                    "A senha temporaria nao atende aos validadores: "
+                    "A senha temporária não atende aos validadores: "
                     + " ".join(exc.messages)
                 )
             )
@@ -48,4 +48,4 @@ class Command(BaseCommand):
         user.save()
 
         action = "criado" if created else "atualizado"
-        self.stdout.write(self.style.SUCCESS(f"Superusuario {email} {action}."))
+        self.stdout.write(self.style.SUCCESS(f"Superusuário {email} {action}."))

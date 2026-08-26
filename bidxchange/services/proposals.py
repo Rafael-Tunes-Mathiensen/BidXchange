@@ -1,4 +1,4 @@
-"""Workflows transacionais de envio, escolha e avaliacao de propostas."""
+"""Workflows transacionais de envio, escolha e avaliação de propostas."""
 
 from datetime import date
 from decimal import Decimal, InvalidOperation

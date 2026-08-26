@@ -29,7 +29,7 @@ UNIT_CHOICES = (
 
 
 class QuoteForm(forms.ModelForm):
-    """Forme uma cotacao com prazos coerentes e escopo objetivo."""
+    """Forme uma cotação com prazos coerentes e escopo objetivo."""
 
     closes_at = forms.DateTimeField(
         label="Encerramento da cotação",
@@ -124,7 +124,7 @@ class QuoteForm(forms.ModelForm):
 
 
 class PollForm(forms.ModelForm):
-    """Valide uma votacao e limite participantes a organizacao ativa."""
+    """Valide uma votação e limite participantes à organização ativa."""
 
     participants = forms.ModelMultipleChoiceField(
         label="Participantes",

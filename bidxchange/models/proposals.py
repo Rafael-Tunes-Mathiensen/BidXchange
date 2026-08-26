@@ -12,10 +12,10 @@ from bidxchange.models.base import UUIDTimeStampedModel
 class Proposal(UUIDTimeStampedModel):
     class Status(models.TextChoices):
         ACTIVE = "ACTIVE", "Ativa"
-        SUPERSEDED = "SUPERSEDED", "Substituida"
+        SUPERSEDED = "SUPERSEDED", "Substituída"
         WITHDRAWN = "WITHDRAWN", "Retirada"
         SELECTED = "SELECTED", "Selecionada"
-        REJECTED = "REJECTED", "Nao selecionada"
+        REJECTED = "REJECTED", "Não selecionada"
 
     quote = models.ForeignKey(
         "bidxchange.Quote",
@@ -70,10 +70,10 @@ class Proposal(UUIDTimeStampedModel):
         super().clean()
         errors = {}
         if self.supplier_id and self.supplier.kind != "SUPPLIER":
-            errors["supplier"] = "A organizacao deve ser fornecedora."
+            errors["supplier"] = "A organização deve ser fornecedora."
         if self.supersedes_id:
             if self.supersedes.quote_id != self.quote_id:
-                errors["supersedes"] = "A proposta anterior deve ser da mesma cotacao."
+                errors["supersedes"] = "A proposta anterior deve ser da mesma cotação."
             elif self.supersedes.supplier_id != self.supplier_id:
                 errors["supersedes"] = (
                     "A proposta anterior deve ser do mesmo fornecedor."
@@ -121,10 +121,10 @@ class SupplierReview(UUIDTimeStampedModel):
         super().clean()
         errors = {}
         if self.supplier_id and self.supplier.kind != "SUPPLIER":
-            errors["supplier"] = "A organizacao deve ser fornecedora."
+            errors["supplier"] = "A organização deve ser fornecedora."
         if self.quote_id and self.quote.winning_proposal_id:
             if self.quote.winning_proposal.supplier_id != self.supplier_id:
-                errors["supplier"] = "Avalie o fornecedor vencedor da cotacao."
+                errors["supplier"] = "Avalie o fornecedor vencedor da cotação."
         if errors:
             raise ValidationError(errors)
 

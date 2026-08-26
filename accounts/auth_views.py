@@ -121,9 +121,9 @@ class SignupView(FormView):
         context.update(
             {
                 "organization_type_label": (
-                    "instituicao de ensino" if is_institution else "empresa fornecedora"
+                    "instituição de ensino" if is_institution else "empresa fornecedora"
                 ),
-                "account_label": "Instituicao" if is_institution else "Fornecedor",
+                "account_label": "Instituição" if is_institution else "Fornecedor",
             }
         )
         return context
@@ -141,18 +141,18 @@ class SignupView(FormView):
         except IntegrityError:
             form.add_error(
                 None,
-                "Nao foi possivel concluir o cadastro. Verifique os dados informados.",
+                "Não foi possível concluir o cadastro. Verifique os dados informados.",
             )
             return self.form_invalid(form)
 
         try:
             send_email_verification(request=self.request, user=user)
         except Exception:
-            logger.exception("Falha ao enviar confirmacao para %s", user.pk)
+            logger.exception("Falha ao enviar confirmação para %s", user.pk)
             messages.warning(
                 self.request,
-                "A conta foi criada, mas o e-mail nao pode ser enviado agora. "
-                "Use a opcao de reenvio.",
+                "A conta foi criada, mas o e-mail não pode ser enviado agora. "
+                "Use a opção de reenvio.",
             )
         else:
             messages.success(
@@ -211,10 +211,10 @@ class EmailVerificationResendView(View):
                 try:
                     send_email_verification(request=request, user=user)
                 except Exception:
-                    logger.exception("Falha ao reenviar confirmacao para %s", user.pk)
+                    logger.exception("Falha ao reenviar confirmação para %s", user.pk)
         messages.success(
             request,
-            "Se houver uma confirmacao pendente, enviaremos novas instrucoes.",
+            "Se houver uma confirmação pendente, enviaremos novas instruções.",
         )
         return redirect("accounts:email-verification-sent")
 
@@ -351,7 +351,7 @@ class OrganizationEmailConfirmationView(TemplateView):
                 metadata={"email": organization.email},
             )
 
-        messages.success(request, "O novo e-mail da organizacao foi confirmado.")
+        messages.success(request, "O novo e-mail da organização foi confirmado.")
         if request.user.is_authenticated:
             return redirect_to_workspace(request)
         return redirect("core:home")

@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 class ProfileView(WorkspaceView):
     template_name = "bidxchange/account/profile.html"
     active_section = "profile"
-    page_title = "Perfil da organizacao"
+    page_title = "Perfil da organização"
     page_description = "Dados cadastrais, preferencias e seguranca da conta."
 
     def get_organization_membership(self):
@@ -102,13 +102,13 @@ class ProfileView(WorkspaceView):
                 )
             except Exception:
                 logger.exception(
-                    "Falha ao enviar confirmacao do e-mail da organizacao %s",
+                    "Falha ao enviar confirmação do e-mail da organização %s",
                     organization.pk,
                 )
                 messages.warning(
                     request,
-                    "Os dados foram atualizados, mas nao foi possivel enviar a "
-                    "confirmacao do novo e-mail agora.",
+                    "Os dados foram atualizados, mas não foi possível enviar a "
+                    "confirmação do novo e-mail agora.",
                 )
             else:
                 if sent:
@@ -120,8 +120,8 @@ class ProfileView(WorkspaceView):
                 else:
                     messages.info(
                         request,
-                        "Ja existe uma confirmacao pendente para este e-mail.",
+                        "Já existe uma confirmação pendente para este e-mail.",
                     )
         else:
-            messages.success(request, "Dados da organizacao atualizados.")
+            messages.success(request, "Dados da organização atualizados.")
         return redirect(self.workspace_reverse("profile"))
