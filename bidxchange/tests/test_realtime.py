@@ -2,7 +2,7 @@ from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from channels.testing import WebsocketCommunicator
 from django.contrib.auth import get_user_model
-from django.test import TransactionTestCase
+from django.test import TransactionTestCase, override_settings
 
 from accounts.membership import ACTIVE_ORGANIZATION_SESSION_KEY
 from accounts.models import Organization, OrganizationMembership
@@ -10,6 +10,10 @@ from bidxchange.consumers import WorkspaceConsumer
 from bidxchange.realtime import user_group
 
 
+@override_settings(
+    CHANNEL_LAYERS={"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}},
+    ENABLE_REALTIME=True,
+)
 class WorkspaceConsumerTests(TransactionTestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
