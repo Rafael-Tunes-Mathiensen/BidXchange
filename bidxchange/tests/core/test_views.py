@@ -17,6 +17,9 @@ class HomeViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "BidXchange")
         self.assertTemplateUsed(response, "accounts/home.html")
+        self.assertTemplateUsed(response, "accounts/partials/header.html")
+        self.assertContains(response, 'id="main-navigation"', count=1)
+        self.assertContains(response, "css/header.css")
 
     def test_home_page_has_security_headers(self):
         response = self.client.get(reverse("core:home"))
@@ -107,6 +110,22 @@ class PublicHelpPagesTests(TestCase):
 
         self.assertEqual(support.status_code, 200)
         self.assertContains(support, "Como podemos ajudar?")
+        self.assertTemplateUsed(support, "accounts/partials/header.html")
+        self.assertContains(support, 'id="main-navigation"', count=1)
+        self.assertContains(support, "css/header.css")
+
+    def test_public_pages_share_the_canonical_header(self):
+        for route_name in ("core:home", "core:support", "core:terms", "core:privacy"):
+            with self.subTest(route_name=route_name):
+                response = self.client.get(reverse(route_name))
+
+                self.assertEqual(response.status_code, 200)
+                self.assertTemplateUsed(response, "accounts/partials/header.html")
+                self.assertContains(
+                    response,
+                    f'href="{reverse("core:home")}#como-funciona"',
+                )
+                self.assertContains(response, 'class="menu-toggle"', count=1)
 
     def test_private_support_requests_still_require_login(self):
         response = self.client.get(reverse("core:workspace-support"))

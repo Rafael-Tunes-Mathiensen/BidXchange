@@ -1,62 +1,50 @@
+{% load static %}
 <header class="site-header">
-  <div class="site-header__inner">
-    <a class="brand" href="{% url 'core:home' %}" aria-label="BidXchange — início">
-      {% include "accounts/partials/brand_logo.html" with brand_variant="header" %}
-    </a>
+  <a class="brand" href="{% url 'core:home' %}" aria-label="BidXchange — início">
+    <img
+      src="{% static 'images/IconeEtextoEstilizadoBranco.svg' %}"
+      alt="BidXchange"
+      width="210"
+      height="210"
+    >
+  </a>
 
-    <nav class="desktop-nav" aria-label="Navegação principal">
-      {% if user.is_authenticated %}
-        {% if not user.is_staff %}
-          <a href="{% url 'core:workspace-quotes' %}">Cotações</a>
-          <a href="{% url 'core:workspace-notifications' %}">Notificações</a>
-        {% endif %}
-        <span class="site-account" aria-label="Logado como {{ user.email }}">
-          <span class="site-account__avatar" aria-hidden="true">{{ user.email|first|upper }}</span>
-          <span class="site-account__copy">
-            <strong>{{ user.get_full_name|default:user.email }}</strong>
-            <small>{% if user.is_staff %}Administrador{% else %}Conta ativa{% endif %}</small>
-          </span>
+  <button
+    class="menu-toggle"
+    type="button"
+    aria-label="Abrir menu"
+    aria-controls="main-navigation"
+    aria-expanded="false"
+  >
+    <span data-menu-icon aria-hidden="true">
+      <svg class="menu-icon menu-icon--open" viewBox="0 0 24 24">
+        <path d="M4 7h16M4 12h16M4 17h16" />
+      </svg>
+      <svg class="menu-icon menu-icon--close" viewBox="0 0 24 24">
+        <path d="m6 6 12 12M18 6 6 18" />
+      </svg>
+    </span>
+  </button>
+
+  <nav class="navigation" id="main-navigation" aria-label="Navegação principal">
+    <a href="{% url 'core:home' %}#como-funciona">Como funciona</a>
+    <a href="{% url 'core:home' %}#para-quem">Para quem</a>
+    {% if user.is_authenticated %}
+      <span class="nav-account" aria-label="Logado como {{ user.email }}">
+        <span class="nav-account__avatar" aria-hidden="true">{{ user.email|first|upper }}</span>
+        <span class="nav-account__copy">
+          <strong>{{ user.get_full_name|default:user.email }}</strong>
+          <small>{% if user.is_staff %}Administrador{% else %}Conta ativa{% endif %}</small>
         </span>
-        <a href="{% url 'core:workspace-entry' %}">{% if user.is_staff %}Abrir Admin{% else %}Painel{% endif %}</a>
-        <form action="{% url 'accounts:logout' %}" method="post">
-          {% csrf_token %}
-          <button class="button button--quiet" type="submit">Sair</button>
-        </form>
-      {% else %}
-        <a href="{% url 'core:home' %}#como-funciona">Como funciona</a>
-        <a href="{% url 'core:home' %}#para-quem">Para quem</a>
-        <a href="{% url 'accounts:login' %}">Entrar</a>
-        <a class="button button--small" href="{% url 'accounts:signup' %}">Criar conta</a>
-      {% endif %}
-    </nav>
-
-    <details class="mobile-menu">
-      <summary aria-label="Menu de navegação">Menu</summary>
-      <nav aria-label="Navegação móvel">
-        {% if user.is_authenticated %}
-          <span class="site-account site-account--mobile" aria-label="Logado como {{ user.email }}">
-            <span class="site-account__avatar" aria-hidden="true">{{ user.email|first|upper }}</span>
-            <span class="site-account__copy">
-              <strong>{{ user.get_full_name|default:user.email }}</strong>
-              <small>{% if user.is_staff %}Administrador{% else %}Conta ativa{% endif %}</small>
-            </span>
-          </span>
-          <a href="{% url 'core:workspace-entry' %}">{% if user.is_staff %}Abrir Admin{% else %}Painel{% endif %}</a>
-          {% if not user.is_staff %}
-            <a href="{% url 'core:workspace-quotes' %}">Cotações</a>
-            <a href="{% url 'core:workspace-notifications' %}">Notificações</a>
-          {% endif %}
-          <form action="{% url 'accounts:logout' %}" method="post">
-            {% csrf_token %}
-            <button class="button button--quiet" type="submit">Sair</button>
-          </form>
-        {% else %}
-          <a href="{% url 'core:home' %}#como-funciona">Como funciona</a>
-          <a href="{% url 'core:home' %}#para-quem">Para quem</a>
-          <a href="{% url 'accounts:login' %}">Entrar</a>
-          <a href="{% url 'accounts:signup' %}">Criar conta</a>
-        {% endif %}
-      </nav>
-    </details>
-  </div>
+      </span>
+      <a class="nav-action" href="{% url 'core:workspace-entry' %}">{% if user.is_staff %}Abrir Admin{% else %}Abrir painel{% endif %}</a>
+      <form class="nav-logout" action="{% url 'accounts:logout' %}" method="post">
+        {% csrf_token %}
+        <button type="submit">Sair</button>
+      </form>
+    {% else %}
+      <a href="{% url 'accounts:login' %}">Entrar</a>
+      <a class="nav-action" href="{% url 'accounts:signup' %}">Criar conta</a>
+    {% endif %}
+  </nav>
 </header>
