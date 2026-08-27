@@ -3,7 +3,6 @@
 (() => {
   const root = document.documentElement;
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const desktopQuery = window.matchMedia("(min-width: 621px)");
   let reducedMotion = motionQuery.matches;
 
   root.classList.add("home-js-enhanced");
@@ -15,78 +14,6 @@
       query.addListener(listener);
     }
   };
-
-  const menuButton = document.querySelector(".menu-toggle");
-  const navigation = document.querySelector(".navigation");
-  let focusBeforeMenu = null;
-
-  const menuIsOpen = () => navigation?.classList.contains("open") ?? false;
-  const menuFocusables = () =>
-    [
-      menuButton,
-      ...(
-        navigation?.querySelectorAll(
-          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ) ?? []
-      ),
-    ].filter(Boolean);
-
-  const closeNavigation = ({ restoreFocus = true } = {}) => {
-    if (!menuButton || !navigation || !menuIsOpen()) return;
-    navigation.classList.remove("open");
-    document.body.classList.remove("menu-open");
-    menuButton.setAttribute("aria-expanded", "false");
-    menuButton.setAttribute("aria-label", "Abrir menu");
-    if (restoreFocus && focusBeforeMenu instanceof HTMLElement) {
-      focusBeforeMenu.focus();
-    }
-    focusBeforeMenu = null;
-  };
-
-  const openNavigation = () => {
-    if (!menuButton || !navigation || menuIsOpen()) return;
-    focusBeforeMenu = document.activeElement;
-    navigation.classList.add("open");
-    document.body.classList.add("menu-open");
-    menuButton.setAttribute("aria-expanded", "true");
-    menuButton.setAttribute("aria-label", "Fechar menu");
-    window.requestAnimationFrame(() => navigation.querySelector("a")?.focus());
-  };
-
-  menuButton?.addEventListener("click", () => {
-    if (menuIsOpen()) closeNavigation();
-    else openNavigation();
-  });
-
-  navigation?.addEventListener("click", (event) => {
-    if (!event.target.closest("a")) return;
-    closeNavigation({ restoreFocus: false });
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (!menuIsOpen()) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      closeNavigation();
-      return;
-    }
-    if (event.key !== "Tab") return;
-
-    const focusables = menuFocusables();
-    const first = focusables[0];
-    const last = focusables.at(-1);
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first?.focus();
-    }
-  });
-
-  listenToMediaQuery(desktopQuery, (event) => {
-    if (event.matches) closeNavigation({ restoreFocus: false });
-  });
 
   const paperScene = document.querySelector(".paper-scene");
   const papers = [...document.querySelectorAll(".paper")];

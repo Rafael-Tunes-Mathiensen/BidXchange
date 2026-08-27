@@ -10,34 +10,7 @@
 {% endblock %}
 
 {% block page %}
-
-  <header class="site-header">
-    <a class="brand" href="#inicio" aria-label="BidXchange — início"><img
-        src="{% static 'images/IconeEtextoEstilizadoBranco.svg' %}" alt="BidXchange" width="210" height="210" /></a>
-    <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-controls="main-navigation"
-      aria-expanded="false"><span data-menu-icon aria-hidden="true"><svg class="menu-icon menu-icon--open" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg><svg class="menu-icon menu-icon--close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></span></button>
-    <nav class="navigation" id="main-navigation" aria-label="Navegação principal">
-      <a href="#como-funciona">Como funciona</a>
-      <a href="#para-quem">Para quem</a>
-      {% if user.is_authenticated %}
-        <span class="nav-account" aria-label="Logado como {{ user.email }}">
-          <span class="nav-account__avatar" aria-hidden="true">{{ user.email|first|upper }}</span>
-          <span class="nav-account__copy">
-            <strong>{{ user.get_full_name|default:user.email }}</strong>
-            <small>{% if user.is_staff %}Administrador{% else %}Conta ativa{% endif %}</small>
-          </span>
-        </span>
-        <a class="nav-action" href="{% url 'core:workspace-entry' %}">{% if user.is_staff %}Abrir Admin{% else %}Abrir painel{% endif %}</a>
-        <form class="nav-logout" action="{% url 'accounts:logout' %}" method="post">
-          {% csrf_token %}
-          <button type="submit">Sair</button>
-        </form>
-      {% else %}
-        <a href="{% url 'accounts:login' %}">Entrar</a>
-        <a class="nav-action" href="{% url 'accounts:signup' %}">Criar conta</a>
-      {% endif %}
-    </nav>
-  </header>
+  {% include "accounts/partials/header.html" %}
 
   <main id="conteudo">
   <section class="hero" id="inicio" aria-labelledby="hero-title">
@@ -164,5 +137,5 @@
         alt="BidXchange" width="210" height="210" /></a><span>BIDXCHANGE · COTAÇÕES INSTITUCIONAIS</span><a href="{% url 'core:support' %}">SUPORTE</a>
   </footer>
 
-  <script src="{% static 'js/home.js' %}?v=20260819-architecture" defer></script>
+  <script src="{% static 'js/home.js' %}?v=20260827-unified-header" defer></script>
 {% endblock %}

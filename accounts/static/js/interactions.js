@@ -319,6 +319,84 @@
     });
   };
 
+  const setupSiteHeaderNavigation = () => {
+    const menuButton = document.querySelector(".site-header .menu-toggle");
+    const navigation = document.querySelector(".site-header .navigation");
+    if (!menuButton || !navigation) return;
+
+    const desktopQuery = window.matchMedia("(min-width: 621px)");
+    let focusBeforeMenu = null;
+    const menuIsOpen = () => navigation.classList.contains("open");
+    const menuFocusables = () =>
+      [
+        menuButton,
+        ...navigation.querySelectorAll(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter(Boolean);
+
+    const closeNavigation = ({ restoreFocus = true } = {}) => {
+      if (!menuIsOpen()) return;
+      navigation.classList.remove("open");
+      document.body.classList.remove("menu-open");
+      menuButton.setAttribute("aria-expanded", "false");
+      menuButton.setAttribute("aria-label", "Abrir menu");
+      if (restoreFocus && focusBeforeMenu instanceof HTMLElement) {
+        focusBeforeMenu.focus();
+      }
+      focusBeforeMenu = null;
+    };
+
+    const openNavigation = () => {
+      if (menuIsOpen()) return;
+      focusBeforeMenu = document.activeElement;
+      navigation.classList.add("open");
+      document.body.classList.add("menu-open");
+      menuButton.setAttribute("aria-expanded", "true");
+      menuButton.setAttribute("aria-label", "Fechar menu");
+      window.requestAnimationFrame(() => navigation.querySelector("a")?.focus());
+    };
+
+    menuButton.addEventListener("click", () => {
+      if (menuIsOpen()) closeNavigation();
+      else openNavigation();
+    });
+
+    navigation.addEventListener("click", (event) => {
+      if (event.target.closest("a")) closeNavigation({ restoreFocus: false });
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (!menuIsOpen()) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeNavigation();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const focusables = menuFocusables();
+      const first = focusables[0];
+      const last = focusables.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    });
+
+    const handleDesktopChange = (event) => {
+      if (event.matches) closeNavigation({ restoreFocus: false });
+    };
+    if (typeof desktopQuery.addEventListener === "function") {
+      desktopQuery.addEventListener("change", handleDesktopChange);
+    } else {
+      desktopQuery.addListener(handleDesktopChange);
+    }
+  };
+
   const setupNavigationState = () => {
     document
       .querySelectorAll(".workspace-nav a.is-active, .desktop-nav a[aria-current]")
@@ -464,6 +542,7 @@
       setupFormFeedback,
       setupFlashMessages,
       setupMenus,
+      setupSiteHeaderNavigation,
       setupNavigationState,
       setupTextareasAndMessages,
       setupErrorFocus,
