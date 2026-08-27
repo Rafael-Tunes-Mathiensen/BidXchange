@@ -272,6 +272,14 @@ A pilha de documentos da landing page é o componente de assinatura. Ela represe
 
 Unificar os estilos de autenticação com os tokens editoriais ativos; hoje há uma camada histórica mais brilhante e arredondada competindo com o sistema vigente. Unificar também duração e curva das transições, mantendo movimentos curtos em controles e permitindo movimentos mais lentos apenas na narrativa pública.
 
+## Ilustrações externas e atribuição
+
+- Ilustrações gratuitas do Storyset devem ser armazenadas localmente e manter a atribuição exigida pela licença.
+- O crédito não deve competir visualmente com a ilustração. Ele aparece de forma discreta no rodapé somente das páginas que efetivamente renderizam um recurso Storyset.
+- Nessas páginas, sobrescrever o bloco Django `footer` e incluir `accounts/partials/footer.html` com `storyset_credit=True`. Páginas sem Storyset usam o footer padrão e não exibem o crédito.
+- O texto padrão é “Ilustrações de tecnologia por Storyset”, com link para `https://storyset.com/technology`.
+- Uma licença Premium só dispensa a atribuição quando houver evidência de que o recurso foi baixado durante uma assinatura válida; documentar essa evidência antes de remover o crédito.
+
 ## Do's and Don'ts
 
 ### Do:

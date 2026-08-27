@@ -1,22 +1,41 @@
 {% extends "accounts/base.html" %}
+{% load static %}
 
 {% block title %}Confirmar e-mail | BidXchange{% endblock %}
+{% block body_class %}account-activation-page{% endblock %}
 
 {% block content %}
   <section class="status-page" aria-labelledby="email-confirm-title">
     {% if verification_valid %}
-      <p class="eyebrow">Identidade · confirmação</p>
       <h1 id="email-confirm-title">Ative sua conta BidXchange.</h1>
-      <p>Confirme o endereço <strong>{{ verification.user.email }}</strong>. Esta ação é definitiva e o link não poderá ser reutilizado.</p>
-      <form method="post">
-        {% csrf_token %}
-        <button class="button" type="submit">Confirmar e acessar</button>
-      </form>
     {% else %}
-      <p class="eyebrow">Link indisponível</p>
       <h1 id="email-confirm-title">Esta confirmação não é mais válida.</h1>
-      <p>O link pode ter expirado, já ter sido usado ou ter sido substituído por uma confirmação mais recente.</p>
-      <a class="button" href="{% url 'accounts:email-verification-sent' %}">Solicitar novo link</a>
     {% endif %}
+
+    <div class="status-page__visual" aria-hidden="true">
+      <img
+        src="{% static 'images/security-on-rafiki.svg' %}"
+        alt=""
+        width="500"
+        height="500"
+      >
+    </div>
+
+    <div class="status-page__content">
+      {% if verification_valid %}
+        <p>Confirme o endereço <strong>{{ verification.user.email }}</strong>. Esta ação é definitiva e o link não poderá ser reutilizado.</p>
+        <form method="post">
+          {% csrf_token %}
+          <button class="button" type="submit">Confirmar e acessar</button>
+        </form>
+      {% else %}
+        <p>O link pode ter expirado, já ter sido usado ou ter sido substituído por uma confirmação mais recente.</p>
+        <a class="button" href="{% url 'accounts:email-verification-sent' %}">Solicitar novo link</a>
+      {% endif %}
+    </div>
   </section>
+{% endblock %}
+
+{% block footer %}
+  {% include "accounts/partials/footer.html" with storyset_credit=True %}
 {% endblock %}
