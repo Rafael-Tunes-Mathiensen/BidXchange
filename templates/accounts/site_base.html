@@ -22,7 +22,9 @@
         {% include "accounts/partials/messages.html" %}
         {% block content %}{% endblock %}
       </main>
-      {% include "accounts/partials/footer.html" %}
+      {% block footer %}
+        {% include "accounts/partials/footer.html" %}
+      {% endblock %}
     {% endblock %}
   </body>
 </html>

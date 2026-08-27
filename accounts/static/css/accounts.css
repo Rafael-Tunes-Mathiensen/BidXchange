@@ -156,6 +156,134 @@
     min-height: 500px;
 }
 
+.account-activation-page {
+  display: flex;
+    min-height: 100svh;
+    min-height: 100dvh;
+    flex-direction: column;
+}
+
+.account-activation-page > main {
+  display: flex;
+    min-height: 0;
+    flex: 1 0 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.account-activation-page .status-page {
+  width: min(42rem, calc(100% - 2rem));
+  min-height: 0;
+    grid-template-columns: 1fr;
+    place-content: center;
+    justify-items: center;
+    margin-block: auto;
+    padding-block: clamp(1.5rem, 4vh, 3rem);
+    text-align: center;
+}
+
+.account-activation-page .status-page > h1 {
+  max-width: 18ch;
+    margin: 0 0 clamp(0.75rem, 2vh, 1.25rem);
+    font-size: clamp(2.5rem, 5vw, 3.75rem);
+}
+
+.account-activation-page .status-page__visual {
+  display: grid;
+    width: 100%;
+    justify-items: center;
+    margin: 0 0 0.875rem;
+}
+
+.account-activation-page .status-page__visual img {
+  width: clamp(11rem, 27svh, 17rem);
+    height: auto;
+}
+
+.account-activation-page .status-page__content {
+  display: grid;
+    width: 100%;
+    justify-items: center;
+}
+
+.account-activation-page .status-page__content > p {
+  max-width: 62ch;
+    margin: 0 0 1.25rem;
+}
+
+.account-activation-page .status-page__content strong {
+  overflow-wrap: anywhere;
+}
+
+.account-activation-page .status-page__content form {
+  display: flex;
+    justify-content: center;
+    margin: 0;
+}
+
+.account-activation-page .site-footer {
+  flex: 0 0 auto;
+}
+
+.account-activation-page .site-footer__inner {
+  min-height: 0;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1.25rem;
+    padding-block: 0.6rem;
+    text-align: center;
+}
+
+.account-activation-page .brand-logo--footer .brand-logo__asset {
+  width: 72px;
+}
+
+.account-activation-page .site-footer nav {
+  flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.35rem 1rem;
+}
+
+.account-activation-page .site-footer nav a {
+  font-size: 0.75rem;
+}
+
+.account-activation-page .site-footer__attribution {
+  flex: 0 1 auto;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.75rem;
+    line-height: 1.3;
+}
+
+.account-activation-page .site-footer__attribution a {
+  color: inherit;
+    font-size: inherit;
+    font-weight: 400;
+}
+
+@media (max-width: 520px) {
+  .account-activation-page .status-page {
+    padding-block: 2rem;
+  }
+
+  .account-activation-page .status-page > h1 {
+    margin-bottom: 1.25rem;
+      font-size: clamp(2.4rem, 12vw, 3.25rem);
+  }
+
+  .account-activation-page .status-page__visual img {
+    width: min(52vw, 12.5rem);
+  }
+
+  .account-activation-page .site-footer__attribution {
+    flex-basis: 100%;
+  }
+}
+
 .password-field {
   position: relative;
     display: block;
