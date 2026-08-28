@@ -20,54 +20,68 @@
       <div class="field-group">
         <label for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
         {{ form.title }}
-        {% for error in form.title.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        <div class="field-feedback" aria-live="polite">{% for error in form.title.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
       </div>
-      <div class="field-grid">
-        <div class="field-group">
-          <label for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
-          {{ form.category }}
-          {% for error in form.category.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      <div class="form-field-row">
+        <div class="field-grid form-field-row__fields">
+          <div class="field-group">
+            <label for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
+            {{ form.category }}
+          </div>
+          <div class="field-group">
+            <label for="{{ form.urgency.id_for_label }}">{{ form.urgency.label }}</label>
+            {{ form.urgency }}
+          </div>
         </div>
-        <div class="field-group">
-          <label for="{{ form.urgency.id_for_label }}">{{ form.urgency.label }}</label>
-          {{ form.urgency }}
-          {% for error in form.urgency.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        <div class="form-field-row__feedback form-field-row__feedback--quote" aria-live="polite">
+          <div class="form-field-row__feedback-cell">{% for error in form.category.errors %}<p class="field-error" data-field-error-for="{{ form.category.id_for_label }}">{{ error }}</p>{% endfor %}</div>
+          <div class="form-field-row__feedback-cell">{% for error in form.urgency.errors %}<p class="field-error" data-field-error-for="{{ form.urgency.id_for_label }}">{{ error }}</p>{% endfor %}</div>
         </div>
       </div>
       <div class="field-group">
         <label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
         {{ form.description }}
-        {% for error in form.description.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        <div class="field-feedback" aria-live="polite">{% for error in form.description.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
       </div>
     </fieldset>
     <fieldset>
       <legend>Quantidade, prazo e entrega</legend>
-      <div class="field-grid">
-        <div class="field-group">
-          <label for="{{ form.quantity.id_for_label }}">{{ form.quantity.label }}</label>
-          {{ form.quantity }}
-          {% for error in form.quantity.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      <div class="form-field-row">
+        <div class="field-grid form-field-row__fields">
+          <div class="field-group">
+            <label for="{{ form.quantity.id_for_label }}">{{ form.quantity.label }}</label>
+            {{ form.quantity }}
+          </div>
+          <div class="field-group">
+            <label for="{{ form.unit.id_for_label }}">{{ form.unit.label }}</label>
+            {{ form.unit }}
+          </div>
         </div>
-        <div class="field-group">
-          <label for="{{ form.unit.id_for_label }}">{{ form.unit.label }}</label>
-          {{ form.unit }}
-          {% for error in form.unit.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        <div class="form-field-row__feedback form-field-row__feedback--quote" aria-live="polite">
+          <div class="form-field-row__feedback-cell">{% for error in form.quantity.errors %}<p class="field-error" data-field-error-for="{{ form.quantity.id_for_label }}">{{ error }}</p>{% endfor %}</div>
+          <div class="form-field-row__feedback-cell">{% for error in form.unit.errors %}<p class="field-error" data-field-error-for="{{ form.unit.id_for_label }}">{{ error }}</p>{% endfor %}</div>
         </div>
-        <div class="field-group" data-unit-custom hidden>
-          <label for="{{ form.unit_custom.id_for_label }}">{{ form.unit_custom.label }}</label>
-          {{ form.unit_custom }}
-          {% for error in form.unit_custom.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="form-field-row">
+        <div class="field-grid form-field-row__fields">
+          <div class="field-group" data-unit-custom hidden>
+            <label for="{{ form.unit_custom.id_for_label }}">{{ form.unit_custom.label }}</label>
+            {{ form.unit_custom }}
+          </div>
+          <div class="field-group">
+            <label for="{{ form.closes_at.id_for_label }}">{{ form.closes_at.label }}</label>
+            {{ form.closes_at }}
+          </div>
         </div>
-        <div class="field-group">
-          <label for="{{ form.closes_at.id_for_label }}">{{ form.closes_at.label }}</label>
-          {{ form.closes_at }}
-          {% for error in form.closes_at.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        <div class="form-field-row__feedback form-field-row__feedback--quote" aria-live="polite">
+          <div class="form-field-row__feedback-cell">{% for error in form.unit_custom.errors %}<p class="field-error" data-field-error-for="{{ form.unit_custom.id_for_label }}">{{ error }}</p>{% endfor %}</div>
+          <div class="form-field-row__feedback-cell">{% for error in form.closes_at.errors %}<p class="field-error" data-field-error-for="{{ form.closes_at.id_for_label }}">{{ error }}</p>{% endfor %}</div>
         </div>
-        <div class="field-group">
-          <label for="{{ form.delivery_deadline.id_for_label }}">{{ form.delivery_deadline.label }}</label>
-          {{ form.delivery_deadline }}
-          {% for error in form.delivery_deadline.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-        </div>
+      </div>
+      <div class="field-group">
+        <label for="{{ form.delivery_deadline.id_for_label }}">{{ form.delivery_deadline.label }}</label>
+        {{ form.delivery_deadline }}
+        <div class="field-feedback" aria-live="polite">{% for error in form.delivery_deadline.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
       </div>
     </fieldset>
     <p class="form-note">Cotações podem permanecer abertas por no máximo 30 dias.</p>

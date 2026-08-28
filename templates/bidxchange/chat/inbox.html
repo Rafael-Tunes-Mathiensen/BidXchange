@@ -41,7 +41,7 @@
             {% csrf_token %}
             <label for="{{ message_form.content.id_for_label }}">{{ message_form.content.label }}</label>
             {{ message_form.content }}
-            {% for error in message_form.content.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            <div class="field-feedback" aria-live="polite">{% for error in message_form.content.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
             <button class="button" type="submit">Enviar</button>
           </form>
         {% endif %}

@@ -108,6 +108,29 @@ class SignupFlowTests(TestCase):
         self.assertContains(response, reverse("core:terms"))
         self.assertContains(response, reverse("core:privacy"))
 
+    def test_signup_validation_feedback_is_rendered_below_its_field_row(self):
+        response = self.client.post(
+            reverse("accounts:signup-institution"),
+            {
+                "full_name": "Ana Martins",
+                "email": "ana-layout@example.com",
+                "legal_name": "Escola Layout Ltda",
+                "trade_name": "Escola Layout",
+                "cnpj": "00.000.000/0000-00",
+                "phone": "11999999999",
+                "address": "Rua da Escola, 10",
+                "password1": "Senha-Segura-Layout-2026!",
+                "password2": "Senha-Diferente-Layout-2026!",
+                "terms_accepted": "on",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="form-field-row__feedback"')
+        self.assertContains(response, 'class="form-field-row__feedback-cell"')
+        self.assertContains(response, 'data-field-error-for="id_cnpj"')
+        self.assertContains(response, 'data-field-error-for="id_password2"')
+
     def test_verification_resend_does_not_reveal_unknown_email(self):
         response = self.client.post(
             reverse("accounts:email-verification-resend"),

@@ -25,7 +25,7 @@
               {% if field.name == "email" %}
                 <small class="form-note">A troca só entra em vigor após a confirmação no novo endereço.</small>
               {% endif %}
-              {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+              <div class="field-feedback" aria-live="polite">{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
             </div>
           {% endfor %}
           <div class="field-group">
