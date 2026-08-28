@@ -38,7 +38,7 @@
                 <label for="{{ field.id_for_label }}">{{ field.label }}</label>
                 {{ field }}
                 {% if field.help_text %}<small>{{ field.help_text|safe }}</small>{% endif %}
-                {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+                <div class="field-feedback" aria-live="polite">{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
               </div>
             {% endfor %}
             {% for error in invitation_form.non_field_errors %}<p class="field-error">{{ error }}</p>{% endfor %}

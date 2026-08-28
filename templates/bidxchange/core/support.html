@@ -10,7 +10,7 @@
       <form class="form-stack" method="post">
         {% csrf_token %}
         {% for field in support_form %}
-          <div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
+          <div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}<div class="field-feedback" aria-live="polite">{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div></div>
         {% endfor %}
         <button class="button" type="submit">Enviar solicitação</button>
       </form>

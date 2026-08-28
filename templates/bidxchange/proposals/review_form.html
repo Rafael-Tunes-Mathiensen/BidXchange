@@ -6,7 +6,7 @@
   <header class="page-heading"><div><p class="eyebrow">Pós-negociação</p><h1>{{ page_title }}</h1><p>{{ quote.title }} · {{ quote.winning_proposal.supplier }}</p></div><a class="button button--secondary" href="{% url 'institution:ratings' %}">Voltar</a></header>
   <form class="form-surface form-stack form-stack--narrow" method="post">
     {% csrf_token %}
-    {% for field in review_form %}<div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>{% endfor %}
+    {% for field in review_form %}<div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}<div class="field-feedback" aria-live="polite">{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div></div>{% endfor %}
     <button class="button" type="submit">Salvar avaliação</button>
   </form>
 {% endblock %}

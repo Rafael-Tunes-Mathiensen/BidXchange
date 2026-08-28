@@ -69,7 +69,7 @@
               <span class="auth-input-icon" aria-hidden="true">@</span>
               {{ form.username }}
             </div>
-            {% for error in form.username.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            <div class="field-feedback" aria-live="polite">{% for error in form.username.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
           </div>
           <div class="auth-field">
             <div class="auth-label-row">
@@ -80,7 +80,7 @@
               <span class="auth-input-icon" aria-hidden="true">••</span>
               {{ form.password }}
             </div>
-            {% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            <div class="field-feedback" aria-live="polite">{% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
           </div>
           {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
           <button class="btn btn-primary auth-submit" type="submit">

@@ -61,6 +61,29 @@ class MarketplaceFlowTests(TestCase):
             slug="categoria-fluxo",
         )
 
+    def test_quote_validation_feedback_is_rendered_below_its_field_row(self):
+        self.client.force_login(self.institution_user)
+
+        response = self.client.post(
+            reverse("institution:quote-create"),
+            {
+                "title": "Cotação com validação",
+                "category": str(self.category.pk),
+                "description": "Itens para validar o layout.",
+                "quantity": "10",
+                "unit": "unidades",
+                "urgency": Quote.Urgency.NORMAL,
+                "closes_at": "2020-01-01T10:00",
+                "delivery_deadline": "2019-12-31",
+                "action": "publish",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "form-field-row__feedback--quote")
+        self.assertContains(response, 'class="form-field-row__feedback-cell"')
+        self.assertContains(response, 'data-field-error-for="id_closes_at"')
+
     def test_quote_proposal_selection_and_chat_flow(self):
         now = timezone.localtime()
         self.client.force_login(self.institution_user)

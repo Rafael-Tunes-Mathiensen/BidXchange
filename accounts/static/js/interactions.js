@@ -423,9 +423,11 @@
   const setupErrorFocus = () => {
     const errors = [...document.querySelectorAll(".field-error")];
     errors.forEach((error, index) => {
-      const field = error
-        .closest(".field-group, .auth-field")
-        ?.querySelector("input, select, textarea");
+      const field = error.dataset.fieldErrorFor
+        ? document.getElementById(error.dataset.fieldErrorFor)
+        : error
+            .closest(".field-group, .auth-field")
+            ?.querySelector("input, select, textarea");
       if (!field) return;
       if (!error.id) error.id = `field-error-${index + 1}`;
       const describedBy = new Set(
@@ -435,9 +437,12 @@
       field.setAttribute("aria-describedby", [...describedBy].join(" "));
       field.setAttribute("aria-invalid", "true");
     });
-    const firstField = errors[0]
-      ?.closest(".field-group, .auth-field")
-      ?.querySelector("input, select, textarea");
+    const firstError = errors[0];
+    const firstField = firstError?.dataset.fieldErrorFor
+      ? document.getElementById(firstError.dataset.fieldErrorFor)
+      : firstError
+          ?.closest(".field-group, .auth-field")
+          ?.querySelector("input, select, textarea");
     firstField?.focus({ preventScroll: false });
   };
 
