@@ -11,6 +11,8 @@ from django.db.models.functions import Lower
 
 from bidxchange.models.base import UUIDTimeStampedModel
 
+ACCOUNT_EMAIL_MAX_LENGTH = 100
+
 
 class UserManager(BaseUserManager):
     """Crie contas autenticadas exclusivamente por e-mail."""
@@ -48,7 +50,11 @@ class User(AbstractUser):
     username = None
     first_name = None
     last_name = None
-    email = models.EmailField("e-mail", unique=True)
+    email = models.EmailField(
+        "e-mail",
+        max_length=ACCOUNT_EMAIL_MAX_LENGTH,
+        unique=True,
+    )
     full_name = models.CharField("nome completo", max_length=150)
     email_verified_at = models.DateTimeField(
         "e-mail confirmado em",
@@ -96,9 +102,9 @@ class Organization(UUIDTimeStampedModel):
     legal_name = models.CharField(max_length=150)
     trade_name = models.CharField(max_length=150, blank=True)
     cnpj = models.CharField(max_length=14, unique=True, validators=[cnpj_validator])
-    email = models.EmailField()
+    email = models.EmailField(max_length=ACCOUNT_EMAIL_MAX_LENGTH)
     phone = models.CharField(max_length=20, blank=True)
-    address = models.CharField(max_length=255)
+    address = models.CharField(max_length=150)
     is_verified = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
 
@@ -196,7 +202,7 @@ class OrganizationEmailVerificationToken(UUIDTimeStampedModel):
         blank=True,
         null=True,
     )
-    email = models.EmailField()
+    email = models.EmailField(max_length=ACCOUNT_EMAIL_MAX_LENGTH)
     token_hash = models.CharField(max_length=64, unique=True, editable=False)
     expires_at = models.DateTimeField()
     used_at = models.DateTimeField(blank=True, null=True)
@@ -219,7 +225,7 @@ class TeamInvitation(UUIDTimeStampedModel):
         on_delete=models.CASCADE,
         related_name="team_invitations",
     )
-    email = models.EmailField()
+    email = models.EmailField(max_length=ACCOUNT_EMAIL_MAX_LENGTH)
     role = models.CharField(max_length=20, choices=OrganizationMembership.Role)
     invited_by = models.ForeignKey(
         User,

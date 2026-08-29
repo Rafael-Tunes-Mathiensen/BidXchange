@@ -22,7 +22,7 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('kind', models.CharField(choices=[('INSTITUTION', 'Instituição de ensino'), ('SUPPLIER', 'Fornecedor')], max_length=20)),
+                ('kind', models.CharField(choices=[('INSTITUTION', 'Instituicao de ensino'), ('SUPPLIER', 'Fornecedor')], max_length=20)),
                 ('legal_name', models.CharField(max_length=150)),
                 ('trade_name', models.CharField(blank=True, max_length=150)),
                 ('cnpj', models.CharField(max_length=14, unique=True, validators=[django.core.validators.RegexValidator(message='Informe o CNPJ somente com os 14 digitos.', regex='^\\d{14}$')])),
@@ -42,7 +42,7 @@ class Migration(migrations.Migration):
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('role', models.CharField(choices=[('OWNER', 'Administrador da organização'), ('REQUESTER', 'Solicitante'), ('APPROVER', 'Aprovador'), ('MEMBER', 'Membro')], default='MEMBER', max_length=20)),
+                ('role', models.CharField(choices=[('OWNER', 'Administrador da organizacao'), ('REQUESTER', 'Solicitante'), ('APPROVER', 'Aprovador'), ('MEMBER', 'Membro')], default='MEMBER', max_length=20)),
                 ('is_active', models.BooleanField(default=True)),
             ],
             options={
@@ -52,7 +52,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='user',
             name='account_type',
-            field=models.CharField(choices=[('ADMIN', 'Administrador'), ('INSTITUTION', 'Instituição de ensino'), ('SUPPLIER', 'Fornecedor')], default='INSTITUTION', max_length=20),
+            field=models.CharField(choices=[('ADMIN', 'Administrador'), ('INSTITUTION', 'Instituicao de ensino'), ('SUPPLIER', 'Fornecedor')], default='INSTITUTION', max_length=20),
         ),
         migrations.AddConstraint(
             model_name='user',

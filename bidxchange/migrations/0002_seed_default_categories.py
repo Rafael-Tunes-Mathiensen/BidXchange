@@ -6,9 +6,9 @@ DEFAULT_CATEGORIES = (
     ("Material escolar", "material-escolar"),
     ("Papelaria e escritorio", "papelaria-escritorio"),
     ("Mobiliario", "mobiliario"),
-    ("Laboratório", "laboratorio"),
+    ("Laboratorio", "laboratorio"),
     ("Uniformes", "uniformes"),
-    ("Alimentação", "alimentacao"),
+    ("Alimentacao", "alimentacao"),
     ("Servicos", "servicos"),
 )
 

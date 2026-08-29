@@ -96,7 +96,7 @@ class Migration(migrations.Migration):
                     "role",
                     models.CharField(
                         choices=[
-                            ("OWNER", "Administrador da organização"),
+                            ("OWNER", "Administrador da organizacao"),
                             ("REQUESTER", "Solicitante"),
                             ("APPROVER", "Aprovador"),
                             ("MEMBER", "Membro"),

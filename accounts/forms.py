@@ -8,7 +8,7 @@ from django.contrib.auth.forms import (
     UserCreationForm,
 )
 
-from .models import Organization, OrganizationMembership
+from .models import Organization, OrganizationMembership, TeamInvitation
 
 MANAGEABLE_ROLE_CHOICES = (
     (OrganizationMembership.Role.REQUESTER, "Solicitante"),
@@ -46,13 +46,36 @@ def validate_cnpj(value):
 class OrganizationSignupForm(UserCreationForm):
     """Valide os dados necessários para cadastrar uma organização."""
 
-    full_name = forms.CharField(label="Nome completo", max_length=150)
-    email = forms.EmailField(label="E-mail do responsavel")
-    legal_name = forms.CharField(label="Razao social", max_length=150)
-    trade_name = forms.CharField(label="Nome fantasia", max_length=150, required=False)
+    full_name = forms.CharField(
+        label="Nome completo",
+        max_length=get_user_model()._meta.get_field("full_name").max_length,
+    )
+    email = forms.EmailField(
+        label="E-mail do responsavel",
+        max_length=min(
+            get_user_model()._meta.get_field("email").max_length,
+            Organization._meta.get_field("email").max_length,
+        ),
+    )
+    legal_name = forms.CharField(
+        label="Razao social",
+        max_length=Organization._meta.get_field("legal_name").max_length,
+    )
+    trade_name = forms.CharField(
+        label="Nome fantasia",
+        max_length=Organization._meta.get_field("trade_name").max_length,
+        required=False,
+    )
     cnpj = forms.CharField(label="CNPJ", max_length=18)
-    phone = forms.CharField(label="Telefone", max_length=20, required=False)
-    address = forms.CharField(label="Endereço", max_length=255)
+    phone = forms.CharField(
+        label="Telefone",
+        max_length=Organization._meta.get_field("phone").max_length,
+        required=False,
+    )
+    address = forms.CharField(
+        label="Endereço",
+        max_length=Organization._meta.get_field("address").max_length,
+    )
     terms_accepted = forms.BooleanField(
         label="Li e aceito os Termos de Uso e a Política de Privacidade.",
         error_messages={
@@ -93,8 +116,25 @@ class OrganizationSignupForm(UserCreationForm):
         self.fields["trade_name"].widget.attrs.setdefault(
             "autocomplete", "organization"
         )
-        self.fields["phone"].widget.attrs.setdefault("autocomplete", "tel")
-        self.fields["address"].widget.attrs.setdefault("autocomplete", "street-address")
+        self.fields["cnpj"].widget.attrs.update(
+            {
+                "data-input-mask": "cnpj",
+                "inputmode": "numeric",
+            }
+        )
+        self.fields["phone"].widget.attrs.update(
+            {
+                "autocomplete": "tel",
+                "data-country-phone": "true",
+                "inputmode": "tel",
+            }
+        )
+        self.fields["address"].widget.attrs.update(
+            {
+                "autocomplete": "street-address",
+                "placeholder": "Rua Alvorada, 254",
+            }
+        )
         self.fields["password1"].widget.attrs.setdefault("autocomplete", "new-password")
         self.fields["password2"].widget.attrs.setdefault("autocomplete", "new-password")
 
@@ -116,6 +156,7 @@ class EmailAuthenticationForm(AuthenticationForm):
 
     username = forms.EmailField(
         label="E-mail",
+        max_length=get_user_model()._meta.get_field("email").max_length,
         widget=forms.EmailInput(attrs={"autofocus": True, "autocomplete": "email"}),
     )
 
@@ -123,7 +164,9 @@ class EmailAuthenticationForm(AuthenticationForm):
 class EmailVerificationResendForm(forms.Form):
     """Valide o endereço sem revelar o estado da conta correspondente."""
 
-    email = forms.EmailField(max_length=254)
+    email = forms.EmailField(
+        max_length=get_user_model()._meta.get_field("email").max_length
+    )
 
     def clean_email(self):
         return self.cleaned_data["email"].strip().lower()
@@ -164,6 +207,7 @@ class TeamMemberAddForm(forms.Form):
 
     identifier = forms.EmailField(
         label="E-mail",
+        max_length=TeamInvitation._meta.get_field("email").max_length,
         help_text="Enviaremos um convite seguro para este endereço.",
     )
     role = forms.ChoiceField(label="Cargo", choices=MANAGEABLE_ROLE_CHOICES)
