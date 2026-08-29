@@ -1107,6 +1107,92 @@
   color: #8494a8;
 }
 
+.auth-page {
+  --iti-border-color: var(--border);
+  --iti-country-selector-bg: var(--surface);
+  --iti-hover-color: var(--primary-soft);
+  --iti-icon-color: var(--muted);
+  --iti-strict-reject-flash-color: var(--danger-soft);
+}
+
+.auth-field .iti {
+  width: 100%;
+}
+
+.auth-field .iti input.iti__tel-input {
+  width: 100%;
+  min-height: 3.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--ink);
+  background: var(--background);
+  box-shadow: none;
+  font: inherit;
+}
+
+.auth-field .iti input.iti__tel-input:hover {
+  border-color: var(--primary-dark);
+}
+
+.auth-field .iti input.iti__tel-input:focus {
+  border-color: var(--primary-dark);
+  color: var(--ink);
+  background: var(--background);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+  outline: 0;
+}
+
+.auth-field .iti input.iti__tel-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.auth-field :is(input, textarea).auth-character-limit-rejected,
+.auth-field .iti.iti__strict-reject-animation .iti__tel-input,
+.auth-field .iti.iti__strict-reject-animation .iti__selected-country {
+  animation: auth-character-limit-nudge 440ms cubic-bezier(.16, 1, .3, 1);
+}
+
+.auth-page .iti__selected-country {
+  color: var(--ink);
+}
+
+.auth-page .iti__selected-country:focus-visible {
+  outline: 2px solid var(--primary-dark);
+  outline-offset: -3px;
+}
+
+.auth-page .iti__country-selector {
+  border: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.auth-page .iti__search-input {
+  min-height: 3rem;
+  border: 0;
+  border-radius: 0;
+  color: var(--ink);
+  background: var(--background);
+  font: inherit;
+}
+
+.auth-page .iti__search-input:focus {
+  box-shadow: inset 0 0 0 2px var(--primary-dark);
+  outline: 0;
+}
+
+.auth-page .iti__dial-code,
+.auth-page .iti__no-results {
+  color: var(--muted);
+}
+
+.auth-page .iti__country[aria-selected="true"] {
+  background: var(--primary-soft);
+}
+
 .auth-field--password {
   gap: 0.55rem;
 }
@@ -1720,6 +1806,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .auth-field :is(input, textarea).auth-character-limit-rejected,
+  .auth-field .iti.iti__strict-reject-animation .iti__tel-input {
+    animation: auth-character-limit-flash 440ms ease-out both;
+  }
+
+  .auth-field .iti.iti__strict-reject-animation .iti__selected-country {
+    animation: none;
+  }
+
   .auth-decision-flow li::after,
   .auth-decision-flow li {
     animation: none;
@@ -1745,4 +1840,14 @@
 @keyframes auth-decision-flow-step {
   from { transform: translateY(12px); }
   to { transform: translateY(0); }
+}
+
+@keyframes auth-character-limit-nudge {
+  0%, 100% { transform: translateX(0); }
+  32% { transform: translateX(-1px); }
+  64% { transform: translateX(0.75px); }
+}
+
+@keyframes auth-character-limit-flash {
+  40% { background-color: var(--iti-strict-reject-flash-color); }
 }
