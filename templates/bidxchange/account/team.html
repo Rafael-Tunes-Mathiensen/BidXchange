@@ -46,14 +46,18 @@
           {% csrf_token %}
           <input type="hidden" name="action" value="add">
           <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
+          <div class="team-add-form__fields">
           {% for field in add_member_form %}
             <div class="field-group">
               <label for="{{ field.id_for_label }}">{{ field.label }}</label>
               {{ field }}
               {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
-              {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
             </div>
           {% endfor %}
+          </div>
+          <div class="form-field-row__feedback team-add-form__feedback" aria-live="polite">
+            {% for field in add_member_form %}<div class="form-field-row__feedback-cell">{% for error in field.errors %}<small class="field-error" data-field-error-for="{{ field.id_for_label }}">{{ error }}</small>{% endfor %}</div>{% endfor %}
+          </div>
           {% for error in add_member_form.non_field_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
           <button class="button team-add-form__submit" type="submit">Enviar convite</button>
         </form>

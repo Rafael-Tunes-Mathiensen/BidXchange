@@ -72,6 +72,24 @@ class TeamManagementTests(TestCase):
         self.assertContains(response, "Administrador da organização")
         self.assertContains(response, "Convidar membro")
 
+    def test_invite_validation_feedback_uses_the_shared_row(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.post(
+            self.url,
+            {
+                "action": "add",
+                "organization": str(self.organization.id),
+                "identifier": "e-mail-inválido",
+                "role": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "team-add-form__feedback")
+        self.assertContains(response, 'data-field-error-for="id_identifier"')
+        self.assertContains(response, 'data-field-error-for="id_role"')
+
     def test_selected_organization_persists_across_workspace_pages(self):
         alternate_membership = OrganizationMembership.objects.create(
             organization=self.other_organization,

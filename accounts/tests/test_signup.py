@@ -108,6 +108,60 @@ class SignupFlowTests(TestCase):
         self.assertContains(response, reverse("core:terms"))
         self.assertContains(response, reverse("core:privacy"))
 
+    def test_signup_fields_render_limits_and_mask_contract(self):
+        response = self.client.get(reverse("accounts:signup-institution"))
+        form = response.context["form"]
+        expected_max_lengths = {
+            "full_name": get_user_model()._meta.get_field("full_name").max_length,
+            "email": 100,
+            "legal_name": Organization._meta.get_field("legal_name").max_length,
+            "trade_name": Organization._meta.get_field("trade_name").max_length,
+            "cnpj": 18,
+            "phone": Organization._meta.get_field("phone").max_length,
+            "address": 150,
+        }
+
+        self.assertEqual(get_user_model()._meta.get_field("email").max_length, 100)
+        self.assertEqual(Organization._meta.get_field("email").max_length, 100)
+        self.assertEqual(Organization._meta.get_field("address").max_length, 150)
+        self.assertContains(response, 'placeholder="Rua Alvorada, 254"')
+        for field_name, max_length in expected_max_lengths.items():
+            with self.subTest(field=field_name):
+                self.assertEqual(
+                    form.fields[field_name].widget.attrs["maxlength"], str(max_length)
+                )
+                self.assertContains(response, f'maxlength="{max_length}"')
+
+        self.assertNotIn("placeholder", form.fields["cnpj"].widget.attrs)
+        self.assertContains(response, 'data-input-mask="cnpj"')
+        self.assertNotIn("placeholder", form.fields["phone"].widget.attrs)
+        self.assertContains(response, 'data-country-phone="true"')
+        self.assertContains(response, "intlTelInput.min.css")
+        self.assertContains(response, "intlTelInputWithUtils.min.js")
+
+    def test_signup_validation_feedback_is_rendered_below_its_field_row(self):
+        response = self.client.post(
+            reverse("accounts:signup-institution"),
+            {
+                "full_name": "Ana Martins",
+                "email": "ana-layout@example.com",
+                "legal_name": "Escola Layout Ltda",
+                "trade_name": "Escola Layout",
+                "cnpj": "00.000.000/0000-00",
+                "phone": "11999999999",
+                "address": "Rua da Escola, 10",
+                "password1": "Senha-Segura-Layout-2026!",
+                "password2": "Senha-Diferente-Layout-2026!",
+                "terms_accepted": "on",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="form-field-row__feedback"')
+        self.assertContains(response, 'class="form-field-row__feedback-cell"')
+        self.assertContains(response, 'data-field-error-for="id_cnpj"')
+        self.assertContains(response, 'data-field-error-for="id_password2"')
+
     def test_verification_resend_does_not_reveal_unknown_email(self):
         response = self.client.post(
             reverse("accounts:email-verification-resend"),

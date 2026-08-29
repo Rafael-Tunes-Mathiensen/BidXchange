@@ -1,4 +1,4 @@
-<footer class="site-footer">
+<footer class="site-footer{% if footer_variant %} site-footer--{{ footer_variant }}{% endif %}">
   <div class="site-footer__inner">
     <div>
       <a class="site-footer__brand" href="{% url 'core:home' %}" aria-label="BidXchange — início">
@@ -13,7 +13,7 @@
     </nav>
     {% if storyset_credit %}
       <small class="site-footer__attribution">
-        <a href="https://storyset.com/technology" target="_blank" rel="noopener noreferrer" aria-label="Ilustrações de tecnologia por Storyset — abre em nova aba">Ilustrações de tecnologia por Storyset</a>
+        <a href="{{ storyset_url|default:'https://storyset.com/technology' }}" target="_blank" rel="noopener noreferrer" aria-label="{{ storyset_label|default:'Ilustrações de tecnologia por Storyset' }} — abre em nova aba">{{ storyset_label|default:"Ilustrações de tecnologia por Storyset" }}</a>
       </small>
     {% endif %}
   </div>

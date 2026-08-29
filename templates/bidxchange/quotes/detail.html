@@ -53,7 +53,7 @@
               <label for="{{ field.id_for_label }}">{{ field.label }}</label>
               {{ field }}
               {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
-              <div data-field-errors="{{ field.name }}">{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
+              <div class="field-feedback" data-field-errors="{{ field.name }}" aria-live="polite">{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
             </div>
           {% endfor %}
           <button class="button" type="submit">{% if current_proposal %}Atualizar oferta{% else %}Enviar oferta{% endif %}</button>
