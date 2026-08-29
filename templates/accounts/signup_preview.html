@@ -5,8 +5,14 @@
 
 {% block body_class %}auth-page{% endblock %}
 
+{% block extra_styles %}
+  <link rel="stylesheet" href="{% static 'vendor/intl-tel-input/css/intlTelInput.min.css' %}">
+  {{ block.super }}
+{% endblock %}
+
 {% block extra_scripts %}
   {{ block.super }}
+  <script src="{% static 'vendor/intl-tel-input/js/intlTelInputWithUtils.min.js' %}" defer></script>
   <script src="{% static 'js/signup-draft.js' %}?v=20260823" defer></script>
 {% endblock %}
 
