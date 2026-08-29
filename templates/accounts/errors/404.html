@@ -1,19 +1,22 @@
 {% extends "accounts/site_base.html" %}
+{% load static %}
 
 {% block title %}Página não encontrada | BidXchange{% endblock %}
 {% block body_class %}error-page{% endblock %}
 
 {% block page %}
-  <div class="editorial-error">
-    <header class="editorial-error__header">
-      <a href="{% url 'core:home' %}" aria-label="BidXchange — voltar ao início">
-        {% include "accounts/partials/brand_logo.html" with brand_variant="header" %}
-      </a>
-      <span class="eyebrow">Erro de rota · 404</span>
-    </header>
+  <div class="editorial-error editorial-error--not-found">
+    {% include "accounts/partials/header.html" %}
 
     <main class="editorial-error__content" id="conteudo">
-      <div class="editorial-error__code" aria-hidden="true">404</div>
+      <div class="editorial-error__visual" aria-hidden="true">
+        <img
+          src="{% static 'images/404-error-rafiki.svg' %}"
+          alt=""
+          width="500"
+          height="500"
+        >
+      </div>
       <div class="editorial-error__copy">
         <p class="eyebrow">Página não encontrada</p>
         <h1>Esta rota saiu do mapa.</h1>
@@ -26,9 +29,6 @@
       </div>
     </main>
 
-    <footer class="editorial-error__footer">
-      <span>BIDXCHANGE · NAVEGAÇÃO SEGURA</span>
-      <span>PLATAFORMA DISPONÍVEL</span>
-    </footer>
+    {% include "accounts/partials/footer.html" with footer_variant="compact" storyset_credit=True storyset_url="https://storyset.com/illustration/404-error/rafiki" storyset_label="Ilustração de erro 404 por Storyset" %}
   </div>
 {% endblock %}
