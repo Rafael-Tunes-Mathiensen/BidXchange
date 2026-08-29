@@ -304,7 +304,7 @@ class ProposalCompareView(WorkspaceView):
 
 
 class ProposalSelectView(LoginRequiredMixin, View):
-    """Selecione a vencedora e abra a conversa em uma unica transacao."""
+    """Selecione a vencedora e abra a conversa em uma única transação."""
 
     def post(self, request, proposal_id):
         membership = get_active_membership(request)

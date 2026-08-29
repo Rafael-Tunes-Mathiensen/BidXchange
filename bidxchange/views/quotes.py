@@ -82,7 +82,7 @@ class QuoteListView(WorkspaceView):
                 "eyebrow": "Compras e oportunidades",
                 "primary_label": primary_label,
                 "primary_url": primary_url,
-                "columns": ("Cotacao", "Categoria", "Encerramento", "Melhor oferta"),
+                "columns": ("Cotação", "Categoria", "Encerramento", "Melhor oferta"),
                 "rows": rows,
                 "empty_message": (
                     "Nenhuma cotação disponível para esta organização."
@@ -305,7 +305,7 @@ class QuoteUpdateView(WorkspaceView):
 
 
 class QuoteCloseView(LoginRequiredMixin, View):
-    """Encerre uma cotacao sem vencedor usando somente POST."""
+    """Encerre uma cotação sem vencedor usando somente POST."""
 
     def post(self, request, quote_id):
         membership = get_active_membership(request)

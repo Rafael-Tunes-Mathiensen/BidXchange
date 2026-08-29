@@ -16,7 +16,7 @@ def record_audit(
     metadata: dict[str, Any] | None = None,
     request=None,
 ) -> AuditEvent:
-    """Registre uma acao de dominio, incluindo o IP quando houver request."""
+    """Registre uma ação de domínio, incluindo o IP quando houver request."""
 
     ip_address = None
     if request is not None:

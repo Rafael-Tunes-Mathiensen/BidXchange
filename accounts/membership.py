@@ -48,13 +48,13 @@ def get_active_membership(
             parsed_id = uuid.UUID(str(organization_id))
         except (TypeError, ValueError, AttributeError) as exc:
             if strict:
-                raise Http404("Organizacao nao encontrada.") from exc
+                raise Http404("Organização não encontrada.") from exc
         else:
             membership = memberships.filter(organization_id=parsed_id).first()
             if membership is None and strict:
-                raise Http404("Organizacao nao encontrada.")
+                raise Http404("Organização não encontrada.")
     elif organization_id is not None and strict:
-        raise Http404("Organizacao nao encontrada.")
+        raise Http404("Organização não encontrada.")
 
     if membership is None and organization_id is None:
         session_id = request.session.get(ACTIVE_ORGANIZATION_SESSION_KEY)

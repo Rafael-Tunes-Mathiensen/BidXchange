@@ -55,7 +55,7 @@ def send_templated_email(
 
 
 def send_email_verification(*, request, user) -> bool:
-    """Emita e envie um link de confirmacao, com limite para reenvios."""
+    """Emita e envie um link de confirmação, com limite para reenvios."""
 
     now = timezone.now()
     cooldown = timedelta(
@@ -98,7 +98,7 @@ def send_email_verification(*, request, user) -> bool:
 def send_organization_email_verification(
     *, request, organization, email: str, requested_by
 ) -> bool:
-    """Emita uma confirmacao para trocar o e-mail de contato da organizacao."""
+    """Emita uma confirmação para trocar o e-mail de contato da organização."""
 
     now = timezone.now()
     cooldown = timedelta(
@@ -134,7 +134,7 @@ def send_organization_email_verification(
     )
     try:
         send_templated_email(
-            subject="Confirme o novo e-mail da organizacao | BidXchange",
+            subject="Confirme o novo e-mail da organização | BidXchange",
             recipient=email,
             template_name="organization_email_verification",
             context={

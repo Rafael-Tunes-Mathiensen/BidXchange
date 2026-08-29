@@ -101,7 +101,7 @@ class UserModelTests(TestCase):
     def test_bootstrap_test_account_is_blocked_outside_development(self):
         with self.settings(DEBUG=False):
             with self.assertRaisesRegex(
-                CommandError, "so podem ser criadas com DEBUG=True"
+                CommandError, "só podem ser criadas com DEBUG=True"
             ):
                 call_command(
                     "bootstrap_test_account",

@@ -170,7 +170,7 @@ class SignupFlowTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Se houver uma confirmacao pendente")
+        self.assertContains(response, "Se houver uma confirmação pendente")
         self.assertEqual(len(mail.outbox), 0)
 
     def test_user_can_log_in_with_email(self):
@@ -203,5 +203,5 @@ class SignupFlowTests(TestCase):
 
         self.assertEqual(institution.status_code, 200)
         self.assertEqual(supplier.status_code, 200)
-        self.assertContains(institution, "Instituicao")
+        self.assertContains(institution, "Instituição")
         self.assertContains(supplier, "Fornecedor")

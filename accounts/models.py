@@ -1,4 +1,4 @@
-"""Usuarios, organizacoes e permissoes institucionais."""
+"""Usuários, organizações e permissões institucionais."""
 
 import uuid
 
@@ -21,7 +21,7 @@ class UserManager(BaseUserManager):
 
     def _create_user(self, email, password, **extra_fields):
         if not email:
-            raise ValueError("O e-mail e obrigatorio.")
+            raise ValueError("O e-mail é obrigatório.")
         email = self.normalize_email(email).lower()
         user = self.model(email=email, **extra_fields)
         user.set_password(password)
@@ -37,9 +37,9 @@ class UserManager(BaseUserManager):
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
         if extra_fields.get("is_staff") is not True:
-            raise ValueError("Superusuarios precisam ter is_staff=True.")
+            raise ValueError("Superusuários precisam ter is_staff=True.")
         if extra_fields.get("is_superuser") is not True:
-            raise ValueError("Superusuarios precisam ter is_superuser=True.")
+            raise ValueError("Superusuários precisam ter is_superuser=True.")
         return self._create_user(email, password, **extra_fields)
 
 
@@ -87,10 +87,10 @@ class User(AbstractUser):
 
 
 class Organization(UUIDTimeStampedModel):
-    """Pessoa juridica participante como instituicao ou fornecedor."""
+    """Pessoa jurídica participante como instituição ou fornecedor."""
 
     class Kind(models.TextChoices):
-        INSTITUTION = "INSTITUTION", "Instituicao de ensino"
+        INSTITUTION = "INSTITUTION", "Instituição de ensino"
         SUPPLIER = "SUPPLIER", "Fornecedor"
 
     cnpj_validator = RegexValidator(
@@ -117,10 +117,10 @@ class Organization(UUIDTimeStampedModel):
 
 
 class OrganizationMembership(UUIDTimeStampedModel):
-    """Vinculo de um usuario com uma organizacao e seu nivel de permissao."""
+    """Vínculo de um usuário com uma organização e seu nível de permissão."""
 
     class Role(models.TextChoices):
-        OWNER = "OWNER", "Administrador da organizacao"
+        OWNER = "OWNER", "Administrador da organização"
         REQUESTER = "REQUESTER", "Solicitante"
         APPROVER = "APPROVER", "Aprovador"
         MEMBER = "MEMBER", "Membro"
@@ -184,11 +184,11 @@ class EmailVerificationToken(UUIDTimeStampedModel):
         indexes = [models.Index(fields=["user", "used_at", "expires_at"])]
 
     def __str__(self) -> str:
-        return f"Confirmacao de {self.user.email}"
+        return f"Confirmação de {self.user.email}"
 
 
 class OrganizationEmailVerificationToken(UUIDTimeStampedModel):
-    """Token opaco para confirmar uma troca do e-mail da organizacao."""
+    """Token opaco para confirmar uma troca do e-mail da organização."""
 
     organization = models.ForeignKey(
         Organization,

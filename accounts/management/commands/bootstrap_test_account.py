@@ -25,7 +25,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if not settings.DEBUG:
             raise CommandError(
-                "Contas de demonstracao so podem ser criadas com DEBUG=True."
+                "Contas de demonstração só podem ser criadas com DEBUG=True."
             )
 
         user_model = get_user_model()

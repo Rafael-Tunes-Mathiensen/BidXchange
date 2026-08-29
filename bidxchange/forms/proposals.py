@@ -5,7 +5,7 @@ from bidxchange.models import Proposal, SupplierReview
 
 
 class ProposalForm(forms.ModelForm):
-    """Registre condicoes comerciais validas para uma cotacao aberta."""
+    """Registre condições comerciais válidas para uma cotação aberta."""
 
     class Meta:
         model = Proposal

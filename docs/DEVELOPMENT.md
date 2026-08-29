@@ -33,14 +33,14 @@ git pull --ff-only
 ```
 
 Quando uma versao estiver pronta, abra uma pull request de `develop` para
-`main`. Nao envie commits diretamente para `main`.
+`main`. Não envie commits diretamente para `main`.
 
 O servidor de desenvolvimento estara em `http://127.0.0.1:8000/`. O comando
 `runserver` e exclusivamente local.
 
 ## Banco de dados
 
-`compose.yaml` cria o banco `bidxchange`, o usuario de aplicacao `bidxchange` e
+`compose.yaml` cria o banco `bidxchange`, o usuário de aplicação `bidxchange` e
 o Redis usado para distribuir eventos WebSocket.
 As credenciais sao exclusivas para desenvolvimento local e correspondem a
 `DATABASE_URL` de `.env.example`.
@@ -62,7 +62,7 @@ docker compose stop database redis
 `docker compose down --volumes` apaga definitivamente o banco local e so deve
 ser usado quando for necessario recria-lo do zero.
 
-## Validacao
+## Validação
 
 ```powershell
 python manage.py check
@@ -72,7 +72,7 @@ ruff check .
 ruff format --check .
 ```
 
-Os testes tambem usam PostgreSQL. O usuario do conteiner possui permissao para
+Os testes também usam PostgreSQL. O usuário do contêiner possui permissão para
 criar e remover o banco temporario de testes.
 
 ## Producao
@@ -104,9 +104,9 @@ produção. Nunca versione `.env`, URLs privadas, chaves, senhas ou tokens.
 Em desenvolvimento, os e-mails sao exibidos no console. Em producao, eles sao
 enviados pelo SMTP do Gmail com TLS na porta 587. Use a conta
 `app.bidxchange@gmail.com` e gere uma senha de app no Google; a senha normal da
-conta nao funciona e a senha de app nunca deve ser versionada.
+conta não funciona e a senha de app nunca deve ser versionada.
 
-## Organizacao
+## Organização
 
 - `config/settings.py`: configuração única orientada por variáveis de ambiente.
 - `accounts/`: páginas públicas, autenticação, usuários e organizações.
@@ -116,7 +116,7 @@ conta nao funciona e a senha de app nunca deve ser versionada.
 - `templates/accounts/`: templates públicos e de autenticação.
 - `templates/bidxchange/`: templates do produto autenticado.
 - `staticfiles/`: saida de `collectstatic`, ignorada pelo Git.
-- `media/`: uploads de usuarios; exige armazenamento externo em producao.
+- `media/`: uploads de usuários; exige armazenamento externo em produção.
 
 O Django encontra automaticamente os estáticos dentro dos dois apps instalados.
 Um único `python manage.py collectstatic` reúne essas fontes em `staticfiles/`;
