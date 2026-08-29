@@ -256,6 +256,26 @@ class NavigationAccessTests(TestCase):
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 200)
 
+    def test_password_reset_page_uses_storyset_layout_and_credit(self):
+        response = self.client.get(reverse("accounts:password-reset"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(
+            response, "accounts/registration/password_reset_form.html"
+        )
+        self.assertTemplateUsed(response, "accounts/partials/header.html")
+        self.assertContains(response, 'class="password-reset-page"')
+        self.assertContains(response, "site-footer--compact")
+        self.assertContains(response, "images/forgot-password-rafiki.svg")
+        self.assertContains(
+            response,
+            "https://storyset.com/illustration/forgot-password/rafiki",
+        )
+        self.assertContains(
+            response,
+            "Ilustração de recuperação de senha por Storyset",
+        )
+
     def test_anonymous_users_are_redirected_from_private_pages(self):
         login_url = reverse("accounts:login")
 
