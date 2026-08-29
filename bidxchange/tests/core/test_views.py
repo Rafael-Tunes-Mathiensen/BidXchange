@@ -1,6 +1,7 @@
 import uuid
 
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
@@ -59,11 +60,43 @@ class ErrorPageTests(TestCase):
         self.assertContains(response, "Esta rota saiu do mapa.", status_code=404)
         self.assertContains(response, "/rota-que-nao-existe/", status_code=404)
         self.assertContains(response, "editorial-error", status_code=404)
+        self.assertContains(response, "editorial-error--not-found", status_code=404)
+        self.assertContains(response, 'id="main-navigation"', status_code=404)
+        self.assertContains(response, "site-footer--compact", status_code=404)
         self.assertContains(response, "css/global.css", status_code=404)
+        self.assertContains(response, "images/404-error-rafiki.svg", status_code=404)
+        self.assertContains(
+            response,
+            "https://storyset.com/illustration/404-error/rafiki",
+            status_code=404,
+        )
+        self.assertContains(
+            response,
+            "Ilustração de erro 404 por Storyset",
+            status_code=404,
+        )
         self.assertContains(
             response,
             f'href="{reverse("core:home")}"',
             status_code=404,
+        )
+
+    def test_404_compact_footer_css_contract(self):
+        stylesheet_path = finders.find("css/global.css")
+
+        self.assertIsNotNone(stylesheet_path)
+        with open(stylesheet_path, encoding="utf-8") as stylesheet:
+            css = stylesheet.read()
+
+        self.assertRegex(
+            css,
+            r"(?s)\.site-footer--compact \.site-footer__inner\s*\{[^}]*"
+            r"min-height:\s*112px",
+        )
+        self.assertRegex(
+            css,
+            r"(?s)\.site-footer--compact \.site-footer__inner\s*\{[^}]*"
+            r"flex-flow:\s*row wrap",
         )
 
     def test_error_previews_use_branded_403_and_500_pages(self):
