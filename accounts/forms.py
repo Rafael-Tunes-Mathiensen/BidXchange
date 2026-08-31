@@ -10,6 +10,8 @@ from django.contrib.auth.forms import (
 
 from .models import Organization, OrganizationMembership, TeamInvitation
 
+import phonenumbers
+
 MANAGEABLE_ROLE_CHOICES = (
     (OrganizationMembership.Role.REQUESTER, "Solicitante"),
     (OrganizationMembership.Role.APPROVER, "Aprovador"),
@@ -41,6 +43,20 @@ def validate_cnpj(value):
     if digits[-2:] != first + second:
         raise forms.ValidationError("Informe um CNPJ valido.")
     return digits
+
+def validate_phone(value):
+    if not value.startswith("+"):
+        return False
+        
+    for digit in value:
+        if digit.isalpha():
+            return False
+
+    try:
+        parsed_phone = phonenumbers.parse(value, None)
+        return phonenumbers.is_valid_number(parsed_phone)
+    except phonenumbers.NumberParseException:
+        return False
 
 
 class OrganizationSignupForm(UserCreationForm):
@@ -149,7 +165,13 @@ class OrganizationSignupForm(UserCreationForm):
         if Organization.objects.filter(cnpj=cnpj).exists():
             raise forms.ValidationError("Este CNPJ já está cadastrado.")
         return cnpj
+    def clean_phone(self):
+        phone = self.cleaned_data["phone"].strip()
 
+        if phone and not validate_phone(phone):
+            raise forms.ValidationError("Informe um telefone válido.")
+
+        return phone
 
 class EmailAuthenticationForm(AuthenticationForm):
     """Apresente e valide o identificador de acesso como e-mail."""
