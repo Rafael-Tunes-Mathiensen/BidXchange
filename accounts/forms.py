@@ -1,5 +1,6 @@
 """Formulários seguros para administração da equipe."""
 
+import phonenumbers
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import (
@@ -9,8 +10,6 @@ from django.contrib.auth.forms import (
 )
 
 from .models import Organization, OrganizationMembership, TeamInvitation
-
-import phonenumbers
 
 MANAGEABLE_ROLE_CHOICES = (
     (OrganizationMembership.Role.REQUESTER, "Solicitante"),
@@ -44,19 +43,25 @@ def validate_cnpj(value):
         raise forms.ValidationError("Informe um CNPJ valido.")
     return digits
 
-def validate_phone(value):
+
+def normalize_phone(value: str) -> str:
+    """Valide e normalize um telefone internacional para E.164."""
+
     if not value.startswith("+"):
-        return False
-        
-    for digit in value:
-        if digit.isalpha():
-            return False
+        raise forms.ValidationError("Informe um telefone válido.")
 
     try:
         parsed_phone = phonenumbers.parse(value, None)
-        return phonenumbers.is_valid_number(parsed_phone)
     except phonenumbers.NumberParseException:
-        return False
+        raise forms.ValidationError("Informe um telefone válido.") from None
+
+    if not phonenumbers.is_valid_number(parsed_phone):
+        raise forms.ValidationError("Informe um telefone válido.")
+
+    return phonenumbers.format_number(
+        parsed_phone,
+        phonenumbers.PhoneNumberFormat.E164,
+    )
 
 
 class OrganizationSignupForm(UserCreationForm):
@@ -86,7 +91,7 @@ class OrganizationSignupForm(UserCreationForm):
     phone = forms.CharField(
         label="Telefone",
         max_length=Organization._meta.get_field("phone").max_length,
-        required=False,
+        required=True,
     )
     address = forms.CharField(
         label="Endereço",
@@ -165,13 +170,11 @@ class OrganizationSignupForm(UserCreationForm):
         if Organization.objects.filter(cnpj=cnpj).exists():
             raise forms.ValidationError("Este CNPJ já está cadastrado.")
         return cnpj
+
     def clean_phone(self):
         phone = self.cleaned_data["phone"].strip()
+        return normalize_phone(phone)
 
-        if phone and not validate_phone(phone):
-            raise forms.ValidationError("Informe um telefone válido.")
-
-        return phone
 
 class EmailAuthenticationForm(AuthenticationForm):
     """Apresente e valide o identificador de acesso como e-mail."""
@@ -222,6 +225,9 @@ class OrganizationProfileForm(forms.ModelForm):
 
     def clean_email(self):
         return self.cleaned_data["email"].strip().lower()
+
+    def clean_phone(self):
+        return normalize_phone(self.cleaned_data["phone"].strip())
 
 
 class TeamMemberAddForm(forms.Form):

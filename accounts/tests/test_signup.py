@@ -30,7 +30,7 @@ class SignupFlowTests(TestCase):
                 "legal_name": "Escola Cadastro Ltda",
                 "trade_name": "Escola Cadastro",
                 "cnpj": "04.252.011/0001-10",
-                "phone": "11999999999",
+                "phone": "+5511999999999",
                 "address": "Rua da Escola, 10",
                 "password1": "Senha-Segura-Cadastro-2026!",
                 "password2": "Senha-Segura-Cadastro-2026!",
@@ -47,6 +47,7 @@ class SignupFlowTests(TestCase):
         )
         self.assertEqual(membership.role, OrganizationMembership.Role.OWNER)
         self.assertEqual(organization.kind, Organization.Kind.INSTITUTION)
+        self.assertEqual(organization.phone, "+5511999999999")
         self.assertEqual(user.full_name, "Ana Martins")
         self.assertFalse(user.is_active)
         self.assertIsNone(user.email_verified_at)
@@ -86,7 +87,7 @@ class SignupFlowTests(TestCase):
                 "legal_name": "Fornecedor Sem Aceite Ltda",
                 "trade_name": "Fornecedor Sem Aceite",
                 "cnpj": "04.252.011/0001-10",
-                "phone": "11999999999",
+                "phone": "+5511999999999",
                 "address": "Rua do Fornecedor, 10",
                 "password1": "Senha-Segura-Cadastro-2026!",
                 "password2": "Senha-Segura-Cadastro-2026!",
@@ -148,7 +149,7 @@ class SignupFlowTests(TestCase):
                 "legal_name": "Escola Layout Ltda",
                 "trade_name": "Escola Layout",
                 "cnpj": "00.000.000/0000-00",
-                "phone": "11999999999",
+                "phone": "+5511999999999",
                 "address": "Rua da Escola, 10",
                 "password1": "Senha-Segura-Layout-2026!",
                 "password2": "Senha-Diferente-Layout-2026!",
