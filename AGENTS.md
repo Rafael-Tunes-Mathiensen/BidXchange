@@ -36,3 +36,9 @@ Antes de editar, verificar o estado do Git e preservar mudanças preexistentes.
 Manter o escopo mínimo solicitado, consultar a documentação relevante e
 executar as validações proporcionais indicadas pela skill. Não incluir segredos,
 arquivos `.env`, artefatos gerados ou alterações não relacionadas.
+
+## Autoria das branches
+
+Ao criar ou renomear uma branch para alterações feitas pelo Codex neste
+repositório, usar sempre `rafael` no segmento `nome` do padrão
+`tipo/nome/descricao-breve`. Não usar `codex` nesse segmento.

@@ -46,8 +46,7 @@ class TeamManagementTests(TestCase):
             legal_name="Outra Escola",
             cnpj="12345678000191",
             email="outra@example.com",
-            phone="+5511988888888",
-            address="Rua Secundaria, 2",
+            address="Rua Secundária, 2",
         )
         self.owner_membership = OrganizationMembership.objects.create(
             organization=self.organization,
@@ -247,7 +246,7 @@ class TeamManagementTests(TestCase):
                 "trade_name": self.organization.trade_name,
                 "email": "novo-contato@example.com",
                 "phone": self.organization.phone,
-                "address": "Novo endereco, 2",
+                "address": "Novo endereço, 2",
             },
         )
 
@@ -255,7 +254,7 @@ class TeamManagementTests(TestCase):
         self.organization.refresh_from_db()
         self.assertEqual(self.organization.email, "principal@example.com")
         self.assertTrue(self.organization.is_verified)
-        self.assertEqual(self.organization.address, "Novo endereco, 2")
+        self.assertEqual(self.organization.address, "Novo endereço, 2")
         verification = OrganizationEmailVerificationToken.objects.get(
             organization=self.organization
         )

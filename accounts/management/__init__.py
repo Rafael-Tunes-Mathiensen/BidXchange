@@ -1,1 +1,1 @@
-"""Comandos administrativos da aplicacao de contas."""
+"""Comandos administrativos da aplicação de contas."""

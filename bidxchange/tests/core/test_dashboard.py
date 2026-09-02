@@ -1,12 +1,20 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Organization, OrganizationMembership
 from bidxchange.models import Category, Quote
+from bidxchange.presentation import format_proposal_count
+
+
+class ProposalCountFormattingTests(SimpleTestCase):
+    def test_formats_singular_and_plural_without_parenthetical_suffixes(self):
+        self.assertEqual(format_proposal_count(0), "0 propostas")
+        self.assertEqual(format_proposal_count(1), "1 proposta")
+        self.assertEqual(format_proposal_count(2), "2 propostas")
 
 
 class DashboardViewTests(TestCase):
@@ -55,6 +63,8 @@ class DashboardViewTests(TestCase):
         self.assertContains(response, "/static/css/core.css")
         self.assertTrue(response.context["can_create_quote"])
         self.assertEqual(response.context["metrics"][0]["value"], "1")
+        self.assertIn("0 propostas", response.context["priorities"][0]["meta"])
+        self.assertEqual(response.context["recent_quotes"][0]["offers"], "0 propostas")
 
 
 class WorkspaceSeparationTests(TestCase):

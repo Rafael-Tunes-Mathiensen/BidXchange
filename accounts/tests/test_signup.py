@@ -177,7 +177,7 @@ class SignupFlowTests(TestCase):
     def test_user_can_log_in_with_email(self):
         user = get_user_model().objects.create_user(
             email="responsavel@example.com",
-            full_name="Responsavel Teste",
+            full_name="Responsável Teste",
             password="Senha-Segura-Login-2026!",
         )
 

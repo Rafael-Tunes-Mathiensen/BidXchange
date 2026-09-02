@@ -1,4 +1,4 @@
-"""Politicas de envio e escolha de propostas."""
+"""Políticas de envio e escolha de propostas."""
 
 from accounts.models import Organization
 from accounts.policies import can_decide, can_request

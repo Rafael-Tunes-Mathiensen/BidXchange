@@ -19,11 +19,11 @@ MANAGEABLE_ROLE_CHOICES = (
 
 
 def validate_cnpj(value):
-    """Normalize e valide os digitos verificadores de um CNPJ."""
+    """Normalize e valide os dígitos verificadores de um CNPJ."""
 
     digits = "".join(character for character in value if character.isdigit())
     if len(digits) != 14 or len(set(digits)) == 1:
-        raise forms.ValidationError("Informe um CNPJ valido com 14 digitos.")
+        raise forms.ValidationError("Informe um CNPJ válido com 14 dígitos.")
 
     def check_digit(base, weights):
         remainder = (
@@ -40,7 +40,7 @@ def validate_cnpj(value):
         (6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2),
     )
     if digits[-2:] != first + second:
-        raise forms.ValidationError("Informe um CNPJ valido.")
+        raise forms.ValidationError("Informe um CNPJ válido.")
     return digits
 
 
@@ -72,14 +72,14 @@ class OrganizationSignupForm(UserCreationForm):
         max_length=get_user_model()._meta.get_field("full_name").max_length,
     )
     email = forms.EmailField(
-        label="E-mail do responsavel",
+        label="E-mail do responsável",
         max_length=min(
             get_user_model()._meta.get_field("email").max_length,
             Organization._meta.get_field("email").max_length,
         ),
     )
     legal_name = forms.CharField(
-        label="Razao social",
+        label="Razão social",
         max_length=Organization._meta.get_field("legal_name").max_length,
     )
     trade_name = forms.CharField(
@@ -216,7 +216,7 @@ class OrganizationProfileForm(forms.ModelForm):
         model = Organization
         fields = ("legal_name", "trade_name", "email", "phone", "address")
         labels = {
-            "legal_name": "Razao social",
+            "legal_name": "Razão social",
             "trade_name": "Nome fantasia",
             "email": "E-mail principal",
             "phone": "Telefone",

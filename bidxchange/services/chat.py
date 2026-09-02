@@ -1,4 +1,4 @@
-"""Envio atomico de mensagens, notificacoes e auditoria."""
+"""Envio atômico de mensagens, notificações e auditoria."""
 
 from django.db import transaction
 

@@ -1,4 +1,4 @@
-"""Consultas compostas para painel, notificacoes e relatorios."""
+"""Consultas compostas para painel, notificações e relatórios."""
 
 from django.db.models import Count, Q
 from django.utils import timezone
@@ -6,6 +6,7 @@ from django.utils import timezone
 from accounts.models import Organization
 from bidxchange.models import Proposal, Quote
 from bidxchange.policies.quotes import can_create_quote
+from bidxchange.presentation import format_proposal_count
 from bidxchange.routing import workspace_reverse
 
 
@@ -62,7 +63,7 @@ def dashboard_data(membership):
             {
                 "title": f"Revisar {quote.title}",
                 "meta": (
-                    f"{quote.offer_count} proposta(s) · encerra "
+                    f"{format_proposal_count(quote.offer_count)} · encerra "
                     f"{timezone.localtime(quote.closes_at):%d/%m %H:%M}"
                 ),
                 "url": workspace_reverse(
@@ -125,7 +126,7 @@ def dashboard_data(membership):
         {
             "title": quote.title,
             "code": quote.code,
-            "offers": f"{quote.offer_count} proposta(s)",
+            "offers": format_proposal_count(quote.offer_count),
             "status": quote.get_status_display(),
             "tone": "primary" if quote.is_accepting_proposals else "neutral",
             "url": workspace_reverse(

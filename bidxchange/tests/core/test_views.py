@@ -187,7 +187,7 @@ class NavigationAccessTests(TestCase):
         )
         self.staff_user = get_user_model().objects.create_user(
             email="gestao@example.com",
-            full_name="Equipe de Gestao",
+            full_name="Equipe de Gestão",
             password="outra-senha-local-forte",
             is_staff=True,
         )
