@@ -1,4 +1,4 @@
-"""Propostas comerciais e avaliacoes de fornecedores."""
+"""Propostas comerciais e avaliações de fornecedores."""
 
 from django.conf import settings
 from django.core.exceptions import ValidationError

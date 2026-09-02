@@ -1,4 +1,4 @@
-"""Fluxos persistentes de publicacao e acompanhamento de cotacoes."""
+"""Fluxos persistentes de publicação e acompanhamento de cotações."""
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin

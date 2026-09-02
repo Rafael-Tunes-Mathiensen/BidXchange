@@ -1,4 +1,4 @@
-"""Workflows do dominio de contas e organizacoes."""
+"""Workflows do domínio de contas e organizações."""
 
 from .registration import register_organization
 

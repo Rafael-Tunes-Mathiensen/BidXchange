@@ -17,9 +17,9 @@ Transformando processos de compras em negociações mais rápidas, transparentes
 
 # 📖 Sobre o Projeto
 
-O **BidXchange** é uma plataforma web desenvolvida como **Trabalho de Conclusão de Curso (TCC)** que moderniza o processo de compras realizado por instituições de ensino através do conceito de **Cotação Reversa (Reverse Auction)**.
+O **BidXchange** é uma plataforma web desenvolvida como **Trabalho de Conclusão de Curso (TCC)** que moderniza o processo de compras realizado por instituições de ensino por meio do conceito de **Cotação Reversa (Reverse Auction)**.
 
-Ao invés de solicitar orçamentos manualmente por e-mail, telefone ou mensagens, as instituições publicam suas necessidades em uma plataforma centralizada, permitindo que fornecedores concorram oferecendo suas melhores propostas.
+Em vez de solicitar orçamentos manualmente por e-mail, telefone ou mensagens, as instituições publicam suas necessidades em uma plataforma centralizada, permitindo que fornecedores concorram oferecendo suas melhores propostas.
 
 O resultado é um processo mais:
 
@@ -276,7 +276,7 @@ Este projeto está sendo desenvolvido como Trabalho de Conclusão de Curso (TCC)
 
 Este repositório possui finalidade acadêmica.
 
-Sugestões, melhorias e feedbacks são sempre bem-vindos.
+Sugestões, melhorias e comentários são sempre bem-vindos.
 
 ---
 

@@ -44,7 +44,7 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractUser):
-    """Usuario autenticavel, identificado por UUID e vinculado a organizacoes."""
+    """Usuário autenticável, identificado por UUID e vinculado a organizações."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     username = None
@@ -95,7 +95,7 @@ class Organization(UUIDTimeStampedModel):
 
     cnpj_validator = RegexValidator(
         regex=r"^\d{14}$",
-        message="Informe o CNPJ somente com os 14 digitos.",
+        message="Informe o CNPJ somente com os 14 dígitos.",
     )
 
     kind = models.CharField(max_length=20, choices=Kind)

@@ -1,4 +1,4 @@
-"""Cadastro, perfil e administracao segura da equipe."""
+"""Cadastro, perfil e administração segura da equipe."""
 
 import logging
 import uuid
@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 
 class TeamView(WorkspaceView):
-    """Permita que somente o proprietario administre sua propria equipe."""
+    """Permita que somente o proprietário administre sua própria equipe."""
 
     template_name = "bidxchange/account/team.html"
     active_section = "team"
@@ -252,7 +252,7 @@ class TeamView(WorkspaceView):
     def change_role(self):
         form = TeamRoleForm(self.request.POST)
         if not form.is_valid():
-            messages.error(self.request, "Selecione um cargo valido.")
+            messages.error(self.request, "Selecione um cargo válido.")
             return redirect(self.get_team_url())
 
         with transaction.atomic():

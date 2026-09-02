@@ -1,4 +1,4 @@
-"""Efeitos de comunicacao para mudancas de acesso em equipes."""
+"""Efeitos de comunicação para mudanças de acesso em equipes."""
 
 from accounts.emails import send_templated_email
 from bidxchange.models import Notification

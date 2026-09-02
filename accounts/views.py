@@ -1,4 +1,4 @@
-"""Fachada publica das views do app de contas."""
+"""Fachada pública das views do app de contas."""
 
 from .auth_views import (
     EmailConfirmationView,

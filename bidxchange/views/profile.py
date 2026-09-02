@@ -1,4 +1,4 @@
-"""Cadastro, perfil e administracao segura da equipe."""
+"""Cadastro, perfil e administração segura da equipe."""
 
 import logging
 
@@ -25,7 +25,7 @@ class ProfileView(WorkspaceView):
     template_name = "bidxchange/account/profile.html"
     active_section = "profile"
     page_title = "Perfil da organização"
-    page_description = "Dados cadastrais, preferencias e seguranca da conta."
+    page_description = "Dados cadastrais, preferências e segurança da conta."
 
     def get_organization_membership(self):
         return get_active_membership(self.request)

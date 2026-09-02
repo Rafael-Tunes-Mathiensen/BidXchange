@@ -152,6 +152,10 @@ class ProposalViewRulesTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.context["can_select"])
+        self.assertEqual(
+            response.context["page_description"],
+            "Cotação com regras · 1 proposta atual.",
+        )
 
     def test_compare_disables_selection_without_active_proposal(self):
         self.proposal.status = Proposal.Status.REJECTED
