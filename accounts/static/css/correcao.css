@@ -1,0 +1,21 @@
+.div {
+    display: inline;
+    justify-content: center; /* Centraliza na horizontal */
+    align-items: center;     /* Centraliza na vertical */
+    margin: 300px;
+    margin-bottom: 60px;
+    margin-top: 70px;
+    height: 100vh; 
+}
+h1 {
+    font-size: 320%;
+}
+button {
+    margin-top: 20px;
+}
+a {
+    margin-top: 20px;
+}
+img {
+    width: 55%;
+}

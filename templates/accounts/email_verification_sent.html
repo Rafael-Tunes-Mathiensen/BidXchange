@@ -1,12 +1,19 @@
 {% extends "accounts/base.html" %}
 
 {% block title %}Confirme seu e-mail | BidXchange{% endblock %}
+{% load static %}
+
 
 {% block content %}
   <section class="status-page" aria-labelledby="verification-sent-title">
+    <div class="div"> 
     <p class="eyebrow">Cadastro · segurança</p>
+    <link rel="stylesheet" href="{% static 'css/correcao.css' %}">
+     
+    <img src="{% static 'images/Security-rafiki.png' %}" alt="Código de verificação">
     <h1 id="verification-sent-title">Verifique sua caixa de entrada.</h1>
-    <p>Enviamos um link temporário para confirmar seu e-mail. A conta será liberada somente depois dessa confirmação.</p>
+    <p >Enviamos um link temporário para confirmar seu e-mail. A conta será liberada somente depois dessa confirmação. Para prosseguir, digite o código enviado ao seu email abaixo:</p>
+    
     <form class="form-stack" method="post" action="{% url 'accounts:email-verification-resend' %}">
       {% csrf_token %}
       <div class="field-group">
@@ -17,5 +24,6 @@
       <button class="button" type="submit">Reenviar confirmação</button>
     </form>
     <a class="button button--secondary" href="{% url 'accounts:login' %}">Voltar para o login</a>
+    </div>
   </section>
 {% endblock %}
