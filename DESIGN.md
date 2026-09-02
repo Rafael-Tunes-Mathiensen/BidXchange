@@ -104,7 +104,7 @@ O BidXchange deve parecer uma mesa de trabalho onde demandas, propostas e decis�
 
 A interface privilegia evidência, comparação e rastreabilidade. Densidade é aceita quando serve à operação, mas cada tela deve continuar legível e hierárquica. A identidade não depende de decoração abundante: documentos sobrepostos, linhas finas, grandes títulos e superfícies disciplinadas comunicam o produto.
 
-O sistema deve evitar tanto o aspecto genérico de SaaS com neon, gradientes e transparências excessivas quanto a aparência burocrática de um portal governamental ultrapassado. Modernização significa tornar a mesa mais clara, responsiva e refinada, sem apagar seu caráter institucional.
+O sistema deve evitar tanto o aspecto genérico de SaaS com néon, gradientes e transparências excessivas quanto a aparência burocrática de um portal governamental ultrapassado. Modernização significa tornar a mesa mais clara, responsiva e refinada, sem apagar seu caráter institucional.
 
 **Key Characteristics:**
 
@@ -292,7 +292,7 @@ Unificar os estilos de autenticação com os tokens editoriais ativos; hoje há 
 
 ### Don't:
 
-- **Don't** introduza neon, gradientes decorativos ou vidro fosco em grande escala.
+- **Don't** introduza néon, gradientes decorativos ou vidro fosco em grande escala.
 - **Don't** reproduza a aparência burocrática e datada de portais governamentais antigos.
 - **Don't** arredonde todos os componentes ou use sombras em toda superfície.
 - **Don't** use textos pequenos e apagados para prazo, preço, condição ou responsabilidade.

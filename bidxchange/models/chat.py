@@ -1,4 +1,4 @@
-"""Conversas privadas e mensagens da negociacao selecionada."""
+"""Conversas privadas e mensagens da negociação selecionada."""
 
 from django.conf import settings
 from django.core.exceptions import ValidationError

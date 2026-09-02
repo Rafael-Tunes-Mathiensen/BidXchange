@@ -1,13 +1,13 @@
 # Banco de dados PostgreSQL
 
-O BidXchange usa PostgreSQL 18. As migrations do Django sao a fonte oficial e
-executavel do esquema.
+O BidXchange usa PostgreSQL 18. As migrations do Django são a fonte oficial e
+executável do esquema.
 
-## Modelo de dominio
+## Modelo de domínio
 
 - `accounts`: usuários, organizações e membros com papéis de solicitante,
   aprovador, administrador da organização ou membro. Usuários são identificados
-  tecnicamente por UUID, autenticados por e-mail unico e exibidos por nome completo;
+  tecnicamente por UUID, autenticados por e-mail único e exibidos por nome completo;
   não existe identificador público de usuário separado.
 - `quotes`: categorias, cotações, fornecedores favoritos e votações internas.
 - `proposals`: histórico de propostas, proposta ativa e avaliação do fornecedor
@@ -17,8 +17,8 @@ executavel do esquema.
   geral e relatórios calculados a partir dos domínios persistidos.
 
 Todas as entidades de domínio usam UUID. Restrições de unicidade, verificações
-de valores, chaves estrangeiras e indices para consultas por status, prazo e
-participante sao mantidos nas migrations.
+de valores, chaves estrangeiras e índices para consultas por status, prazo e
+participante são mantidos nas migrations.
 
 ## Desenvolvimento local
 
@@ -28,7 +28,7 @@ docker compose up -d --wait database
 ```
 
 A conexão local padrão é definida em `.env.example`. Ela não deve ser usada em
-producao.
+produção.
 
 ## Alteração do esquema
 

@@ -1,4 +1,4 @@
-"""Workflows transacionais de favoritos e votacoes internas."""
+"""Workflows transacionais de favoritos e votações internas."""
 
 from django.db import transaction
 from django.utils import timezone

@@ -74,7 +74,7 @@ class WorkspaceView(LoginRequiredMixin, TemplateView):
 
 
 class SectionView(WorkspaceView):
-    """Base de apresentacao para listagens tabulares do espaco de trabalho."""
+    """Base de apresentação para listagens tabulares do espaço de trabalho."""
 
     template_name = "bidxchange/workspace/section.html"
     section_base_template = "bidxchange/workspace/base.html"

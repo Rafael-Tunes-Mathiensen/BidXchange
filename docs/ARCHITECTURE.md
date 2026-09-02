@@ -69,7 +69,7 @@ apps Django artificiais para os tipos de participante:
 As duas áreas compartilham modelos, formulários, selectors e serviços porque
 participam do mesmo ciclo de cotação. Views reutilizáveis podem compartilhar a
 lógica HTTP, mas cada rota seleciona um template pertencente ao seu perfil. O
-decorator de `bidxchange/routing.py` valida no servidor que a organização ativa
+decorador de `bidxchange/routing.py` valida no servidor que a organização ativa
 corresponde ao namespace acessado. Links transversais usam `/acessar/` apenas
 como redirecionador para a URL própria do perfil; ele não renderiza páginas de
 trabalho.

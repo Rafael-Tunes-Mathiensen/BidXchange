@@ -1,4 +1,4 @@
-"""Consulta e registro de avaliacoes de fornecedores."""
+"""Consulta e registro de avaliações de fornecedores."""
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied

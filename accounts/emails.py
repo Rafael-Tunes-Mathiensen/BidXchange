@@ -1,4 +1,4 @@
-"""Entrega de e-mails transacionais e emissao de tokens opacos."""
+"""Entrega de e-mails transacionais e emissão de tokens opacos."""
 
 from __future__ import annotations
 

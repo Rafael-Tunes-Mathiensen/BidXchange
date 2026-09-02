@@ -205,6 +205,8 @@
   };
   const contribution = (score, weight, total) =>
     total === 0 ? 0 : (score * weight) / total;
+  const proposalCountLabel = (count) =>
+    `${count} ${count === 1 ? "proposta" : "propostas"}`;
 
   const renderBreakdown = (target, scores, preferences, weightTotal) => {
     if (!target) return;
@@ -406,8 +408,9 @@
     });
 
     const eligibleCount = ranking.filter(({ eligible }) => eligible).length;
+    const eligibleAgreement = eligibleCount === 1 ? "atende" : "atendem";
     document.querySelector("[data-ranking-summary]").textContent =
-      `${eligibleCount} de ${ranking.length} proposta(s) atendem aos limites da sua análise.`;
+      `${proposalCountLabel(eligibleCount)} de ${proposalCountLabel(ranking.length)} ${eligibleAgreement} aos limites da sua análise.`;
     const firstEligible = ranking.find(({ eligible }) => eligible);
     const announcement = document.querySelector("[data-ranking-announcement]");
     if (announcement) {
@@ -415,7 +418,7 @@
         ? "Análise atualizada. Nenhuma proposta atende aos limites definidos."
         : hasWeights
           ? `Análise atualizada. Primeiro colocado: ${firstEligible.proposal.supplier}.`
-          : `Limites atualizados. ${eligibleCount} proposta(s) permanecem elegíveis.`;
+          : `Limites atualizados. ${proposalCountLabel(eligibleCount)} ${eligibleCount === 1 ? "permanece elegível" : "permanecem elegíveis"}.`;
     }
 
     const anatomy = document.querySelector("[data-decision-anatomy]");

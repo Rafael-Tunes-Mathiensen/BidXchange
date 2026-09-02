@@ -16,10 +16,10 @@ class ProposalConstraintsTests(TestCase):
         )
         self.institution = Organization.objects.create(
             kind=Organization.Kind.INSTITUTION,
-            legal_name="Instituicao Teste",
+            legal_name="Instituição Teste",
             cnpj="12345678000191",
             email="institution@example.com",
-            address="Rua da Instituicao, 1",
+            address="Rua da Instituição, 1",
         )
         self.supplier = Organization.objects.create(
             kind=Organization.Kind.SUPPLIER,
@@ -35,7 +35,7 @@ class ProposalConstraintsTests(TestCase):
             category=self.category,
             created_by=self.user,
             title="Material escolar",
-            description="Itens para laboratorio",
+            description="Itens para laboratório",
             quantity=10,
             unit="unidade",
             opens_at=now,
@@ -51,7 +51,7 @@ class ProposalConstraintsTests(TestCase):
             "submitted_by": self.user,
             "amount": "100.00",
             "delivery_date": self.quote.delivery_deadline,
-            "payment_terms": "A vista",
+            "payment_terms": "À vista",
             "issues_tax_document": True,
         }
 

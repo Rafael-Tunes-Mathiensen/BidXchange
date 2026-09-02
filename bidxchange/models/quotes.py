@@ -1,4 +1,4 @@
-"""Categorias, cotacoes, favoritos e votacoes internas."""
+"""Categorias, cotações, favoritos e votações internas."""
 
 from django.conf import settings
 from django.core.exceptions import ValidationError

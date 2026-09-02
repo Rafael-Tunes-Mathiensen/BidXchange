@@ -1,4 +1,4 @@
-"""Politicas de autorizacao baseadas na associacao organizacional ativa."""
+"""Políticas de autorização baseadas na associação organizacional ativa."""
 
 from accounts.models import OrganizationMembership
 

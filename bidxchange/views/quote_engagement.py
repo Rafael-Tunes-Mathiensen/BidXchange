@@ -1,4 +1,4 @@
-"""Favoritos e votacoes pertencentes ao ciclo de cotacoes."""
+"""Favoritos e votações pertencentes ao ciclo de cotações."""
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin

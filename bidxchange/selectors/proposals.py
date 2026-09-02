@@ -1,4 +1,4 @@
-"""Consultas reutilizaveis do dominio de propostas e avaliacoes."""
+"""Consultas reutilizáveis do domínio de propostas e avaliações."""
 
 from bidxchange.models import Quote, SupplierReview
 

@@ -1,4 +1,4 @@
-"""Rotas de autenticacao, cadastro e gestao da organizacao."""
+"""Rotas de autenticação, cadastro e gestão da organização."""
 
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
