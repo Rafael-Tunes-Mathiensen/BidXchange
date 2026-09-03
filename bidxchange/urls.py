@@ -1,4 +1,4 @@
-"""Rotas publicas e transversais do BidXchange."""
+"""Rotas públicas e transversais do BidXchange."""
 
 from django.urls import path
 

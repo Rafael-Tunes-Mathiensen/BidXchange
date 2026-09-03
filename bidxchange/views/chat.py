@@ -1,4 +1,4 @@
-"""Canal privado entre a instituicao e o fornecedor selecionado."""
+"""Canal privado entre a instituição e o fornecedor selecionado."""
 
 from django.contrib import messages
 from django.http import Http404

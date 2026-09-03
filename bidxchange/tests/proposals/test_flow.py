@@ -34,10 +34,10 @@ class MarketplaceFlowTests(TestCase):
         )
         self.institution = Organization.objects.create(
             kind=Organization.Kind.INSTITUTION,
-            legal_name="Instituicao Fluxo",
+            legal_name="Instituição Fluxo",
             cnpj="11222333000181",
             email="institution-flow@example.com",
-            address="Rua Instituicao, 1",
+            address="Rua Instituição, 1",
         )
         self.supplier = Organization.objects.create(
             kind=Organization.Kind.SUPPLIER,
@@ -92,7 +92,7 @@ class MarketplaceFlowTests(TestCase):
             {
                 "title": "Equipamentos de rede",
                 "category": str(self.category.pk),
-                "description": "Switches gerenciaveis com garantia.",
+                "description": "Switches gerenciáveis com garantia.",
                 "quantity": "10",
                 "unit": "unidades",
                 "urgency": Quote.Urgency.NORMAL,
@@ -116,7 +116,7 @@ class MarketplaceFlowTests(TestCase):
                 "delivery_date": (now + timedelta(days=9)).strftime("%Y-%m-%d"),
                 "payment_terms": "30 dias",
                 "brand": "Rede Segura",
-                "notes": "Frete e instalacao inclusos.",
+                "notes": "Frete e instalação inclusos.",
                 "issues_tax_document": "on",
             },
         )
@@ -139,8 +139,8 @@ class MarketplaceFlowTests(TestCase):
         poll_response = self.client.post(
             reverse("institution:poll-create", kwargs={"quote_id": quote.pk}),
             {
-                "title": "Escolha tecnica",
-                "description": "Validacao interna da proposta.",
+                "title": "Escolha técnica",
+                "description": "Validação interna da proposta.",
                 "closes_at": (now + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M"),
                 "participants": [str(membership.pk)],
             },
@@ -221,7 +221,7 @@ class MarketplaceFlowTests(TestCase):
             reverse(
                 "supplier:chat-thread", kwargs={"conversation_id": conversation.pk}
             ),
-            {"content": "Confirmamos o inicio da negociacao."},
+            {"content": "Confirmamos o início da negociação."},
         )
         self.assertRedirects(
             message_response,

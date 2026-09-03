@@ -29,7 +29,7 @@ class UserModelTests(TestCase):
     def test_user_uses_uuid_and_hashes_password(self):
         user = get_user_model().objects.create_user(
             email="instituicao@example.com",
-            full_name="Instituicao Teste",
+            full_name="Instituição Teste",
             password="a-local-test-password",
         )
 

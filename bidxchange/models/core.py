@@ -1,4 +1,4 @@
-"""Modelos compartilhados, suporte, notificacoes e auditoria."""
+"""Modelos compartilhados, suporte, notificações e auditoria."""
 
 import uuid
 

@@ -40,7 +40,7 @@ Não foram encontrados segredos reais versionados no checkout ou no histórico G
 
   ```python
   class AuditEvent(models.Model):
-      """Registro imutavel das acoes relevantes para rastreabilidade."""
+      """Registro imutável das ações relevantes para rastreabilidade."""
 
   admin.site.register(AuditEvent)
   ```

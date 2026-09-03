@@ -190,7 +190,7 @@ LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "core:workspace-entry"
 LOGOUT_REDIRECT_URL = "core:home"
 
-# Os links transacionais sao curtos, de uso unico e configuraveis por ambiente.
+# Os links transacionais são curtos, de uso único e configuráveis por ambiente.
 DEFAULT_FROM_EMAIL = os.getenv(
     "DEFAULT_FROM_EMAIL", "BidXchange <nao-responda@bidxchange.local>"
 )

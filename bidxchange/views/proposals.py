@@ -1,4 +1,4 @@
-"""Envio, comparacao e selecao transacional de propostas."""
+"""Envio, comparação e seleção transacional de propostas."""
 
 import json
 
@@ -15,7 +15,7 @@ from accounts.models import Organization, OrganizationMembership
 from bidxchange.forms.proposals import ProposalForm
 from bidxchange.models import Conversation, FavoriteSupplier, Proposal, Quote
 from bidxchange.policies.proposals import can_submit_proposal
-from bidxchange.presentation import format_brl
+from bidxchange.presentation import format_brl, format_proposal_count
 from bidxchange.routing import workspace_reverse
 from bidxchange.services.proposals import select_winning_proposal, submit_proposal
 from bidxchange.views.workspace import WorkspaceView
@@ -285,13 +285,16 @@ class ProposalCompareView(WorkspaceView):
                 OrganizationMembership.Role.APPROVER,
             }
         )
+        proposal_count = len(proposals)
+        proposal_count_label = format_proposal_count(proposal_count)
+        proposal_state = "atual" if proposal_count == 1 else "atuais"
         context.update(
             {
                 "quote": self.quote,
                 "proposals": proposals,
                 "comparison_data": comparison_data,
                 "page_description": (
-                    f"{self.quote.title} · {len(proposals)} proposta(s) atual(is)."
+                    f"{self.quote.title} · {proposal_count_label} {proposal_state}."
                 ),
                 "can_select": can_select,
                 "poll_create_url": self.workspace_reverse(

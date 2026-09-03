@@ -44,7 +44,7 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractUser):
-    """Usuario autenticavel, identificado por UUID e vinculado a organizacoes."""
+    """Usuário autenticável, identificado por UUID e vinculado a organizações."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     username = None

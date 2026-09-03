@@ -1,4 +1,4 @@
-"""Consultas reutilizaveis do dominio de cotacoes."""
+"""Consultas reutilizáveis do domínio de cotações."""
 
 from django.db.models import Avg
 

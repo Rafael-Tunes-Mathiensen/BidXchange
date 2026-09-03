@@ -1,4 +1,4 @@
-"""Cadastro, perfil e administracao segura da equipe."""
+"""Cadastro, perfil e administração segura da equipe."""
 
 import hashlib
 import logging
@@ -98,7 +98,7 @@ class SignupChoiceView(TemplateView):
 
 @method_decorator(never_cache, name="dispatch")
 class SignupView(FormView):
-    """Cadastre uma conta e sua organizacao em uma unica transacao."""
+    """Cadastre uma conta e sua organização em uma única transação."""
 
     template_name = "accounts/signup_preview.html"
     form_class = OrganizationSignupForm
@@ -170,7 +170,7 @@ class EmailVerificationSentView(TemplateView):
 
 
 class SecurePasswordResetView(auth_views.PasswordResetView):
-    """Use o fluxo nativo do Django e limite disparos repetidos por endereco."""
+    """Use o fluxo nativo do Django e limite disparos repetidos por endereço."""
 
     template_name = "accounts/registration/password_reset_form.html"
     email_template_name = "accounts/emails/password_reset.txt"
@@ -196,7 +196,7 @@ class SecurePasswordResetView(auth_views.PasswordResetView):
 
 
 class EmailVerificationResendView(View):
-    """Reenvie sem revelar se o endereco corresponde a uma conta pendente."""
+    """Reenvie sem revelar se o endereço corresponde a uma conta pendente."""
 
     def post(self, request):
         form = EmailVerificationResendForm(request.POST)
@@ -283,7 +283,7 @@ class EmailConfirmationView(TemplateView):
             )
 
         login(request, user)
-        messages.success(request, "E-mail confirmado. Sua conta esta pronta para uso.")
+        messages.success(request, "E-mail confirmado. Sua conta está pronta para uso.")
         return redirect_to_workspace(request)
 
 
@@ -496,5 +496,5 @@ class TeamInvitationAcceptView(TemplateView):
 
         if created_user:
             login(request, user)
-        messages.success(request, f"Voce agora faz parte de {invitation.organization}.")
+        messages.success(request, f"Você agora faz parte de {invitation.organization}.")
         return redirect_to_workspace(request)

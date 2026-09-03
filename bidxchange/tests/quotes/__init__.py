@@ -1,1 +1,1 @@
-"""Testes do dominio de cotacoes."""
+"""Testes do domínio de cotações."""

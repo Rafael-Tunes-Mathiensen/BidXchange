@@ -1,4 +1,4 @@
-"""Cadastro atomico de usuario, organizacao e proprietario."""
+"""Cadastro atômico de usuário, organização e proprietário."""
 
 from django.db import transaction
 
@@ -17,7 +17,7 @@ def register_organization(
     registration: OrganizationRegistrationDTO,
     request=None,
 ):
-    """Persista a conta pendente e sua organizacao em uma unica transacao."""
+    """Persista a conta pendente e sua organização em uma única transação."""
 
     user.is_active = False
     user.save()

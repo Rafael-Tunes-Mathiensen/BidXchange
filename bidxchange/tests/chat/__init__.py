@@ -1,1 +1,1 @@
-"""Testes do dominio de conversas."""
+"""Testes do domínio de conversas."""
