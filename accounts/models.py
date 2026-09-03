@@ -103,7 +103,7 @@ class Organization(UUIDTimeStampedModel):
     trade_name = models.CharField(max_length=150, blank=True)
     cnpj = models.CharField(max_length=14, unique=True, validators=[cnpj_validator])
     email = models.EmailField(max_length=ACCOUNT_EMAIL_MAX_LENGTH)
-    phone = models.CharField(max_length=20, blank=True)
+    phone = models.CharField(max_length=16)
     address = models.CharField(max_length=150)
     is_verified = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)

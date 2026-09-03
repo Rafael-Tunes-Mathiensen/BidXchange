@@ -38,6 +38,7 @@ class TeamManagementTests(TestCase):
             legal_name="Escola Principal",
             cnpj="12345678000190",
             email="principal@example.com",
+            phone="+5511999999999",
             address="Rua Principal, 1",
         )
         self.other_organization = Organization.objects.create(

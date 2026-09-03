@@ -2,6 +2,7 @@ import uuid
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
 from django.db import IntegrityError, transaction
 from django.test import TestCase
@@ -10,6 +11,21 @@ from accounts.models import Organization, OrganizationMembership
 
 
 class UserModelTests(TestCase):
+    def test_organization_requires_an_e164_phone_number(self):
+        organization = Organization(
+            kind=Organization.Kind.INSTITUTION,
+            legal_name="Escola Teste",
+            cnpj="12345678000190",
+            email="escola@example.com",
+            phone="",
+            address="Rua de Teste, 1",
+        )
+
+        with self.assertRaises(ValidationError):
+            organization.full_clean()
+
+        self.assertEqual(Organization._meta.get_field("phone").max_length, 16)
+
     def test_user_uses_uuid_and_hashes_password(self):
         user = get_user_model().objects.create_user(
             email="instituicao@example.com",
