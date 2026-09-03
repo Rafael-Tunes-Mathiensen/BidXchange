@@ -95,7 +95,7 @@ class Organization(UUIDTimeStampedModel):
 
     cnpj_validator = RegexValidator(
         regex=r"^\d{14}$",
-        message="Informe o CNPJ somente com os 14 digitos.",
+        message="Informe o CNPJ somente com os 14 dígitos.",
     )
 
     kind = models.CharField(max_length=20, choices=Kind)
