@@ -4,7 +4,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from accounts.models import Organization
-from bidxchange.models import Proposal, Quote
+from bidxchange.models import AuditEvent, Notification, Proposal, Quote, SupportRequest
 from bidxchange.policies.quotes import can_create_quote
 from bidxchange.presentation import format_proposal_count
 from bidxchange.routing import workspace_reverse
@@ -136,3 +136,63 @@ def dashboard_data(membership):
         for quote in source_quotes
     )
     return data
+
+
+def _notification_scope(*, user, organization=None):
+    query = Q(recipient=user)
+    if organization is not None:
+        query |= Q(organization=organization)
+    return query
+
+
+def list_notifications(*, user, organization=None):
+    return Notification.objects.filter(
+        _notification_scope(user=user, organization=organization)
+    ).distinct()
+
+
+def count_unread_notifications(*, user, organization=None) -> int:
+    return (
+        list_notifications(user=user, organization=organization)
+        .filter(read_at__isnull=True)
+        .count()
+    )
+
+
+def list_support_requests(user):
+    return SupportRequest.objects.filter(requester=user)
+
+
+def get_report_rows():
+    return (
+        {
+            "cells": (
+                "Organizações ativas",
+                str(Organization.objects.filter(is_active=True).count()),
+                "Agora",
+                "PostgreSQL",
+            ),
+            "status": "Atualizado",
+            "tone": "success",
+        },
+        {
+            "cells": (
+                "Cotações abertas",
+                str(Quote.objects.filter(status=Quote.Status.OPEN).count()),
+                "Agora",
+                "PostgreSQL",
+            ),
+            "status": "Atualizado",
+            "tone": "success",
+        },
+        {
+            "cells": (
+                "Eventos de auditoria",
+                str(AuditEvent.objects.count()),
+                "Agora",
+                "PostgreSQL",
+            ),
+            "status": "Atualizado",
+            "tone": "success",
+        },
+    )

@@ -3,9 +3,8 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.db.models import Min, Q
 from django.http import Http404
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import redirect
 from django.utils import timezone
 from django.views import View
 
@@ -13,12 +12,13 @@ from accounts.membership import get_active_membership
 from accounts.models import Organization, OrganizationMembership
 from bidxchange.forms.proposals import ProposalForm
 from bidxchange.forms.quotes import QuoteForm
-from bidxchange.models import Proposal, Quote
+from bidxchange.models import Quote
 from bidxchange.policies.quotes import can_create_quote, can_manage_quote
 from bidxchange.presentation import format_brl
 from bidxchange.quote_presentation import format_quantity
 from bidxchange.routing import workspace_reverse
-from bidxchange.services.quotes import close_quote, create_quote, update_draft_quote
+from bidxchange.selectors import quotes as quote_selector
+from bidxchange.services import quotes as quote_service
 from bidxchange.views.workspace import WorkspaceView
 
 
@@ -31,36 +31,17 @@ class QuoteListView(WorkspaceView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         membership = get_active_membership(self.request)
-        quotes = Quote.objects.none()
         primary_label = ""
         primary_url = ""
 
         if membership and membership.organization.kind == Organization.Kind.INSTITUTION:
-            quotes = Quote.objects.filter(institution=membership.organization)
             if membership.role in {
                 OrganizationMembership.Role.OWNER,
                 OrganizationMembership.Role.REQUESTER,
             }:
                 primary_label = "Nova cotação"
                 primary_url = self.workspace_reverse("quote-create")
-        elif membership and membership.organization.kind == Organization.Kind.SUPPLIER:
-            quotes = Quote.objects.filter(
-                status=Quote.Status.OPEN,
-                opens_at__lte=timezone.now(),
-                closes_at__gt=timezone.now(),
-                institution__is_active=True,
-            )
-
-        quotes = (
-            quotes.select_related("category", "institution")
-            .annotate(
-                best_amount=Min(
-                    "proposals__amount",
-                    filter=Q(proposals__status=Proposal.Status.ACTIVE),
-                )
-            )
-            .order_by("-created_at")
-        )
+        quotes = quote_selector.list_quotes_for_membership(membership)
         rows = tuple(
             {
                 "cells": (
@@ -120,12 +101,12 @@ class QuoteCreateView(WorkspaceView):
         if not form.is_valid():
             return self.render_to_response(self.get_context_data(form=form))
 
-        quote = create_quote(
+        quote = quote_service.create_quote(
             institution=self.membership.organization,
             actor=request.user,
             validated_data=form.cleaned_data,
             publish=request.POST.get("action") != "draft",
-            request=request,
+            ip_address=request.META.get("REMOTE_ADDR") or None,
         )
 
         messages.success(
@@ -152,30 +133,23 @@ class QuoteDetailView(WorkspaceView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_quote(self):
-        quote = get_object_or_404(
-            Quote.objects.select_related("institution", "category", "winning_proposal"),
-            pk=self.kwargs["quote_id"],
-        )
-        if not self.membership:
-            raise Http404
-        organization = self.membership.organization
-        if organization.kind == Organization.Kind.INSTITUTION:
-            if quote.institution_id != organization.id:
-                raise Http404
-        elif not (
-            quote.is_accepting_proposals
-            or quote.proposals.filter(supplier=organization).exists()
-        ):
-            raise Http404
-        return quote
+        try:
+            return quote_selector.get_quote_for_membership(
+                quote_id=self.kwargs["quote_id"],
+                membership=self.membership,
+            )
+        except Quote.DoesNotExist as exc:
+            raise Http404 from exc
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         organization = self.membership.organization
         is_institution = organization.kind == Organization.Kind.INSTITUTION
-        active_proposals = self.quote.proposals.filter(status=Proposal.Status.ACTIVE)
-        current_proposal = active_proposals.filter(supplier=organization).first()
-        best_amount = active_proposals.aggregate(value=Min("amount"))["value"]
+        detail_state = quote_selector.get_quote_detail_state(
+            quote=self.quote,
+            organization=organization,
+        )
+        current_proposal = detail_state["current_proposal"]
         context.update(
             {
                 "quote": self.quote,
@@ -193,8 +167,8 @@ class QuoteDetailView(WorkspaceView):
                         format_quantity(self.quote.quantity, self.quote.unit),
                     ),
                     ("Entrega limite", f"{self.quote.delivery_deadline:%d/%m/%Y}"),
-                    ("Propostas", str(active_proposals.count())),
-                    ("Melhor valor", format_brl(best_amount)),
+                    ("Propostas", str(detail_state["active_proposal_count"])),
+                    ("Melhor valor", format_brl(detail_state["best_amount"])),
                 ),
                 "is_institution": is_institution,
                 "can_manage_quote": bool(
@@ -205,7 +179,9 @@ class QuoteDetailView(WorkspaceView):
                         OrganizationMembership.Role.REQUESTER,
                     }
                 ),
-                "can_compare": is_institution and active_proposals.exists(),
+                "can_compare": (
+                    is_institution and detail_state["has_active_proposals"]
+                ),
                 "compare_url": (
                     self.workspace_reverse(
                         "proposal-compare", kwargs={"quote_id": self.quote.pk}
@@ -259,12 +235,13 @@ class QuoteUpdateView(WorkspaceView):
             OrganizationMembership.Role.REQUESTER,
         }:
             raise PermissionDenied
-        self.quote = get_object_or_404(
-            Quote,
-            pk=self.kwargs["quote_id"],
-            institution=self.membership.organization,
-            status=Quote.Status.DRAFT,
-        )
+        try:
+            self.quote = quote_selector.get_editable_draft_quote(
+                quote_id=self.kwargs["quote_id"],
+                institution=self.membership.organization,
+            )
+        except Quote.DoesNotExist as exc:
+            raise Http404 from exc
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -282,13 +259,13 @@ class QuoteUpdateView(WorkspaceView):
         if not form.is_valid():
             return self.render_to_response(self.get_context_data(form=form))
         try:
-            quote = update_draft_quote(
+            quote = quote_service.update_draft_quote(
                 quote_id=self.quote.pk,
                 institution=self.membership.organization,
                 actor=request.user,
                 validated_data=form.cleaned_data,
                 publish=request.POST.get("action") == "publish",
-                request=request,
+                ip_address=request.META.get("REMOTE_ADDR") or None,
             )
         except Quote.DoesNotExist as exc:
             raise Http404 from exc
@@ -309,15 +286,18 @@ class QuoteCloseView(LoginRequiredMixin, View):
 
     def post(self, request, quote_id):
         membership = get_active_membership(request)
-        quote = get_object_or_404(Quote, pk=quote_id)
+        try:
+            quote = quote_selector.get_quote_by_id(quote_id)
+        except Quote.DoesNotExist as exc:
+            raise Http404 from exc
         if not can_manage_quote(membership, quote):
             raise PermissionDenied
         try:
-            quote = close_quote(
+            quote = quote_service.close_quote(
                 quote_id=quote_id,
                 institution=membership.organization,
                 actor=request.user,
-                request=request,
+                ip_address=request.META.get("REMOTE_ADDR") or None,
             )
         except Quote.DoesNotExist as exc:
             raise Http404 from exc

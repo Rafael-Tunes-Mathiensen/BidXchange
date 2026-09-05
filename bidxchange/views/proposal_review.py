@@ -2,15 +2,16 @@
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.shortcuts import get_object_or_404, redirect
+from django.http import Http404
+from django.shortcuts import redirect
 
 from accounts.membership import get_active_membership
 from accounts.models import Organization
 from accounts.policies import can_decide
 from bidxchange.forms.proposals import SupplierReviewForm
-from bidxchange.models import Quote, SupplierReview
-from bidxchange.selectors.proposals import completed_quotes_for, reviews_received_by
-from bidxchange.services.proposals import save_supplier_review
+from bidxchange.models import Quote
+from bidxchange.selectors import proposals as proposal_selector
+from bidxchange.services import proposals as proposal_service
 from bidxchange.views.workspace import SectionView, WorkspaceView
 
 
@@ -27,11 +28,9 @@ class RatingsView(SectionView):
         membership = get_active_membership(self.request)
         rows = []
         if membership and membership.organization.kind == Organization.Kind.INSTITUTION:
-            quotes = completed_quotes_for(membership.organization)
-            reviews = {
-                review.quote_id: review
-                for review in SupplierReview.objects.filter(quote__in=quotes)
-            }
+            quotes, reviews = proposal_selector.list_completed_quotes_with_reviews(
+                membership.organization
+            )
             rows = [
                 {
                     "cells": (
@@ -64,7 +63,9 @@ class RatingsView(SectionView):
                     "status": "Recebida",
                     "tone": "success",
                 }
-                for review in reviews_received_by(membership.organization)
+                for review in proposal_selector.reviews_received_by(
+                    membership.organization
+                )
             ]
         context["rows"] = tuple(rows)
         return context
@@ -82,14 +83,13 @@ class RatingCreateView(WorkspaceView):
         self.membership = get_active_membership(request)
         if not can_decide(self.membership):
             raise PermissionDenied
-        self.quote = get_object_or_404(
-            Quote.objects.select_related("winning_proposal__supplier"),
-            pk=self.kwargs["quote_id"],
-            institution=self.membership.organization,
-            status=Quote.Status.CLOSED_WITH_WINNER,
-            winning_proposal__isnull=False,
-        )
-        self.review = SupplierReview.objects.filter(quote=self.quote).first()
+        try:
+            self.quote, self.review = proposal_selector.get_reviewable_quote(
+                quote_id=self.kwargs["quote_id"],
+                institution=self.membership.organization,
+            )
+        except Quote.DoesNotExist as exc:
+            raise Http404 from exc
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -111,11 +111,12 @@ class RatingCreateView(WorkspaceView):
         if not form.is_valid():
             self.review_form = form
             return self.render_to_response(self.get_context_data())
-        save_supplier_review(
-            review=form.save(commit=False),
+        proposal_service.save_supplier_review(
+            validated_data=form.cleaned_data,
             quote=self.quote,
             actor=request.user,
-            request=request,
+            review=self.review,
+            ip_address=request.META.get("REMOTE_ADDR") or None,
         )
         messages.success(request, "Avaliação salva.")
         return redirect(self.workspace_reverse("ratings"))

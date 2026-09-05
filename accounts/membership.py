@@ -4,20 +4,15 @@ import uuid
 
 from django.http import Http404
 
+from accounts.selectors import available_memberships_for
+
 ACTIVE_ORGANIZATION_SESSION_KEY = "active_organization_id"
 
 
 def available_memberships(user):
     """Return active memberships in a deterministic order."""
 
-    return (
-        user.organization_memberships.filter(
-            is_active=True,
-            organization__is_active=True,
-        )
-        .select_related("organization")
-        .order_by("organization__legal_name")
-    )
+    return available_memberships_for(user)
 
 
 def get_active_membership(

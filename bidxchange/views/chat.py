@@ -6,9 +6,8 @@ from django.shortcuts import redirect
 
 from accounts.membership import get_active_membership
 from bidxchange.forms.chat import MessageForm
-from bidxchange.models import Conversation
-from bidxchange.selectors.chat import conversations_for
-from bidxchange.services.chat import send_message
+from bidxchange.selectors.chat import conversations_for, find_conversation
+from bidxchange.services import chat as chat_service
 from bidxchange.views.workspace import WorkspaceView
 
 
@@ -22,10 +21,9 @@ class InboxView(WorkspaceView):
         if hasattr(self, "_conversation_queryset"):
             return self._conversation_queryset
         membership = get_active_membership(self.request)
-        if not membership:
-            return Conversation.objects.none()
-        organization = membership.organization
-        self._conversation_queryset = conversations_for(organization)
+        self._conversation_queryset = (
+            conversations_for(membership.organization) if membership else ()
+        )
         return self._conversation_queryset
 
     def get_context_data(self, **kwargs):
@@ -76,14 +74,9 @@ class InboxView(WorkspaceView):
 
 class ThreadView(InboxView):
     def get_conversation(self):
-        conversation_id = str(self.kwargs["conversation_id"])
-        conversation = next(
-            (
-                item
-                for item in self.get_conversations()
-                if str(item.pk) == conversation_id
-            ),
-            None,
+        conversation = find_conversation(
+            conversations=self.get_conversations(),
+            conversation_id=self.kwargs["conversation_id"],
         )
         if conversation is None:
             raise Http404
@@ -126,12 +119,12 @@ class ThreadView(InboxView):
             return self.render_to_response(self.get_context_data())
 
         sender_membership = get_active_membership(request)
-        send_message(
-            message=form.save(commit=False),
+        chat_service.send_message(
+            validated_data=form.cleaned_data,
             conversation=conversation,
             sender=request.user,
             sender_organization=sender_membership.organization,
-            request=request,
+            ip_address=request.META.get("REMOTE_ADDR") or None,
         )
         messages.success(request, "Mensagem enviada.")
         return redirect(

@@ -7,7 +7,7 @@
 Transformando processos de compras em negociações mais rápidas, transparentes e competitivas.
 
 ![Status](https://img.shields.io/badge/status-MVP%20em%20desenvolvimento-blue)
-![Version](https://img.shields.io/badge/version-0.1.0--MVP-purple)
+![Version](https://img.shields.io/badge/version-1.1.0-purple)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![TCC](https://img.shields.io/badge/Projeto-TCC-orange)
 

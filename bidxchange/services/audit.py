@@ -14,13 +14,10 @@ def record_audit(
     target_type: str,
     target_id: object = "",
     metadata: dict[str, Any] | None = None,
-    request=None,
+    ip_address: str | None = None,
 ) -> AuditEvent:
-    """Registre uma ação de domínio, incluindo o IP quando houver request."""
+    """Registre uma ação de domínio com dados já extraídos da camada HTTP."""
 
-    ip_address = None
-    if request is not None:
-        ip_address = request.META.get("REMOTE_ADDR") or None
     return AuditEvent.objects.create(
         actor=actor,
         action=action,

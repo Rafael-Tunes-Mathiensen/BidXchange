@@ -1,8 +1,18 @@
-"""Efeitos de comunicação para mudanças de acesso em equipes."""
+"""Mutações e comunicações da administração de equipes."""
 
+import uuid
+
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.utils import timezone
+
+from accounts.dtos import TeamInvitationRequestDTO
 from accounts.emails import send_templated_email
+from accounts.models import OrganizationMembership
+from accounts.services.invitations import send_team_invitation
 from bidxchange.models import Notification
 from bidxchange.routing import workspace_reverse
+from bidxchange.services.audit import record_audit
 
 ACCESS_CHANGE_MESSAGES = {
     "deactivated": {
@@ -36,6 +46,155 @@ ACCESS_CHANGE_MESSAGES = {
         "email_heading": "Seu cargo na equipe foi atualizado.",
     },
 }
+
+
+def _parse_uuid(value, model):
+    try:
+        return uuid.UUID(str(value))
+    except (TypeError, ValueError, AttributeError) as exc:
+        raise model.DoesNotExist from exc
+
+
+def invite_team_member(
+    *,
+    organization,
+    invitation_request: TeamInvitationRequestDTO,
+    invited_by,
+    site_origin: str,
+    ip_address: str | None = None,
+):
+    invitation = send_team_invitation(
+        site_origin=site_origin,
+        organization=organization,
+        invitation_request=invitation_request,
+        invited_by=invited_by,
+    )
+    record_audit(
+        actor=invited_by,
+        action="team.invitation_sent",
+        target_type="accounts.TeamInvitation",
+        target_id=invitation.pk,
+        metadata={"organization_id": str(organization.pk)},
+        ip_address=ip_address,
+    )
+    return invitation
+
+
+def resend_team_invitation(
+    *, invitation, invited_by, site_origin: str, ip_address: str | None = None
+):
+    invitation = send_team_invitation(
+        site_origin=site_origin,
+        organization=invitation.organization,
+        invitation_request=TeamInvitationRequestDTO(
+            email=invitation.email,
+            role=invitation.role,
+        ),
+        invited_by=invited_by,
+    )
+    record_audit(
+        actor=invited_by,
+        action="team.invitation_resent",
+        target_type="accounts.TeamInvitation",
+        target_id=invitation.pk,
+        ip_address=ip_address,
+    )
+    return invitation
+
+
+@transaction.atomic
+def cancel_team_invitation(*, invitation, actor, ip_address: str | None = None):
+    invitation.revoked_at = timezone.now()
+    invitation.save(update_fields=["revoked_at", "updated_at"])
+    record_audit(
+        actor=actor,
+        action="team.invitation_cancelled",
+        target_type="accounts.TeamInvitation",
+        target_id=invitation.pk,
+        ip_address=ip_address,
+    )
+    return invitation
+
+
+def _get_mutable_membership(*, membership_id, organization):
+    membership = (
+        OrganizationMembership.objects.select_for_update()
+        .select_related("user", "organization")
+        .get(
+            id=_parse_uuid(membership_id, OrganizationMembership),
+            organization=organization,
+        )
+    )
+    if membership.role == OrganizationMembership.Role.OWNER:
+        raise PermissionDenied
+    return membership
+
+
+@transaction.atomic
+def change_member_role(
+    *, membership_id, organization, role, actor, ip_address: str | None = None
+):
+    membership = _get_mutable_membership(
+        membership_id=membership_id,
+        organization=organization,
+    )
+    membership.role = role
+    membership.save(update_fields=["role", "updated_at"])
+    record_audit(
+        actor=actor,
+        action="team.member_role_changed",
+        target_type="accounts.OrganizationMembership",
+        target_id=membership.pk,
+        metadata={"role": membership.role},
+        ip_address=ip_address,
+    )
+    return membership
+
+
+@transaction.atomic
+def set_member_active(
+    *,
+    membership_id,
+    organization,
+    is_active: bool,
+    actor,
+    ip_address: str | None = None,
+):
+    membership = _get_mutable_membership(
+        membership_id=membership_id,
+        organization=organization,
+    )
+    membership.is_active = is_active
+    membership.save(update_fields=["is_active", "updated_at"])
+    action = "reactivated" if is_active else "deactivated"
+    record_audit(
+        actor=actor,
+        action=f"team.member_{action}",
+        target_type="accounts.OrganizationMembership",
+        target_id=membership.pk,
+        ip_address=ip_address,
+    )
+    return membership
+
+
+@transaction.atomic
+def remove_team_member(
+    *, membership_id, organization, actor, ip_address: str | None = None
+):
+    membership = _get_mutable_membership(
+        membership_id=membership_id,
+        organization=organization,
+    )
+    membership_id = membership.pk
+    membership.delete()
+    record_audit(
+        actor=actor,
+        action="team.member_removed",
+        target_type="accounts.OrganizationMembership",
+        target_id=membership_id,
+        ip_address=ip_address,
+    )
+    return membership
 
 
 def notify_team_access_change(*, membership, action: str) -> Notification:

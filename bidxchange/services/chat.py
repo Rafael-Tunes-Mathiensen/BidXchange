@@ -2,19 +2,22 @@
 
 from django.db import transaction
 
+from bidxchange.models import Message
 from bidxchange.routing import workspace_reverse
-from bidxchange.services import notify_organization, record_audit
+from bidxchange.services.audit import record_audit
+from bidxchange.services.notifications import notify_organization
 
 
 @transaction.atomic
 def send_message(
     *,
-    message,
+    validated_data,
     conversation,
     sender,
     sender_organization,
-    request=None,
+    ip_address: str | None = None,
 ):
+    message = Message(content=validated_data["content"])
     message.conversation = conversation
     message.sender = sender
     message.full_clean()
@@ -45,6 +48,6 @@ def send_message(
         action="message.sent",
         target_type="chat.Conversation",
         target_id=conversation.pk,
-        request=request,
+        ip_address=ip_address,
     )
     return message
