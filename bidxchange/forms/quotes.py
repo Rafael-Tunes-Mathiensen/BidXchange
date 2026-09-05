@@ -41,7 +41,7 @@ class QuoteForm(forms.ModelForm):
     )
     delivery_deadline = forms.DateField(
         label="Prazo limite para entrega do serviço/produto",
-        widget=forms.DateInput(attrs={"type": "date"}),
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
     )
     unit = forms.ChoiceField(label="Unidade de medida", choices=UNIT_CHOICES)
     unit_custom = forms.CharField(
@@ -142,7 +142,9 @@ class PollForm(forms.ModelForm):
         }
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4}),
-            "closes_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "closes_at": forms.DateTimeInput(
+                attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"
+            ),
         }
 
     def __init__(self, *args, organization, **kwargs):
