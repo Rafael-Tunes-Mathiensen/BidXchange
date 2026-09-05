@@ -1,5 +1,6 @@
-"""Formularios seguros para administracao da equipe."""
+"""Formulários seguros para administração da equipe."""
 
+import phonenumbers
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import (
@@ -18,11 +19,11 @@ MANAGEABLE_ROLE_CHOICES = (
 
 
 def validate_cnpj(value):
-    """Normalize e valide os digitos verificadores de um CNPJ."""
+    """Normalize e valide os dígitos verificadores de um CNPJ."""
 
     digits = "".join(character for character in value if character.isdigit())
     if len(digits) != 14 or len(set(digits)) == 1:
-        raise forms.ValidationError("Informe um CNPJ valido com 14 digitos.")
+        raise forms.ValidationError("Informe um CNPJ válido com 14 dígitos.")
 
     def check_digit(base, weights):
         remainder = (
@@ -39,26 +40,46 @@ def validate_cnpj(value):
         (6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2),
     )
     if digits[-2:] != first + second:
-        raise forms.ValidationError("Informe um CNPJ valido.")
+        raise forms.ValidationError("Informe um CNPJ válido.")
     return digits
 
 
+def normalize_phone(value: str) -> str:
+    """Valide e normalize um telefone internacional para E.164."""
+
+    if not value.startswith("+"):
+        raise forms.ValidationError("Informe um telefone válido.")
+
+    try:
+        parsed_phone = phonenumbers.parse(value, None)
+    except phonenumbers.NumberParseException:
+        raise forms.ValidationError("Informe um telefone válido.") from None
+
+    if not phonenumbers.is_valid_number(parsed_phone):
+        raise forms.ValidationError("Informe um telefone válido.")
+
+    return phonenumbers.format_number(
+        parsed_phone,
+        phonenumbers.PhoneNumberFormat.E164,
+    )
+
+
 class OrganizationSignupForm(UserCreationForm):
-    """Valide os dados necessarios para cadastrar uma organizacao."""
+    """Valide os dados necessários para cadastrar uma organização."""
 
     full_name = forms.CharField(
         label="Nome completo",
         max_length=get_user_model()._meta.get_field("full_name").max_length,
     )
     email = forms.EmailField(
-        label="E-mail do responsavel",
+        label="E-mail do responsável",
         max_length=min(
             get_user_model()._meta.get_field("email").max_length,
             Organization._meta.get_field("email").max_length,
         ),
     )
     legal_name = forms.CharField(
-        label="Razao social",
+        label="Razão social",
         max_length=Organization._meta.get_field("legal_name").max_length,
     )
     trade_name = forms.CharField(
@@ -70,10 +91,10 @@ class OrganizationSignupForm(UserCreationForm):
     phone = forms.CharField(
         label="Telefone",
         max_length=Organization._meta.get_field("phone").max_length,
-        required=False,
+        required=True,
     )
     address = forms.CharField(
-        label="Endereco",
+        label="Endereço",
         max_length=Organization._meta.get_field("address").max_length,
     )
     terms_accepted = forms.BooleanField(
@@ -141,14 +162,18 @@ class OrganizationSignupForm(UserCreationForm):
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
         if get_user_model().objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("Este e-mail ja esta cadastrado.")
+            raise forms.ValidationError("Este e-mail já está cadastrado.")
         return email
 
     def clean_cnpj(self):
         cnpj = validate_cnpj(self.cleaned_data["cnpj"])
         if Organization.objects.filter(cnpj=cnpj).exists():
-            raise forms.ValidationError("Este CNPJ ja esta cadastrado.")
+            raise forms.ValidationError("Este CNPJ já está cadastrado.")
         return cnpj
+
+    def clean_phone(self):
+        phone = self.cleaned_data["phone"].strip()
+        return normalize_phone(phone)
 
 
 class EmailAuthenticationForm(AuthenticationForm):
@@ -162,7 +187,7 @@ class EmailAuthenticationForm(AuthenticationForm):
 
 
 class EmailVerificationResendForm(forms.Form):
-    """Valide o endereco sem revelar o estado da conta correspondente."""
+    """Valide o endereço sem revelar o estado da conta correspondente."""
 
     email = forms.EmailField(
         max_length=get_user_model()._meta.get_field("email").max_length
@@ -185,25 +210,28 @@ class AdminUserChangeForm(UserChangeForm):
 
 
 class OrganizationProfileForm(forms.ModelForm):
-    """Atualize os dados operacionais da organizacao sem alterar seu CNPJ."""
+    """Atualize os dados operacionais da organização sem alterar seu CNPJ."""
 
     class Meta:
         model = Organization
         fields = ("legal_name", "trade_name", "email", "phone", "address")
         labels = {
-            "legal_name": "Razao social",
+            "legal_name": "Razão social",
             "trade_name": "Nome fantasia",
             "email": "E-mail principal",
             "phone": "Telefone",
-            "address": "Endereco",
+            "address": "Endereço",
         }
 
     def clean_email(self):
         return self.cleaned_data["email"].strip().lower()
 
+    def clean_phone(self):
+        return normalize_phone(self.cleaned_data["phone"].strip())
+
 
 class TeamMemberAddForm(forms.Form):
-    """Convide um e-mail, exista ou nao uma conta para ele."""
+    """Convide um e-mail, exista ou não uma conta para ele."""
 
     identifier = forms.EmailField(
         label="E-mail",
@@ -225,12 +253,12 @@ class TeamMemberAddForm(forms.Form):
                 is_active=True,
             ).exists()
             if already_active:
-                raise forms.ValidationError("Este e-mail ja faz parte da equipe.")
+                raise forms.ValidationError("Este e-mail já faz parte da equipe.")
         return identifier
 
 
 class InvitationSignupForm(UserCreationForm):
-    """Colete somente os dados necessarios para aceitar um convite."""
+    """Colete somente os dados necessários para aceitar um convite."""
 
     full_name = forms.CharField(label="Nome completo", max_length=150)
 
@@ -240,6 +268,6 @@ class InvitationSignupForm(UserCreationForm):
 
 
 class TeamRoleForm(forms.Form):
-    """Limite mudancas de cargo aos papeis que nao sao proprietarios."""
+    """Limite mudanças de cargo aos papéis que não são proprietários."""
 
     role = forms.ChoiceField(label="Cargo", choices=MANAGEABLE_ROLE_CHOICES)

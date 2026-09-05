@@ -26,3 +26,11 @@ def conversations_for(organization):
             )
         )
     )
+
+
+def find_conversation(*, conversations, conversation_id):
+    expected_id = str(conversation_id)
+    return next(
+        (item for item in conversations if str(item.pk) == expected_id),
+        None,
+    )

@@ -14,7 +14,7 @@ from .models import (
 
 @admin.register(User)
 class BidXchangeUserAdmin(UserAdmin):
-    """Administracao do modelo de usuario do projeto."""
+    """Administração do modelo de usuário do projeto."""
 
     form = AdminUserChangeForm
     add_form = AdminUserCreationForm
@@ -35,7 +35,7 @@ class BidXchangeUserAdmin(UserAdmin):
             {"fields": ("full_name", "email_verified_at")},
         ),
         (
-            "Permissoes",
+            "Permissões",
             {
                 "fields": (
                     "is_active",

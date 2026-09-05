@@ -1,4 +1,4 @@
-"""Criacao consistente de notificacoes para membros de organizacoes."""
+"""Criação consistente de notificações para membros de organizações."""
 
 from __future__ import annotations
 

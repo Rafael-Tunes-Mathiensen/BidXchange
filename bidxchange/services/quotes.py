@@ -1,4 +1,4 @@
-"""Workflows transacionais de favoritos e votacoes internas."""
+"""Workflows transacionais do ciclo de cotações."""
 
 from django.db import transaction
 from django.utils import timezone
@@ -13,7 +13,7 @@ from bidxchange.models import (
     Quote,
 )
 from bidxchange.realtime import publish_resource_change
-from bidxchange.services import record_audit
+from bidxchange.services.audit import record_audit
 
 QUOTE_INPUT_FIELDS = (
     "title",
@@ -32,7 +32,9 @@ def _quote_values(data):
 
 
 @transaction.atomic
-def create_quote(*, institution, actor, validated_data, publish: bool, request=None):
+def create_quote(
+    *, institution, actor, validated_data, publish: bool, ip_address: str | None = None
+):
     quote = Quote(
         **_quote_values(validated_data),
         institution=institution,
@@ -48,7 +50,7 @@ def create_quote(*, institution, actor, validated_data, publish: bool, request=N
         target_type="quotes.Quote",
         target_id=quote.pk,
         metadata={"status": quote.status},
-        request=request,
+        ip_address=ip_address,
     )
     publish_resource_change(
         resource="quotes",
@@ -62,7 +64,13 @@ def create_quote(*, institution, actor, validated_data, publish: bool, request=N
 
 @transaction.atomic
 def update_draft_quote(
-    *, quote_id, institution, actor, validated_data, publish: bool, request=None
+    *,
+    quote_id,
+    institution,
+    actor,
+    validated_data,
+    publish: bool,
+    ip_address: str | None = None,
 ):
     quote = Quote.objects.select_for_update().get(
         pk=quote_id,
@@ -82,7 +90,7 @@ def update_draft_quote(
         target_type="quotes.Quote",
         target_id=quote.pk,
         metadata={"status": quote.status},
-        request=request,
+        ip_address=ip_address,
     )
     publish_resource_change(
         resource="quotes",
@@ -95,7 +103,7 @@ def update_draft_quote(
 
 
 @transaction.atomic
-def close_quote(*, quote_id, institution, actor, request=None):
+def close_quote(*, quote_id, institution, actor, ip_address: str | None = None):
     quote = Quote.objects.select_for_update().get(
         pk=quote_id,
         institution=institution,
@@ -114,7 +122,7 @@ def close_quote(*, quote_id, institution, actor, request=None):
         target_type="quotes.Quote",
         target_id=quote.pk,
         metadata={"status": quote.status},
-        request=request,
+        ip_address=ip_address,
     )
     publish_resource_change(
         resource="quotes",
@@ -129,7 +137,9 @@ def close_quote(*, quote_id, institution, actor, request=None):
 
 
 @transaction.atomic
-def toggle_favorite(*, institution, supplier, actor, request=None) -> bool:
+def toggle_favorite(
+    *, institution, supplier, actor, ip_address: str | None = None
+) -> bool:
     favorite, created = FavoriteSupplier.objects.get_or_create(
         institution=institution,
         supplier=supplier,
@@ -142,13 +152,20 @@ def toggle_favorite(*, institution, supplier, actor, request=None) -> bool:
         action=("supplier.favorite_added" if created else "supplier.favorite_removed"),
         target_type="accounts.Organization",
         target_id=supplier.pk,
-        request=request,
+        ip_address=ip_address,
     )
     return created
 
 
 @transaction.atomic
-def create_poll(*, poll, quote, participants, actor, request=None):
+def create_poll(
+    *, validated_data, quote, participants, actor, ip_address: str | None = None
+):
+    poll = InternalPoll(
+        title=validated_data["title"],
+        description=validated_data["description"],
+        closes_at=validated_data["closes_at"],
+    )
     poll.quote = quote
     poll.created_by = actor
     poll.status = InternalPoll.Status.OPEN
@@ -179,13 +196,13 @@ def create_poll(*, poll, quote, participants, actor, request=None):
         target_type="quotes.InternalPoll",
         target_id=poll.pk,
         metadata={"quote_id": str(quote.pk)},
-        request=request,
+        ip_address=ip_address,
     )
     return poll
 
 
 @transaction.atomic
-def cast_poll_vote(*, poll, participant, option, actor, request=None):
+def cast_poll_vote(*, poll, participant, option, actor, ip_address: str | None = None):
     vote, _ = PollVote.objects.update_or_create(
         participant=participant,
         defaults={"option": option},
@@ -195,6 +212,6 @@ def cast_poll_vote(*, poll, participant, option, actor, request=None):
         action="poll.voted",
         target_type="quotes.InternalPoll",
         target_id=poll.pk,
-        request=request,
+        ip_address=ip_address,
     )
     return vote

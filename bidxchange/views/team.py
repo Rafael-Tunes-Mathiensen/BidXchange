@@ -1,43 +1,36 @@
-"""Cadastro, perfil e administracao segura da equipe."""
+"""Cadastro, perfil e administração segura da equipe."""
 
 import logging
-import uuid
 
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.http import Http404
 from django.shortcuts import redirect
 from django.utils import timezone
 
 from accounts.dtos import TeamInvitationRequestDTO
-from accounts.emails import send_team_invitation
 from accounts.forms import (
     MANAGEABLE_ROLE_CHOICES,
     TeamMemberAddForm,
     TeamRoleForm,
 )
-from accounts.membership import available_memberships, get_active_membership
-from accounts.models import (
-    OrganizationMembership,
-    TeamInvitation,
-)
+from accounts.membership import get_active_membership
 from accounts.policies import can_manage_team
-from accounts.selectors import list_pending_invitations, list_team_members
-from bidxchange.models import AuditEvent
-from bidxchange.services.team import notify_team_access_change
+from accounts.selectors import get_team_page_data
+from bidxchange.selectors.team import get_pending_invitation
+from bidxchange.services import team as team_service
 from bidxchange.views.workspace import WorkspaceView
 
 logger = logging.getLogger(__name__)
 
 
 class TeamView(WorkspaceView):
-    """Permita que somente o proprietario administre sua propria equipe."""
+    """Permita que somente o proprietário administre sua própria equipe."""
 
     template_name = "bidxchange/account/team.html"
     active_section = "team"
-    page_title = "Equipe e permissoes"
-    page_description = "Controle acessos e responsabilidades da sua organizacao."
+    page_title = "Equipe e permissões"
+    page_description = "Controle acessos e responsabilidades da sua organização."
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -75,17 +68,16 @@ class TeamView(WorkspaceView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        memberships = list(available_memberships(self.request.user))
-        team_members = []
-        pending_invitations = []
+        team_data = get_team_page_data(
+            user=self.request.user,
+            organization_id=(
+                self.active_membership.organization_id
+                if self.active_membership
+                else None
+            ),
+            include_email=self.can_manage_team,
+        )
         if self.active_membership:
-            team_members = list_team_members(
-                organization_id=self.active_membership.organization_id,
-                include_email=self.can_manage_team,
-            )
-            pending_invitations = list_pending_invitations(
-                organization_id=self.active_membership.organization_id
-            )
             context.update(
                 {
                     "workspace_membership": self.active_membership,
@@ -96,9 +88,7 @@ class TeamView(WorkspaceView):
         context.update(
             {
                 "active_membership": self.active_membership,
-                "organization_memberships": memberships,
-                "team_members": team_members,
-                "pending_invitations": pending_invitations,
+                **team_data,
                 "now": timezone.now(),
                 "can_manage_team": self.can_manage_team,
                 "manageable_roles": MANAGEABLE_ROLE_CHOICES,
@@ -121,22 +111,6 @@ class TeamView(WorkspaceView):
         if not self.can_manage_team:
             raise PermissionDenied
 
-    def get_target_membership(self, membership_id):
-        try:
-            membership_id = uuid.UUID(membership_id)
-        except (TypeError, ValueError, AttributeError) as exc:
-            raise Http404("Membro nao encontrado.") from exc
-
-        return (
-            OrganizationMembership.objects.select_for_update()
-            .filter(
-                id=membership_id,
-                organization=self.active_membership.organization,
-            )
-            .select_related("user")
-            .first()
-        )
-
     def post(self, request, *args, **kwargs):
         self.require_team_management()
         action = request.POST.get("action")
@@ -155,7 +129,7 @@ class TeamView(WorkspaceView):
             return self.resend_invitation()
         if action == "cancel-invitation":
             return self.cancel_invitation()
-        raise Http404("Acao nao encontrada.")
+        raise Http404("Ação não encontrada.")
 
     def add_member(self):
         organization = self.active_membership.organization
@@ -165,86 +139,61 @@ class TeamView(WorkspaceView):
             return self.render_to_response(self.get_context_data())
 
         try:
-            invitation = send_team_invitation(
-                request=self.request,
+            team_service.invite_team_member(
                 organization=organization,
                 invitation_request=TeamInvitationRequestDTO.from_cleaned_data(
                     form.cleaned_data
                 ),
                 invited_by=self.request.user,
+                site_origin=self.request.build_absolute_uri("/"),
+                ip_address=self.request.META.get("REMOTE_ADDR") or None,
             )
         except Exception:
             logger.exception(
-                "Falha ao enviar convite da organizacao %s", organization.pk
+                "Falha ao enviar convite da organização %s", organization.pk
             )
             messages.error(
                 self.request,
-                "O convite ficou pendente, mas o e-mail nao pode ser enviado agora. "
+                "O convite ficou pendente, mas o e-mail não pode ser enviado agora. "
                 "Tente reenviar.",
             )
             return redirect(self.get_team_url())
 
-        AuditEvent.objects.create(
-            actor=self.request.user,
-            action="team.invitation_sent",
-            target_type="accounts.TeamInvitation",
-            target_id=str(invitation.pk),
-            metadata={"organization_id": str(organization.pk)},
-        )
         messages.success(self.request, "Convite enviado por e-mail com sucesso.")
         return redirect(self.get_team_url())
 
     def get_target_invitation(self, invitation_id):
         try:
-            invitation_id = uuid.UUID(invitation_id)
-        except (TypeError, ValueError, AttributeError) as exc:
-            raise Http404("Convite nao encontrado.") from exc
-
-        invitation = TeamInvitation.objects.filter(
-            id=invitation_id,
-            organization=self.active_membership.organization,
-            accepted_at__isnull=True,
-            revoked_at__isnull=True,
-        ).first()
-        if invitation is None:
-            raise Http404("Convite nao encontrado.")
-        return invitation
+            return get_pending_invitation(
+                invitation_id=invitation_id,
+                organization=self.active_membership.organization,
+            )
+        except ObjectDoesNotExist as exc:
+            raise Http404("Convite não encontrado.") from exc
 
     def resend_invitation(self):
         invitation = self.get_target_invitation(self.request.POST.get("invitation"))
         try:
-            invitation = send_team_invitation(
-                request=self.request,
-                organization=invitation.organization,
-                invitation_request=TeamInvitationRequestDTO(
-                    email=invitation.email,
-                    role=invitation.role,
-                ),
+            team_service.resend_team_invitation(
+                invitation=invitation,
                 invited_by=self.request.user,
+                site_origin=self.request.build_absolute_uri("/"),
+                ip_address=self.request.META.get("REMOTE_ADDR") or None,
             )
         except Exception:
             logger.exception("Falha ao reenviar convite %s", invitation.pk)
-            messages.error(self.request, "Nao foi possivel reenviar o convite agora.")
+            messages.error(self.request, "Não foi possível reenviar o convite agora.")
             return redirect(self.get_team_url())
 
-        AuditEvent.objects.create(
-            actor=self.request.user,
-            action="team.invitation_resent",
-            target_type="accounts.TeamInvitation",
-            target_id=str(invitation.pk),
-        )
         messages.success(self.request, "Convite reenviado com um novo link seguro.")
         return redirect(self.get_team_url())
 
     def cancel_invitation(self):
         invitation = self.get_target_invitation(self.request.POST.get("invitation"))
-        invitation.revoked_at = timezone.now()
-        invitation.save(update_fields=["revoked_at", "updated_at"])
-        AuditEvent.objects.create(
+        team_service.cancel_team_invitation(
+            invitation=invitation,
             actor=self.request.user,
-            action="team.invitation_cancelled",
-            target_type="accounts.TeamInvitation",
-            target_id=str(invitation.pk),
+            ip_address=self.request.META.get("REMOTE_ADDR") or None,
         )
         messages.success(self.request, "Convite cancelado.")
         return redirect(self.get_team_url())
@@ -252,24 +201,19 @@ class TeamView(WorkspaceView):
     def change_role(self):
         form = TeamRoleForm(self.request.POST)
         if not form.is_valid():
-            messages.error(self.request, "Selecione um cargo valido.")
+            messages.error(self.request, "Selecione um cargo válido.")
             return redirect(self.get_team_url())
 
-        with transaction.atomic():
-            membership = self.get_target_membership(self.request.POST.get("membership"))
-            if membership is None:
-                raise Http404("Membro nao encontrado.")
-            if membership.role == OrganizationMembership.Role.OWNER:
-                raise PermissionDenied
-            membership.role = form.cleaned_data["role"]
-            membership.save(update_fields=["role", "updated_at"])
-            AuditEvent.objects.create(
+        try:
+            membership = team_service.change_member_role(
+                membership_id=self.request.POST.get("membership"),
+                organization=self.active_membership.organization,
+                role=form.cleaned_data["role"],
                 actor=self.request.user,
-                action="team.member_role_changed",
-                target_type="accounts.OrganizationMembership",
-                target_id=str(membership.pk),
-                metadata={"role": membership.role},
+                ip_address=self.request.META.get("REMOTE_ADDR") or None,
             )
+        except ObjectDoesNotExist as exc:
+            raise Http404("Membro não encontrado.") from exc
 
         self.notify_member(membership, "role_changed")
 
@@ -277,20 +221,16 @@ class TeamView(WorkspaceView):
         return redirect(self.get_team_url())
 
     def deactivate_member(self):
-        with transaction.atomic():
-            membership = self.get_target_membership(self.request.POST.get("membership"))
-            if membership is None:
-                raise Http404("Membro nao encontrado.")
-            if membership.role == OrganizationMembership.Role.OWNER:
-                raise PermissionDenied
-            membership.is_active = False
-            membership.save(update_fields=["is_active", "updated_at"])
-            AuditEvent.objects.create(
+        try:
+            membership = team_service.set_member_active(
+                membership_id=self.request.POST.get("membership"),
+                organization=self.active_membership.organization,
+                is_active=False,
                 actor=self.request.user,
-                action="team.member_deactivated",
-                target_type="accounts.OrganizationMembership",
-                target_id=str(membership.pk),
+                ip_address=self.request.META.get("REMOTE_ADDR") or None,
             )
+        except ObjectDoesNotExist as exc:
+            raise Http404("Membro não encontrado.") from exc
 
         self.notify_member(membership, "deactivated")
 
@@ -298,40 +238,31 @@ class TeamView(WorkspaceView):
         return redirect(self.get_team_url())
 
     def reactivate_member(self):
-        with transaction.atomic():
-            membership = self.get_target_membership(self.request.POST.get("membership"))
-            if membership is None:
-                raise Http404("Membro nao encontrado.")
-            if membership.role == OrganizationMembership.Role.OWNER:
-                raise PermissionDenied
-            membership.is_active = True
-            membership.save(update_fields=["is_active", "updated_at"])
-            AuditEvent.objects.create(
+        try:
+            membership = team_service.set_member_active(
+                membership_id=self.request.POST.get("membership"),
+                organization=self.active_membership.organization,
+                is_active=True,
                 actor=self.request.user,
-                action="team.member_reactivated",
-                target_type="accounts.OrganizationMembership",
-                target_id=str(membership.pk),
+                ip_address=self.request.META.get("REMOTE_ADDR") or None,
             )
+        except ObjectDoesNotExist as exc:
+            raise Http404("Membro não encontrado.") from exc
 
         self.notify_member(membership, "reactivated")
         messages.success(self.request, "Acesso do membro reativado.")
         return redirect(self.get_team_url())
 
     def remove_member(self):
-        with transaction.atomic():
-            membership = self.get_target_membership(self.request.POST.get("membership"))
-            if membership is None:
-                raise Http404("Membro nao encontrado.")
-            if membership.role == OrganizationMembership.Role.OWNER:
-                raise PermissionDenied
-            membership_id = membership.pk
-            membership.delete()
-            AuditEvent.objects.create(
+        try:
+            membership = team_service.remove_team_member(
+                membership_id=self.request.POST.get("membership"),
+                organization=self.active_membership.organization,
                 actor=self.request.user,
-                action="team.member_removed",
-                target_type="accounts.OrganizationMembership",
-                target_id=str(membership_id),
+                ip_address=self.request.META.get("REMOTE_ADDR") or None,
             )
+        except ObjectDoesNotExist as exc:
+            raise Http404("Membro não encontrado.") from exc
 
         self.notify_member(membership, "removed")
         messages.success(self.request, "Membro removido da equipe.")
@@ -339,15 +270,18 @@ class TeamView(WorkspaceView):
 
     def notify_member(self, membership, action):
         try:
-            notify_team_access_change(membership=membership, action=action)
+            team_service.notify_team_access_change(
+                membership=membership,
+                action=action,
+            )
         except Exception:
             logger.exception(
-                "Falha ao avisar membro %s sobre a alteracao %s",
+                "Falha ao avisar membro %s sobre a alteração %s",
                 membership.user_id,
                 action,
             )
             messages.warning(
                 self.request,
-                "A alteracao foi aplicada, mas o aviso por e-mail nao pode ser "
+                "A alteração foi aplicada, mas o aviso por e-mail não pode ser "
                 "enviado agora.",
             )

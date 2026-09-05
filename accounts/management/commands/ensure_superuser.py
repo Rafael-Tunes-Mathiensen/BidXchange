@@ -1,4 +1,4 @@
-"""Crie ou atualize um superusuario a partir de variaveis de ambiente."""
+"""Crie ou atualize um superusuário a partir de variáveis de ambiente."""
 
 import os
 
@@ -12,12 +12,12 @@ from django.db import transaction
 def required_env(name: str) -> str:
     value = os.getenv(name, "").strip()
     if not value:
-        raise ImproperlyConfigured(f"Defina a variavel obrigatoria {name}.")
+        raise ImproperlyConfigured(f"Defina a variável obrigatória {name}.")
     return value
 
 
 class Command(BaseCommand):
-    help = "Cria ou atualiza um superusuario sem registrar a senha no codigo."
+    help = "Cria ou atualiza um superusuário sem registrar a senha no código."
 
     @transaction.atomic
     def handle(self, *args, **options) -> None:
@@ -39,7 +39,7 @@ class Command(BaseCommand):
         except ValidationError as exc:
             self.stderr.write(
                 self.style.WARNING(
-                    "A senha temporaria nao atende aos validadores: "
+                    "A senha temporária não atende aos validadores: "
                     + " ".join(exc.messages)
                 )
             )
@@ -48,4 +48,4 @@ class Command(BaseCommand):
         user.save()
 
         action = "criado" if created else "atualizado"
-        self.stdout.write(self.style.SUCCESS(f"Superusuario {email} {action}."))
+        self.stdout.write(self.style.SUCCESS(f"Superusuário {email} {action}."))

@@ -1,10 +1,11 @@
-"""Cadastro atomico de usuario, organizacao e proprietario."""
+"""Cadastro atômico de usuário, organização e proprietário."""
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 
 from accounts.dtos import OrganizationRegistrationDTO
 from accounts.models import Organization, OrganizationMembership
-from bidxchange.services import record_audit
+from bidxchange.services.audit import record_audit
 
 LEGAL_DOCUMENT_VERSION = "2026-08-23"
 
@@ -12,13 +13,22 @@ LEGAL_DOCUMENT_VERSION = "2026-08-23"
 @transaction.atomic
 def register_organization(
     *,
-    user,
+    user_data: dict,
     organization_kind,
     registration: OrganizationRegistrationDTO,
-    request=None,
+    ip_address: str | None = None,
 ):
-    """Persista a conta pendente e sua organizacao em uma unica transacao."""
+    """Persista a conta pendente e sua organização em uma única transação.
 
+    ``user_data`` deve ser ``cleaned_data`` de OrganizationSignupForm válido;
+    o formulário valida a senha, a normalização e o aceite dos documentos.
+    """
+
+    user = get_user_model()(
+        email=user_data["email"],
+        full_name=user_data["full_name"],
+    )
+    user.set_password(user_data["password1"])
     user.is_active = False
     user.save()
     organization = Organization.objects.create(
@@ -48,6 +58,6 @@ def register_organization(
                 "privacy_version": LEGAL_DOCUMENT_VERSION,
             },
         },
-        request=request,
+        ip_address=ip_address,
     )
     return user

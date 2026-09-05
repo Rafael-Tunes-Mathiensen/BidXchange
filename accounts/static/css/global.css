@@ -146,7 +146,7 @@ h3 {
     left: 1rem;
     padding: 0.7rem 1rem;
     border-radius: var(--radius-sm);
-    color: #fff;
+    color: var(--background);
     background: var(--primary-dark);
     font-weight: 700;
     transform: translateY(-180%);

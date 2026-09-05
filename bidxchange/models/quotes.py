@@ -1,4 +1,4 @@
-"""Categorias, cotacoes, favoritos e votacoes internas."""
+"""Categorias, cotações, favoritos e votações internas."""
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -48,7 +48,7 @@ class SupplierCategory(UUIDTimeStampedModel):
     def clean(self) -> None:
         super().clean()
         if self.supplier_id and self.supplier.kind != "SUPPLIER":
-            raise ValidationError({"supplier": "A organizacao deve ser fornecedora."})
+            raise ValidationError({"supplier": "A organização deve ser fornecedora."})
 
     def __str__(self) -> str:
         return f"{self.supplier} - {self.category}"
@@ -126,10 +126,10 @@ class Quote(UUIDTimeStampedModel):
         super().clean()
         errors = {}
         if self.institution_id and self.institution.kind != "INSTITUTION":
-            errors["institution"] = "A organizacao deve ser uma instituicao."
+            errors["institution"] = "A organização deve ser uma instituição."
         if self.winning_proposal_id:
             if self.winning_proposal.quote_id != self.pk:
-                errors["winning_proposal"] = "A proposta deve pertencer a cotacao."
+                errors["winning_proposal"] = "A proposta deve pertencer à cotação."
         if errors:
             raise ValidationError(errors)
 
@@ -184,9 +184,9 @@ class FavoriteSupplier(UUIDTimeStampedModel):
         super().clean()
         errors = {}
         if self.institution_id and self.institution.kind != "INSTITUTION":
-            errors["institution"] = "A organizacao deve ser uma instituicao."
+            errors["institution"] = "A organização deve ser uma instituição."
         if self.supplier_id and self.supplier.kind != "SUPPLIER":
-            errors["supplier"] = "A organizacao deve ser fornecedora."
+            errors["supplier"] = "A organização deve ser fornecedora."
         if errors:
             raise ValidationError(errors)
 
@@ -262,7 +262,7 @@ class PollOption(UUIDTimeStampedModel):
         super().clean()
         if self.proposal_id and self.proposal.quote_id != self.poll.quote_id:
             raise ValidationError(
-                {"proposal": "A proposta deve pertencer a cotacao da votacao."}
+                {"proposal": "A proposta deve pertencer à cotação da votação."}
             )
 
     def __str__(self) -> str:
@@ -298,7 +298,7 @@ class PollParticipant(UUIDTimeStampedModel):
             and self.membership.organization_id != self.poll.quote.institution_id
         ):
             raise ValidationError(
-                {"membership": "O membro deve pertencer a instituicao da cotacao."}
+                {"membership": "O membro deve pertencer à instituição da cotação."}
             )
 
     def __str__(self) -> str:
@@ -331,7 +331,7 @@ class PollVote(UUIDTimeStampedModel):
         if self.participant_id and self.option_id:
             if self.participant.poll_id != self.option.poll_id:
                 raise ValidationError(
-                    {"option": "A opcao deve pertencer a votacao do participante."}
+                    {"option": "A opção deve pertencer à votação do participante."}
                 )
 
     def __str__(self) -> str:

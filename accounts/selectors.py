@@ -12,6 +12,38 @@ from .dtos import (
 from .models import OrganizationMembership, TeamInvitation
 
 
+def available_memberships_for(user):
+    """Consulte os vínculos ativos com suas organizações em ordem estável."""
+
+    return (
+        user.organization_memberships.filter(
+            is_active=True,
+            organization__is_active=True,
+        )
+        .select_related("organization")
+        .order_by("organization__legal_name")
+    )
+
+
+def list_available_memberships(user):
+    return list(available_memberships_for(user))
+
+
+def get_team_page_data(*, user, organization_id, include_email: bool):
+    """Agrupe as projeções de leitura usadas na página da equipe."""
+
+    return {
+        "organization_memberships": list_available_memberships(user),
+        "team_members": list_team_members(
+            organization_id=organization_id,
+            include_email=include_email,
+        ),
+        "pending_invitations": list_pending_invitations(
+            organization_id=organization_id
+        ),
+    }
+
+
 def list_team_members(
     *, organization_id: UUID, include_email: bool
 ) -> list[TeamMemberListItemDTO]:

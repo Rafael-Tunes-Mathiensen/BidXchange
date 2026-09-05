@@ -5,7 +5,7 @@ from bidxchange.models import Proposal, SupplierReview
 
 
 class ProposalForm(forms.ModelForm):
-    """Registre condicoes comerciais validas para uma cotacao aberta."""
+    """Registre condições comerciais válidas para uma cotação aberta."""
 
     class Meta:
         model = Proposal
@@ -27,7 +27,7 @@ class ProposalForm(forms.ModelForm):
         }
         widgets = {
             "amount": forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
-            "delivery_date": forms.DateInput(attrs={"type": "date"}),
+            "delivery_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "notes": forms.Textarea(attrs={"rows": 4}),
         }
 

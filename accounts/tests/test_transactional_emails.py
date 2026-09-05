@@ -11,7 +11,7 @@ class PasswordResetEmailTests(TestCase):
         cache.clear()
         self.user = get_user_model().objects.create_user(
             email="recuperacao@example.com",
-            full_name="Conta Recuperacao",
+            full_name="Conta Recuperação",
             password="Senha-Antiga-Segura-2026!",
         )
 

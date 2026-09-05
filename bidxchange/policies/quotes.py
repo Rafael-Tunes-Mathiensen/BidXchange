@@ -1,4 +1,4 @@
-"""Politicas de criacao e decisao do dominio de cotacoes."""
+"""Políticas de criação e decisão do domínio de cotações."""
 
 from accounts.models import Organization
 from accounts.policies import can_decide, can_request

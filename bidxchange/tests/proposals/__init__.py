@@ -1,1 +1,1 @@
-"""Testes do dominio de propostas."""
+"""Testes do domínio de propostas."""

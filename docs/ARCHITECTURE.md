@@ -22,7 +22,9 @@ accounts/
 │   ├── js/
 │   └── images/
 ├── tests/
+├── services/
 ├── models.py
+├── selectors.py
 ├── urls.py
 └── views.py
 bidxchange/
@@ -69,7 +71,7 @@ apps Django artificiais para os tipos de participante:
 As duas áreas compartilham modelos, formulários, selectors e serviços porque
 participam do mesmo ciclo de cotação. Views reutilizáveis podem compartilhar a
 lógica HTTP, mas cada rota seleciona um template pertencente ao seu perfil. O
-decorator de `bidxchange/routing.py` valida no servidor que a organização ativa
+decorador de `bidxchange/routing.py` valida no servidor que a organização ativa
 corresponde ao namespace acessado. Links transversais usam `/acessar/` apenas
 como redirecionador para a URL própria do perfil; ele não renderiza páginas de
 trabalho.
@@ -106,6 +108,23 @@ definitiva das regras e retornam erros por campo para envios assíncronos.
 - `selectors/`: consultas complexas e reutilizáveis;
 - `services/`: workflows transacionais e efeitos colaterais;
 - `views/`: adaptação HTTP e seleção da resposta.
+
+Em `accounts`, os serviços separam cadastro, autenticação, convites, tokens e
+verificação de e-mail. As views validam os Django Forms e passam `cleaned_data`
+para os workflows; senhas continuam sendo processadas com `set_password()`.
+Leituras de vínculos ficam em `accounts/selectors.py`.
+
+Em `bidxchange`, consultas de cotações, propostas, conversas, perfil e equipe
+ficam em `selectors/`. Serviços executam alterações de estado, auditoria e
+publicação de eventos após commit. Suporte e atualização do perfil usam
+transações para que a gravação e sua auditoria sejam revertidas juntas em caso
+de falha. A troca do e-mail organizacional exige confirmação antes de substituir
+o endereço vigente.
+
+Consultas simples não exigem um serviço intermediário. A autorização HTTP e as
+policies continuam obrigatórias; a existência de um serviço não concede acesso.
+Testes verificam rollback, estados inválidos, isolamento entre organizações e
+efeitos após commit, sem impor a estrutura por inspeção sintática dos módulos.
 
 ## Banco e migrations
 

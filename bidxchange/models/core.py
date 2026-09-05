@@ -1,4 +1,4 @@
-"""Modelos compartilhados, suporte, notificacoes e auditoria."""
+"""Modelos compartilhados, suporte, notificações e auditoria."""
 
 import uuid
 
@@ -10,7 +10,7 @@ from bidxchange.models.base import UUIDTimeStampedModel
 
 
 class Notification(UUIDTimeStampedModel):
-    """Aviso direcionado a um usuario ou a uma organizacao."""
+    """Aviso direcionado a um usuário ou a uma organização."""
 
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -51,7 +51,7 @@ class Notification(UUIDTimeStampedModel):
 
 
 class SupportRequest(UUIDTimeStampedModel):
-    """Solicitacao de suporte registrada e acompanhada pela administracao."""
+    """Solicitação de suporte registrada e acompanhada pela administração."""
 
     class Status(models.TextChoices):
         OPEN = "OPEN", "Aberta"
@@ -89,7 +89,7 @@ class SupportRequest(UUIDTimeStampedModel):
 
 
 class AuditEvent(models.Model):
-    """Registro imutavel das acoes relevantes para rastreabilidade."""
+    """Registro imutável das ações relevantes para rastreabilidade."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     actor = models.ForeignKey(

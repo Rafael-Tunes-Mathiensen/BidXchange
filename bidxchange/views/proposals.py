@@ -1,4 +1,4 @@
-"""Envio, comparacao e selecao transacional de propostas."""
+"""Envio, comparação e seleção transacional de propostas."""
 
 import json
 
@@ -6,18 +6,19 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, JsonResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import redirect
 from django.utils import timezone
 from django.views import View
 
 from accounts.membership import get_active_membership
 from accounts.models import Organization, OrganizationMembership
 from bidxchange.forms.proposals import ProposalForm
-from bidxchange.models import Conversation, FavoriteSupplier, Proposal, Quote
+from bidxchange.models import Proposal, Quote
 from bidxchange.policies.proposals import can_submit_proposal
-from bidxchange.presentation import format_brl
+from bidxchange.presentation import format_brl, format_proposal_count
 from bidxchange.routing import workspace_reverse
-from bidxchange.services.proposals import select_winning_proposal, submit_proposal
+from bidxchange.selectors import proposals as proposal_selector
+from bidxchange.services import proposals as proposal_service
 from bidxchange.views.workspace import WorkspaceView
 
 
@@ -30,17 +31,7 @@ class ProposalListView(WorkspaceView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         membership = get_active_membership(self.request)
-        proposals = Proposal.objects.none()
-        if membership:
-            organization = membership.organization
-            if organization.kind == Organization.Kind.INSTITUTION:
-                proposals = Proposal.objects.filter(quote__institution=organization)
-            else:
-                proposals = Proposal.objects.filter(supplier=organization)
-
-        proposals = proposals.exclude(status=Proposal.Status.SUPERSEDED).select_related(
-            "supplier", "quote"
-        )
+        proposals = proposal_selector.list_proposals_for_membership(membership)
         rows = tuple(
             {
                 "cells": (
@@ -83,10 +74,10 @@ class ProposalSubmitView(LoginRequiredMixin, View):
         membership = get_active_membership(request)
         if not can_submit_proposal(membership):
             raise PermissionDenied
-        quote = get_object_or_404(
-            Quote.objects.select_related("institution"),
-            pk=quote_id,
-        )
+        try:
+            quote = proposal_selector.get_quote_for_submission(quote_id)
+        except Quote.DoesNotExist as exc:
+            raise Http404 from exc
         form = ProposalForm(request.POST, quote=quote)
         if not form.is_valid():
             if request.headers.get("Accept") == "application/json":
@@ -108,12 +99,12 @@ class ProposalSubmitView(LoginRequiredMixin, View):
                 status=422,
             )
         try:
-            proposal, previous = submit_proposal(
-                proposal=form.save(commit=False),
+            proposal, previous = proposal_service.submit_proposal(
+                validated_data=form.cleaned_data,
                 quote=quote,
                 supplier=membership.organization,
                 actor=request.user,
-                request=request,
+                ip_address=request.META.get("REMOTE_ADDR") or None,
             )
         except ValueError as exc:
             raise PermissionDenied from exc
@@ -147,25 +138,23 @@ class ProposalDetailView(WorkspaceView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_proposal(self):
-        proposal = get_object_or_404(
-            Proposal.objects.select_related("quote", "supplier", "submitted_by"),
-            pk=self.kwargs["proposal_id"],
-        )
-        if not self.membership:
-            raise Http404
-        organization = self.membership.organization
-        if (
-            proposal.quote.institution_id != organization.id
-            and proposal.supplier_id != organization.id
-        ):
-            raise Http404
-        return proposal
+        try:
+            return proposal_selector.get_proposal_for_membership(
+                proposal_id=self.kwargs["proposal_id"],
+                membership=self.membership,
+            )
+        except Proposal.DoesNotExist as exc:
+            raise Http404 from exc
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         organization = self.membership.organization
         is_institution = organization.kind == Organization.Kind.INSTITUTION
-        conversation = Conversation.objects.filter(proposal=self.proposal).first()
+        detail_state = proposal_selector.get_proposal_detail_state(
+            proposal=self.proposal,
+            institution=organization if is_institution else None,
+        )
+        conversation = detail_state["conversation"]
         can_select = bool(
             is_institution
             and self.membership.role
@@ -176,12 +165,7 @@ class ProposalDetailView(WorkspaceView):
             and self.proposal.status == Proposal.Status.ACTIVE
             and self.proposal.quote.status == Quote.Status.OPEN
         )
-        can_compare = bool(
-            is_institution
-            and self.proposal.quote.proposals.filter(
-                status__in=[Proposal.Status.ACTIVE, Proposal.Status.SELECTED]
-            ).exists()
-        )
+        can_compare = bool(is_institution and detail_state["has_comparable_proposals"])
         context.update(
             {
                 "proposal": self.proposal,
@@ -217,13 +201,7 @@ class ProposalDetailView(WorkspaceView):
                     if conversation
                     else ""
                 ),
-                "is_favorite": bool(
-                    is_institution
-                    and FavoriteSupplier.objects.filter(
-                        institution=organization,
-                        supplier=self.proposal.supplier,
-                    ).exists()
-                ),
+                "is_favorite": detail_state["is_favorite"],
             }
         )
         return context
@@ -243,20 +221,18 @@ class ProposalCompareView(WorkspaceView):
             or self.membership.organization.kind != Organization.Kind.INSTITUTION
         ):
             raise PermissionDenied
-        self.quote = get_object_or_404(
-            Quote,
-            pk=self.kwargs["quote_id"],
-            institution=self.membership.organization,
-        )
+        try:
+            self.quote = proposal_selector.get_quote_for_comparison(
+                quote_id=self.kwargs["quote_id"],
+                institution=self.membership.organization,
+            )
+        except Quote.DoesNotExist as exc:
+            raise Http404 from exc
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        proposals = list(
-            self.quote.proposals.filter(
-                status__in=[Proposal.Status.ACTIVE, Proposal.Status.SELECTED]
-            ).select_related("supplier")
-        )
+        proposals = proposal_selector.list_comparison_proposals(self.quote)
         for proposal in proposals:
             proposal.amount_display = format_brl(proposal.amount)
         today = timezone.localdate()
@@ -285,13 +261,16 @@ class ProposalCompareView(WorkspaceView):
                 OrganizationMembership.Role.APPROVER,
             }
         )
+        proposal_count = len(proposals)
+        proposal_count_label = format_proposal_count(proposal_count)
+        proposal_state = "atual" if proposal_count == 1 else "atuais"
         context.update(
             {
                 "quote": self.quote,
                 "proposals": proposals,
                 "comparison_data": comparison_data,
                 "page_description": (
-                    f"{self.quote.title} · {len(proposals)} proposta(s) atual(is)."
+                    f"{self.quote.title} · {proposal_count_label} {proposal_state}."
                 ),
                 "can_select": can_select,
                 "poll_create_url": self.workspace_reverse(
@@ -304,7 +283,7 @@ class ProposalCompareView(WorkspaceView):
 
 
 class ProposalSelectView(LoginRequiredMixin, View):
-    """Selecione a vencedora e abra a conversa em uma unica transacao."""
+    """Selecione a vencedora e abra a conversa em uma única transação."""
 
     def post(self, request, proposal_id):
         membership = get_active_membership(request)
@@ -318,11 +297,13 @@ class ProposalSelectView(LoginRequiredMixin, View):
                 request,
                 "Confirme explicitamente a proposta antes de concluir a seleção.",
             )
-            proposal = get_object_or_404(
-                Proposal.objects.select_related("quote"),
-                pk=proposal_id,
-                quote__institution=membership.organization,
-            )
+            try:
+                proposal = proposal_selector.get_selection_target(
+                    proposal_id=proposal_id,
+                    institution=membership.organization,
+                )
+            except Proposal.DoesNotExist as exc:
+                raise Http404 from exc
             return redirect(
                 workspace_reverse(
                     membership.organization,
@@ -342,11 +323,13 @@ class ProposalSelectView(LoginRequiredMixin, View):
                 "Não foi possível registrar os critérios da análise. "
                 "Revise a comparação e tente novamente.",
             )
-            proposal = get_object_or_404(
-                Proposal.objects.select_related("quote"),
-                pk=proposal_id,
-                quote__institution=membership.organization,
-            )
+            try:
+                proposal = proposal_selector.get_selection_target(
+                    proposal_id=proposal_id,
+                    institution=membership.organization,
+                )
+            except Proposal.DoesNotExist as exc:
+                raise Http404 from exc
             return redirect(
                 workspace_reverse(
                     membership.organization,
@@ -356,20 +339,22 @@ class ProposalSelectView(LoginRequiredMixin, View):
             )
 
         try:
-            _, conversation = select_winning_proposal(
+            _, conversation = proposal_service.select_winning_proposal(
                 proposal_id=proposal_id,
                 institution=membership.organization,
                 actor=request.user,
                 decision_context=decision_context,
-                request=request,
+                ip_address=request.META.get("REMOTE_ADDR") or None,
             )
         except ValueError as exc:
             messages.error(request, str(exc))
-            proposal = get_object_or_404(
-                Proposal.objects.select_related("quote"),
-                pk=proposal_id,
-                quote__institution=membership.organization,
-            )
+            try:
+                proposal = proposal_selector.get_selection_target(
+                    proposal_id=proposal_id,
+                    institution=membership.organization,
+                )
+            except Proposal.DoesNotExist as lookup_exc:
+                raise Http404 from lookup_exc
             return redirect(
                 workspace_reverse(
                     membership.organization,

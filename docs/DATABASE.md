@@ -1,24 +1,24 @@
 # Banco de dados PostgreSQL
 
-O BidXchange usa PostgreSQL 18. As migrations do Django sao a fonte oficial e
-executavel do esquema.
+O BidXchange usa PostgreSQL 18. As migrations do Django são a fonte oficial e
+executável do esquema.
 
-## Modelo de dominio
+## Modelo de domínio
 
-- `accounts`: usuarios, organizacoes e membros com papeis de solicitante,
-  aprovador, administrador da organizacao ou membro. Usuarios sao identificados
-  tecnicamente por UUID, autenticados por e-mail unico e exibidos por nome completo;
-  nao existe identificador publico de usuario separado.
-- `quotes`: categorias, cotacoes, fornecedores favoritos e votacoes internas.
-- `proposals`: historico de propostas, proposta ativa e avaliacao do fornecedor
+- `accounts`: usuários, organizações e membros com papéis de solicitante,
+  aprovador, administrador da organização ou membro. Usuários são identificados
+  tecnicamente por UUID, autenticados por e-mail único e exibidos por nome completo;
+  não existe identificador público de usuário separado.
+- `quotes`: categorias, cotações, fornecedores favoritos e votações internas.
+- `proposals`: histórico de propostas, proposta ativa e avaliação do fornecedor
   vencedor.
 - `chat`: conversa privada vinculada a proposta selecionada e suas mensagens.
-- `core`: notificacoes, solicitacoes de suporte, eventos de auditoria, visão
+- `core`: notificações, solicitações de suporte, eventos de auditoria, visão
   geral e relatórios calculados a partir dos domínios persistidos.
 
-Todas as entidades de dominio usam UUID. Restricoes de unicidade, verificacoes
-de valores, chaves estrangeiras e indices para consultas por status, prazo e
-participante sao mantidos nas migrations.
+Todas as entidades de domínio usam UUID. Restrições de unicidade, verificações
+de valores, chaves estrangeiras e índices para consultas por status, prazo e
+participante são mantidos nas migrations.
 
 ## Desenvolvimento local
 
@@ -27,10 +27,10 @@ docker compose up -d --wait database
 .\.venv\Scripts\python.exe manage.py migrate
 ```
 
-A conexao local padrao e definida em `.env.example`. Ela nao deve ser usada em
-producao.
+A conexão local padrão é definida em `.env.example`. Ela não deve ser usada em
+produção.
 
-## Alteracao do esquema
+## Alteração do esquema
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py makemigrations
@@ -38,7 +38,7 @@ producao.
 .\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
 ```
 
-Nao altere tabelas diretamente em produção. Toda alteracao deve ser modelada
+Não altere tabelas diretamente em produção. Toda alteração deve ser modelada
 no ORM, revisada na migration e aplicada pelo processo de implantação.
 
 ## Backup

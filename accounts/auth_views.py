@@ -1,34 +1,31 @@
-"""Cadastro, perfil e administracao segura da equipe."""
+"""Cadastro, perfil e administração segura da equipe."""
 
-import hashlib
 import logging
 from urllib.parse import urlencode
 
-from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import get_user_model, login
+from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
-from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect
 from django.urls import reverse, reverse_lazy
-from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.cache import never_cache
 from django.views.generic import FormView, TemplateView
 
-from accounts.services import register_organization
-from bidxchange.models import AuditEvent
+from accounts.services import authentication as authentication_service
+from accounts.services import invitations as invitation_service
+from accounts.services import verification as verification_service
+from accounts.services.registration import register_organization
 from bidxchange.routing import (
     redirect_to_workspace,
     workspace_entry_url,
 )
 
 from .dtos import LoginAttemptDTO, OrganizationRegistrationDTO
-from .emails import digest_token, send_email_verification
 from .forms import (
     EmailAuthenticationForm,
     EmailVerificationResendForm,
@@ -37,11 +34,7 @@ from .forms import (
 )
 from .membership import get_active_membership
 from .models import (
-    EmailVerificationToken,
     Organization,
-    OrganizationEmailVerificationToken,
-    OrganizationMembership,
-    TeamInvitation,
 )
 
 logger = logging.getLogger(__name__)
@@ -54,13 +47,12 @@ class RateLimitedLoginView(auth_views.LoginView):
     redirect_authenticated_user = True
     authentication_form = EmailAuthenticationForm
 
-    def get_rate_limit_key(self):
-        return LoginAttemptDTO.from_request(self.request).rate_limit_key
+    def get_login_attempt(self):
+        return LoginAttemptDTO.from_request(self.request)
 
     def dispatch(self, request, *args, **kwargs):
         if request.method == "POST":
-            attempts = cache.get(self.get_rate_limit_key(), 0)
-            if attempts >= settings.LOGIN_RATE_LIMIT:
+            if authentication_service.login_is_rate_limited(self.get_login_attempt()):
                 self.rate_limited = True
                 form = self.get_form()
                 form.add_error(
@@ -72,17 +64,11 @@ class RateLimitedLoginView(auth_views.LoginView):
 
     def form_invalid(self, form):
         if not getattr(self, "rate_limited", False):
-            key = self.get_rate_limit_key()
-            attempts = cache.get(key, 0)
-            cache.set(
-                key,
-                attempts + 1,
-                timeout=settings.LOGIN_RATE_WINDOW,
-            )
+            authentication_service.register_login_failure(self.get_login_attempt())
         return super().form_invalid(form)
 
     def form_valid(self, form):
-        cache.delete(self.get_rate_limit_key())
+        authentication_service.clear_login_failures(self.get_login_attempt())
         return super().form_valid(form)
 
     def get_success_url(self):
@@ -98,7 +84,7 @@ class SignupChoiceView(TemplateView):
 
 @method_decorator(never_cache, name="dispatch")
 class SignupView(FormView):
-    """Cadastre uma conta e sua organizacao em uma unica transacao."""
+    """Cadastre uma conta e sua organização em uma única transação."""
 
     template_name = "accounts/signup_preview.html"
     form_class = OrganizationSignupForm
@@ -121,9 +107,9 @@ class SignupView(FormView):
         context.update(
             {
                 "organization_type_label": (
-                    "instituicao de ensino" if is_institution else "empresa fornecedora"
+                    "instituição de ensino" if is_institution else "empresa fornecedora"
                 ),
-                "account_label": "Instituicao" if is_institution else "Fornecedor",
+                "account_label": "Instituição" if is_institution else "Fornecedor",
             }
         )
         return context
@@ -131,28 +117,31 @@ class SignupView(FormView):
     def form_valid(self, form):
         try:
             user = register_organization(
-                user=form.save(commit=False),
+                user_data=form.cleaned_data,
                 organization_kind=self.organization_kind,
                 registration=OrganizationRegistrationDTO.from_cleaned_data(
                     form.cleaned_data
                 ),
-                request=self.request,
+                ip_address=self.request.META.get("REMOTE_ADDR") or None,
             )
         except IntegrityError:
             form.add_error(
                 None,
-                "Nao foi possivel concluir o cadastro. Verifique os dados informados.",
+                "Não foi possível concluir o cadastro. Verifique os dados informados.",
             )
             return self.form_invalid(form)
 
         try:
-            send_email_verification(request=self.request, user=user)
+            verification_service.send_account_email_verification(
+                user=user,
+                site_origin=self.request.build_absolute_uri("/"),
+            )
         except Exception:
-            logger.exception("Falha ao enviar confirmacao para %s", user.pk)
+            logger.exception("Falha ao enviar confirmação para %s", user.pk)
             messages.warning(
                 self.request,
-                "A conta foi criada, mas o e-mail nao pode ser enviado agora. "
-                "Use a opcao de reenvio.",
+                "A conta foi criada, mas o e-mail não pode ser enviado agora. "
+                "Use a opção de reenvio.",
             )
         else:
             messages.success(
@@ -170,7 +159,7 @@ class EmailVerificationSentView(TemplateView):
 
 
 class SecurePasswordResetView(auth_views.PasswordResetView):
-    """Use o fluxo nativo do Django e limite disparos repetidos por endereco."""
+    """Use o fluxo nativo do Django e limite disparos repetidos por endereço."""
 
     template_name = "accounts/registration/password_reset_form.html"
     email_template_name = "accounts/emails/password_reset.txt"
@@ -179,42 +168,31 @@ class SecurePasswordResetView(auth_views.PasswordResetView):
     success_url = reverse_lazy("accounts:password-reset-done")
 
     def form_valid(self, form):
-        email = form.cleaned_data["email"].strip().lower()
-        email_digest = hashlib.sha256(email.encode("utf-8")).hexdigest()
-        cache_key = f"password-reset-rate:{email_digest}"
-        attempts = cache.get(cache_key, 0)
-        limit = settings.PASSWORD_RESET_RATE_LIMIT
-        if attempts >= limit:
+        email = form.cleaned_data["email"]
+        if authentication_service.consume_password_reset_attempt(email):
             return HttpResponseRedirect(self.get_success_url())
-
-        cache.set(
-            cache_key,
-            attempts + 1,
-            timeout=settings.PASSWORD_RESET_RATE_WINDOW,
-        )
         return super().form_valid(form)
 
 
 class EmailVerificationResendView(View):
-    """Reenvie sem revelar se o endereco corresponde a uma conta pendente."""
+    """Reenvie sem revelar se o endereço corresponde a uma conta pendente."""
 
     def post(self, request):
         form = EmailVerificationResendForm(request.POST)
         if form.is_valid():
             email = form.cleaned_data["email"]
-            user = (
-                get_user_model()
-                .objects.filter(email__iexact=email, is_active=False)
-                .first()
-            )
+            user = verification_service.find_pending_user_by_email(email)
             if user:
                 try:
-                    send_email_verification(request=request, user=user)
+                    verification_service.send_account_email_verification(
+                        user=user,
+                        site_origin=request.build_absolute_uri("/"),
+                    )
                 except Exception:
-                    logger.exception("Falha ao reenviar confirmacao para %s", user.pk)
+                    logger.exception("Falha ao reenviar confirmação para %s", user.pk)
         messages.success(
             request,
-            "Se houver uma confirmacao pendente, enviaremos novas instrucoes.",
+            "Se houver uma confirmação pendente, enviaremos novas instruções.",
         )
         return redirect("accounts:email-verification-sent")
 
@@ -227,19 +205,14 @@ class EmailConfirmationView(TemplateView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_verification(self, *, lock=False):
-        queryset = EmailVerificationToken.objects.select_related("user")
-        if lock:
-            queryset = queryset.select_for_update()
-        return queryset.filter(token_hash=digest_token(self.raw_token)).first()
+        return verification_service.get_account_email_verification(
+            self.raw_token,
+            lock=lock,
+        )
 
     @staticmethod
     def is_valid(verification):
-        return bool(
-            verification
-            and verification.used_at is None
-            and verification.expires_at > timezone.now()
-            and not verification.user.is_active
-        )
+        return verification_service.account_email_verification_is_valid(verification)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -253,37 +226,18 @@ class EmailConfirmationView(TemplateView):
         return context
 
     def post(self, request, *args, **kwargs):
-        with transaction.atomic():
-            verification = self.get_verification(lock=True)
-            if not self.is_valid(verification):
-                return self.render_to_response(
-                    self.get_context_data(verification=verification), status=400
-                )
-
-            now = timezone.now()
-            user = verification.user
-            user.is_active = True
-            user.email_verified_at = now
-            user.save(update_fields=["is_active", "email_verified_at"])
-            Organization.objects.filter(
-                memberships__user=user,
-                memberships__role=OrganizationMembership.Role.OWNER,
-                memberships__is_active=True,
-                email__iexact=user.email,
-            ).update(is_verified=True)
-            EmailVerificationToken.objects.filter(
-                user=user,
-                used_at__isnull=True,
-            ).update(used_at=now)
-            AuditEvent.objects.create(
-                actor=user,
-                action="account.email_verified",
-                target_type="accounts.User",
-                target_id=str(user.pk),
+        user = verification_service.confirm_account_email(
+            raw_token=self.raw_token,
+            ip_address=request.META.get("REMOTE_ADDR") or None,
+        )
+        if user is None:
+            verification = self.get_verification()
+            return self.render_to_response(
+                self.get_context_data(verification=verification), status=400
             )
 
         login(request, user)
-        messages.success(request, "E-mail confirmado. Sua conta esta pronta para uso.")
+        messages.success(request, "E-mail confirmado. Sua conta está pronta para uso.")
         return redirect_to_workspace(request)
 
 
@@ -297,22 +251,15 @@ class OrganizationEmailConfirmationView(TemplateView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_verification(self, *, lock=False):
-        queryset = OrganizationEmailVerificationToken.objects.select_related(
-            "organization", "requested_by"
+        return verification_service.get_organization_email_verification(
+            self.raw_token,
+            lock=lock,
         )
-        if lock:
-            # ``requested_by`` is optional, therefore ``select_related`` uses an
-            # outer join. PostgreSQL cannot lock the nullable side of that join;
-            # lock only the verification token row that is being consumed.
-            queryset = queryset.select_for_update(of=("self",))
-        return queryset.filter(token_hash=digest_token(self.raw_token)).first()
 
     @staticmethod
     def is_valid(verification):
-        return bool(
+        return verification_service.organization_email_verification_is_valid(
             verification
-            and verification.used_at is None
-            and verification.expires_at > timezone.now()
         )
 
     def get_context_data(self, **kwargs):
@@ -327,31 +274,17 @@ class OrganizationEmailConfirmationView(TemplateView):
         return context
 
     def post(self, request, *args, **kwargs):
-        with transaction.atomic():
-            verification = self.get_verification(lock=True)
-            if not self.is_valid(verification):
-                return self.render_to_response(
-                    self.get_context_data(verification=verification), status=400
-                )
-
-            now = timezone.now()
-            organization = verification.organization
-            organization.email = verification.email
-            organization.is_verified = True
-            organization.save(update_fields=["email", "is_verified", "updated_at"])
-            OrganizationEmailVerificationToken.objects.filter(
-                organization=organization,
-                used_at__isnull=True,
-            ).update(used_at=now)
-            AuditEvent.objects.create(
-                actor=verification.requested_by,
-                action="organization.email_verified",
-                target_type="accounts.Organization",
-                target_id=str(organization.pk),
-                metadata={"email": organization.email},
+        organization = verification_service.confirm_organization_email(
+            raw_token=self.raw_token,
+            ip_address=request.META.get("REMOTE_ADDR") or None,
+        )
+        if organization is None:
+            verification = self.get_verification()
+            return self.render_to_response(
+                self.get_context_data(verification=verification), status=400
             )
 
-        messages.success(request, "O novo e-mail da organizacao foi confirmado.")
+        messages.success(request, "O novo e-mail da organização foi confirmado.")
         if request.user.is_authenticated:
             return redirect_to_workspace(request)
         return redirect("core:home")
@@ -365,19 +298,11 @@ class TeamInvitationAcceptView(TemplateView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_invitation(self, *, lock=False):
-        queryset = TeamInvitation.objects.select_related("organization", "invited_by")
-        if lock:
-            queryset = queryset.select_for_update(of=("self",))
-        return queryset.filter(token_hash=digest_token(self.raw_token)).first()
+        return invitation_service.get_team_invitation(self.raw_token, lock=lock)
 
     @staticmethod
     def is_valid(invitation):
-        return bool(
-            invitation
-            and invitation.accepted_at is None
-            and invitation.revoked_at is None
-            and invitation.expires_at > timezone.now()
-        )
+        return invitation_service.team_invitation_is_valid(invitation)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -385,9 +310,7 @@ class TeamInvitationAcceptView(TemplateView):
         invitation_valid = self.is_valid(invitation)
         existing_user = None
         if invitation_valid:
-            existing_user = (
-                get_user_model().objects.filter(email__iexact=invitation.email).first()
-            )
+            existing_user = invitation_service.find_user_by_email(invitation.email)
         next_query = urlencode({"next": self.request.path})
         context.update(
             {
@@ -417,9 +340,7 @@ class TeamInvitationAcceptView(TemplateView):
                 self.get_context_data(invitation=invitation), status=400
             )
 
-        existing_user = (
-            get_user_model().objects.filter(email__iexact=invitation.email).first()
-        )
+        existing_user = invitation_service.find_user_by_email(invitation.email)
         if existing_user and not existing_user.is_active:
             messages.info(
                 request,
@@ -446,55 +367,22 @@ class TeamInvitationAcceptView(TemplateView):
                     )
                 )
 
-        with transaction.atomic():
-            invitation = self.get_invitation(lock=True)
-            if not self.is_valid(invitation):
-                return self.render_to_response(
-                    self.get_context_data(invitation=invitation), status=400
-                )
-
-            user = (
-                get_user_model().objects.filter(email__iexact=invitation.email).first()
-            )
-            created_user = user is None
-            if created_user:
-                user = form.save(commit=False)
-                user.email = invitation.email
-                user.is_active = True
-                user.email_verified_at = timezone.now()
-                user.save()
-            elif request.user.pk != user.pk:
-                raise PermissionDenied
-            elif user.email_verified_at is None:
-                user.email_verified_at = timezone.now()
-                user.save(update_fields=["email_verified_at"])
-
-            membership, _ = OrganizationMembership.objects.get_or_create(
-                organization=invitation.organization,
-                user=user,
-                defaults={"role": invitation.role, "is_active": True},
-            )
-            if membership.role != OrganizationMembership.Role.OWNER:
-                membership.role = invitation.role
-                membership.is_active = True
-                membership.save(update_fields=["role", "is_active", "updated_at"])
-
-            invitation.accepted_by = user
-            invitation.accepted_at = timezone.now()
-            invitation.save(update_fields=["accepted_by", "accepted_at", "updated_at"])
-            AuditEvent.objects.create(
-                actor=user,
-                action=(
-                    "account.created_from_invitation"
-                    if created_user
-                    else "team.invitation_accepted"
-                ),
-                target_type="accounts.Organization",
-                target_id=str(invitation.organization_id),
-                metadata={"invitation_id": str(invitation.pk)},
+        acceptance = invitation_service.accept_team_invitation(
+            raw_token=self.raw_token,
+            authenticated_user=request.user if request.user.is_authenticated else None,
+            new_user_data=form.cleaned_data if form is not None else None,
+            ip_address=request.META.get("REMOTE_ADDR") or None,
+        )
+        if acceptance is None:
+            invitation = self.get_invitation()
+            return self.render_to_response(
+                self.get_context_data(invitation=invitation), status=400
             )
 
-        if created_user:
-            login(request, user)
-        messages.success(request, f"Voce agora faz parte de {invitation.organization}.")
+        if acceptance.created_user:
+            login(request, acceptance.user)
+        messages.success(
+            request,
+            f"Você agora faz parte de {acceptance.invitation.organization}.",
+        )
         return redirect_to_workspace(request)
