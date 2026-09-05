@@ -7,7 +7,7 @@
     <div><p class="eyebrow">Comunicação privada</p><h1>{{ page_title }}</h1><p>{{ page_description }}</p></div>
   </header>
   <div class="chat-layout">
-    <section class="thread-list" aria-label="Conversas" data-live-resource="messages">
+    <section class="thread-list" aria-label="Conversas" data-live-id="chat-threads" data-live-resource="messages">
       <h2>Conversas recentes</h2>
       {% for thread in threads %}
         <a class="thread-item {% if selected_thread and thread.id == selected_thread.id %}is-active{% endif %}" href="{{ thread.url }}">
@@ -25,7 +25,7 @@
           <div><strong>{{ selected_thread.name }}</strong><small>{{ selected_thread.subject }}</small></div>
           <span class="status-badge {% if selected_thread.closed %}status-badge--neutral{% else %}status-badge--success{% endif %}">{% if selected_thread.closed %}Encerrada{% else %}Canal autorizado{% endif %}</span>
         </header>
-        <div class="message-stream" data-message-stream data-live-resource="messages" aria-live="polite">
+        <div class="message-stream" data-message-stream data-live-id="chat-history" data-live-resource="messages" aria-live="polite">
           {% for message in selected_thread.messages %}
             <article class="message {% if message.sender_id == user.id %}message--mine{% endif %}">
               <strong>{% if message.sender_id == user.id %}Você{% else %}{{ message.sender }}{% endif %}</strong>
