@@ -156,12 +156,21 @@
   };
 
   const showRealtimeNotice = (message, url = "") => {
-    const notice = document.createElement(url ? "a" : "div");
+    const notice = document.createElement("div");
     notice.className = "realtime-notice";
-    if (url) notice.href = url;
-    const copy = document.createElement("span");
-    copy.textContent = message;
-    notice.appendChild(copy);
+    const form = createNotificationForm(url);
+    if (form) {
+      const open = document.createElement("button");
+      open.type = "submit";
+      open.className = "realtime-notice__open";
+      open.textContent = message;
+      form.appendChild(open);
+      notice.appendChild(form);
+    } else {
+      const copy = document.createElement("span");
+      copy.textContent = message;
+      notice.appendChild(copy);
+    }
     const dismiss = document.createElement("button");
     dismiss.type = "button";
     dismiss.setAttribute("aria-label", "Dispensar atualização");
@@ -173,6 +182,35 @@
     notice.appendChild(dismiss);
     ensureRealtimeStack().prepend(notice);
     window.setTimeout(() => notice.remove(), 10000);
+  };
+
+  const createNotificationForm = (url) => {
+    if (!url) return null;
+    let target;
+    try {
+      target = new URL(url, window.location.href);
+    } catch {
+      return null;
+    }
+    if (
+      target.origin !== window.location.origin ||
+      !["http:", "https:"].includes(target.protocol) ||
+      target.username ||
+      target.password
+    ) {
+      return null;
+    }
+    const token = document.querySelector('form input[name="csrfmiddlewaretoken"]');
+    if (!token?.value) return null;
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = target.href;
+    const csrf = document.createElement("input");
+    csrf.type = "hidden";
+    csrf.name = "csrfmiddlewaretoken";
+    csrf.value = token.value;
+    form.appendChild(csrf);
+    return form;
   };
 
   const updateNotificationBadge = () => {
@@ -192,23 +230,32 @@
   const prependNotification = (event) => {
     const list = document.querySelector(".notification-list");
     if (!list) return;
+    const item = createNotificationForm(event.url);
+    if (!item) return;
     list.querySelector(".empty-state")?.remove();
-    const item = document.createElement("a");
     item.className = "notification-item is-unread";
-    item.href = event.url;
+    const open = document.createElement("button");
+    open.type = "submit";
+    open.className = "notification-item__open";
     const dot = document.createElement("span");
     dot.className = "workspace-context__dot";
     dot.setAttribute("aria-hidden", "true");
-    const content = document.createElement("div");
+    const unread = document.createElement("span");
+    unread.className = "visually-hidden";
+    unread.textContent = "Não lida.";
+    const content = document.createElement("span");
+    content.className = "notification-item__content";
     const title = document.createElement("strong");
     title.textContent = event.title;
-    const description = document.createElement("p");
+    const description = document.createElement("span");
+    description.className = "notification-item__description";
     description.textContent = event.description;
     content.append(title, description);
     const time = document.createElement("time");
     time.dateTime = event.created_at;
     time.textContent = "agora";
-    item.append(dot, content, time);
+    open.append(dot, unread, content, time);
+    item.appendChild(open);
     list.prepend(item);
   };
 
