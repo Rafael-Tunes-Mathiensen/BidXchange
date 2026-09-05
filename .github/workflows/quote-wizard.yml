@@ -1,0 +1,48 @@
+name: Quote Wizard CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - bidxchange/static/js/quote-wizard.js
+      - accounts/static/js/interactions.js
+      - templates/bidxchange/institution/quotes/create.html
+      - templates/bidxchange/quotes/wizard_field.html
+      - templates/bidxchange/quotes/detail.html
+      - bidxchange/tests/js/quote_wizard.test.cjs
+      - .github/workflows/quote-wizard.yml
+  push:
+    branches: [develop, main]
+    paths:
+      - bidxchange/static/js/quote-wizard.js
+      - accounts/static/js/interactions.js
+      - templates/bidxchange/institution/quotes/create.html
+      - templates/bidxchange/quotes/wizard_field.html
+      - templates/bidxchange/quotes/detail.html
+      - bidxchange/tests/js/quote_wizard.test.cjs
+      - .github/workflows/quote-wizard.yml
+
+permissions:
+  contents: read
+
+jobs:
+  quote-wizard:
+    name: Quote wizard regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.15.0"
+      - name: Install isolated DOM test dependency
+        run: npm install --ignore-scripts --no-save --package-lock=false --prefix "$RUNNER_TEMP/quote-wizard" jsdom@30.0.1
+      - name: Verify quote wizard
+        env:
+          NODE_PATH: ${{ runner.temp }}/quote-wizard/node_modules
+        run: |
+          node --check bidxchange/static/js/quote-wizard.js
+          node --check accounts/static/js/interactions.js
+          node --test bidxchange/tests/js/quote_wizard.test.cjs
