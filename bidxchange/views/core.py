@@ -70,7 +70,7 @@ class NotificationMarkAllReadView(LoginRequiredMixin, View):
 class NotificationOpenView(LoginRequiredMixin, View):
     """Abra uma notificação autorizada e registre a leitura no mesmo clique."""
 
-    def get(self, request, notification_id):
+    def post(self, request, notification_id):
         membership = get_active_membership(request)
         query = Q(recipient=request.user)
         if membership:
