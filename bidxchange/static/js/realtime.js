@@ -5,12 +5,10 @@
   const asyncForms = [...document.querySelectorAll("[data-async-form]")];
 
   const markFormsAsDirty = () => {
-    document.querySelectorAll("form").forEach((form) => {
-      form.addEventListener("input", () => {
-        form.dataset.dirty = "true";
-      });
-      form.addEventListener("change", () => {
-        form.dataset.dirty = "true";
+    ["input", "change"].forEach((eventName) => {
+      document.addEventListener(eventName, (event) => {
+        const form = event.target.closest("form");
+        if (form) form.dataset.dirty = "true";
       });
     });
   };
@@ -266,14 +264,28 @@
     return "";
   };
 
+  const canRefreshRegion = (region) =>
+    region.isConnected &&
+    !region.matches('form[data-dirty="true"]') &&
+    !region.querySelector('form[data-dirty="true"]') &&
+    !region.contains(document.activeElement);
+
+  const updateRegion = (region, replacement) => {
+    const { scrollTop, scrollLeft } = region;
+    const followLatestMessage =
+      region.hasAttribute("data-message-stream") &&
+      region.scrollHeight - region.clientHeight - scrollTop <= 2;
+    region.replaceWith(replacement);
+    replacement.scrollTop = followLatestMessage ? replacement.scrollHeight : scrollTop;
+    replacement.scrollLeft = scrollLeft;
+  };
+
   const refreshLiveRegions = async (resource) => {
     if (!resource) return;
     const regions = [...document.querySelectorAll("[data-live-resource]")].filter(
       (region) => region.dataset.liveResource.split(/\s+/).includes(resource),
     );
-    const safeRegions = regions.filter(
-      (region) => !region.querySelector('form[data-dirty="true"]'),
-    );
+    const safeRegions = regions.filter(canRefreshRegion);
     if (safeRegions.length === 0) return;
     try {
       const response = await fetch(window.location.href, {
@@ -284,10 +296,21 @@
       const incoming = new DOMParser().parseFromString(await response.text(), "text/html");
       const replacements = [...incoming.querySelectorAll("[data-live-resource]")];
       safeRegions.forEach((region) => {
-        const replacement = replacements.find(
-          (candidate) => candidate.dataset.liveResource === region.dataset.liveResource,
+        // O usuário pode ter começado a editar enquanto a resposta era carregada.
+        if (!canRefreshRegion(region)) return;
+        const { liveId, liveResource } = region.dataset;
+        const candidates = replacements.filter((candidate) =>
+          liveId
+            ? candidate.dataset.liveId === liveId
+            : !candidate.dataset.liveId && candidate.dataset.liveResource === liveResource,
         );
-        if (replacement) region.replaceWith(replacement);
+        // Regiões antigas sem ID só são atualizadas quando o recurso é único.
+        if (
+          !liveId &&
+          regions.filter((candidate) => candidate.dataset.liveResource === liveResource)
+            .length !== 1
+        ) return;
+        if (candidates.length === 1) updateRegion(region, candidates[0]);
       });
     } catch (error) {
       // A notificação continua disponível mesmo se a atualização parcial falhar.
