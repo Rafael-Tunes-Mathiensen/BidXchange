@@ -1,0 +1,49 @@
+name: Notification Read CI
+
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - bidxchange/static/js/realtime.js
+      - bidxchange/static/css/core.css
+      - bidxchange/views/core.py
+      - templates/bidxchange/core/notifications.html
+      - bidxchange/tests/core/test_views.py
+      - bidxchange/tests/core/test_notification_read.py
+      - bidxchange/tests/js/notification_read.test.cjs
+      - .github/workflows/notification-read.yml
+  push:
+    branches: [develop]
+    paths:
+      - bidxchange/static/js/realtime.js
+      - bidxchange/static/css/core.css
+      - bidxchange/views/core.py
+      - templates/bidxchange/core/notifications.html
+      - bidxchange/tests/core/test_views.py
+      - bidxchange/tests/core/test_notification_read.py
+      - bidxchange/tests/js/notification_read.test.cjs
+      - .github/workflows/notification-read.yml
+
+permissions:
+  contents: read
+
+jobs:
+  notification-read:
+    name: Notification POST regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.15.0"
+      - name: Install isolated DOM test dependency
+        run: npm install --ignore-scripts --no-save --package-lock=false --prefix "$RUNNER_TEMP/notification-read" jsdom@30.0.1
+      - name: Verify notification forms
+        env:
+          NODE_PATH: ${{ runner.temp }}/notification-read/node_modules
+        run: |
+          node --check bidxchange/static/js/realtime.js
+          node --test bidxchange/tests/js/notification_read.test.cjs

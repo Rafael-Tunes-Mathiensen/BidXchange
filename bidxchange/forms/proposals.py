@@ -27,7 +27,7 @@ class ProposalForm(forms.ModelForm):
         }
         widgets = {
             "amount": forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
-            "delivery_date": forms.DateInput(attrs={"type": "date"}),
+            "delivery_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "notes": forms.Textarea(attrs={"rows": 4}),
         }
 

@@ -5,12 +5,10 @@
   const asyncForms = [...document.querySelectorAll("[data-async-form]")];
 
   const markFormsAsDirty = () => {
-    document.querySelectorAll("form").forEach((form) => {
-      form.addEventListener("input", () => {
-        form.dataset.dirty = "true";
-      });
-      form.addEventListener("change", () => {
-        form.dataset.dirty = "true";
+    ["input", "change"].forEach((eventName) => {
+      document.addEventListener(eventName, (event) => {
+        const form = event.target.closest("form");
+        if (form) form.dataset.dirty = "true";
       });
     });
   };
@@ -156,12 +154,21 @@
   };
 
   const showRealtimeNotice = (message, url = "") => {
-    const notice = document.createElement(url ? "a" : "div");
+    const notice = document.createElement("div");
     notice.className = "realtime-notice";
-    if (url) notice.href = url;
-    const copy = document.createElement("span");
-    copy.textContent = message;
-    notice.appendChild(copy);
+    const form = createNotificationForm(url);
+    if (form) {
+      const open = document.createElement("button");
+      open.type = "submit";
+      open.className = "realtime-notice__open";
+      open.textContent = message;
+      form.appendChild(open);
+      notice.appendChild(form);
+    } else {
+      const copy = document.createElement("span");
+      copy.textContent = message;
+      notice.appendChild(copy);
+    }
     const dismiss = document.createElement("button");
     dismiss.type = "button";
     dismiss.setAttribute("aria-label", "Dispensar atualização");
@@ -173,6 +180,35 @@
     notice.appendChild(dismiss);
     ensureRealtimeStack().prepend(notice);
     window.setTimeout(() => notice.remove(), 10000);
+  };
+
+  const createNotificationForm = (url) => {
+    if (!url) return null;
+    let target;
+    try {
+      target = new URL(url, window.location.href);
+    } catch {
+      return null;
+    }
+    if (
+      target.origin !== window.location.origin ||
+      !["http:", "https:"].includes(target.protocol) ||
+      target.username ||
+      target.password
+    ) {
+      return null;
+    }
+    const token = document.querySelector('form input[name="csrfmiddlewaretoken"]');
+    if (!token?.value) return null;
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = target.href;
+    const csrf = document.createElement("input");
+    csrf.type = "hidden";
+    csrf.name = "csrfmiddlewaretoken";
+    csrf.value = token.value;
+    form.appendChild(csrf);
+    return form;
   };
 
   const updateNotificationBadge = () => {
@@ -192,23 +228,32 @@
   const prependNotification = (event) => {
     const list = document.querySelector(".notification-list");
     if (!list) return;
+    const item = createNotificationForm(event.url);
+    if (!item) return;
     list.querySelector(".empty-state")?.remove();
-    const item = document.createElement("a");
     item.className = "notification-item is-unread";
-    item.href = event.url;
+    const open = document.createElement("button");
+    open.type = "submit";
+    open.className = "notification-item__open";
     const dot = document.createElement("span");
     dot.className = "workspace-context__dot";
     dot.setAttribute("aria-hidden", "true");
-    const content = document.createElement("div");
+    const unread = document.createElement("span");
+    unread.className = "visually-hidden";
+    unread.textContent = "Não lida.";
+    const content = document.createElement("span");
+    content.className = "notification-item__content";
     const title = document.createElement("strong");
     title.textContent = event.title;
-    const description = document.createElement("p");
+    const description = document.createElement("span");
+    description.className = "notification-item__description";
     description.textContent = event.description;
     content.append(title, description);
     const time = document.createElement("time");
     time.dateTime = event.created_at;
     time.textContent = "agora";
-    item.append(dot, content, time);
+    open.append(dot, unread, content, time);
+    item.appendChild(open);
     list.prepend(item);
   };
 
@@ -219,14 +264,28 @@
     return "";
   };
 
+  const canRefreshRegion = (region) =>
+    region.isConnected &&
+    !region.matches('form[data-dirty="true"]') &&
+    !region.querySelector('form[data-dirty="true"]') &&
+    !region.contains(document.activeElement);
+
+  const updateRegion = (region, replacement) => {
+    const { scrollTop, scrollLeft } = region;
+    const followLatestMessage =
+      region.hasAttribute("data-message-stream") &&
+      region.scrollHeight - region.clientHeight - scrollTop <= 2;
+    region.replaceWith(replacement);
+    replacement.scrollTop = followLatestMessage ? replacement.scrollHeight : scrollTop;
+    replacement.scrollLeft = scrollLeft;
+  };
+
   const refreshLiveRegions = async (resource) => {
     if (!resource) return;
     const regions = [...document.querySelectorAll("[data-live-resource]")].filter(
       (region) => region.dataset.liveResource.split(/\s+/).includes(resource),
     );
-    const safeRegions = regions.filter(
-      (region) => !region.querySelector('form[data-dirty="true"]'),
-    );
+    const safeRegions = regions.filter(canRefreshRegion);
     if (safeRegions.length === 0) return;
     try {
       const response = await fetch(window.location.href, {
@@ -237,10 +296,21 @@
       const incoming = new DOMParser().parseFromString(await response.text(), "text/html");
       const replacements = [...incoming.querySelectorAll("[data-live-resource]")];
       safeRegions.forEach((region) => {
-        const replacement = replacements.find(
-          (candidate) => candidate.dataset.liveResource === region.dataset.liveResource,
+        // O usuário pode ter começado a editar enquanto a resposta era carregada.
+        if (!canRefreshRegion(region)) return;
+        const { liveId, liveResource } = region.dataset;
+        const candidates = replacements.filter((candidate) =>
+          liveId
+            ? candidate.dataset.liveId === liveId
+            : !candidate.dataset.liveId && candidate.dataset.liveResource === liveResource,
         );
-        if (replacement) region.replaceWith(replacement);
+        // Regiões antigas sem ID só são atualizadas quando o recurso é único.
+        if (
+          !liveId &&
+          regions.filter((candidate) => candidate.dataset.liveResource === liveResource)
+            .length !== 1
+        ) return;
+        if (candidates.length === 1) updateRegion(region, candidates[0]);
       });
     } catch (error) {
       // A notificação continua disponível mesmo se a atualização parcial falhar.

@@ -328,7 +328,7 @@ class NavigationAccessTests(TestCase):
         )
         self.client.force_login(self.user)
 
-        response = self.client.get(
+        response = self.client.post(
             reverse(
                 "institution:notification-open",
                 kwargs={"notification_id": notification.pk},

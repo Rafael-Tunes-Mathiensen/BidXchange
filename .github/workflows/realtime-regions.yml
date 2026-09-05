@@ -1,0 +1,41 @@
+name: Realtime Regions CI
+
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - bidxchange/static/js/realtime.js
+      - templates/bidxchange/chat/inbox.html
+      - bidxchange/tests/js/realtime.test.cjs
+      - .github/workflows/realtime-regions.yml
+  push:
+    branches: [develop]
+    paths:
+      - bidxchange/static/js/realtime.js
+      - templates/bidxchange/chat/inbox.html
+      - bidxchange/tests/js/realtime.test.cjs
+      - .github/workflows/realtime-regions.yml
+
+permissions:
+  contents: read
+
+jobs:
+  realtime-regions:
+    name: Live region regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.15.0"
+      - name: Install isolated DOM test dependency
+        run: npm install --ignore-scripts --no-save --package-lock=false --prefix "$RUNNER_TEMP/realtime-regions" jsdom@30.0.1
+      - name: Verify live region updates
+        env:
+          NODE_PATH: ${{ runner.temp }}/realtime-regions/node_modules
+        run: |
+          node --check bidxchange/static/js/realtime.js
+          node --test bidxchange/tests/js/realtime.test.cjs
