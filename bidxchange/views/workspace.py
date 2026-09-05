@@ -4,12 +4,14 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.views.generic import TemplateView
 
-from accounts.membership import available_memberships, get_active_membership
+from accounts.membership import get_active_membership
+from accounts.selectors import list_available_memberships
 from bidxchange.routing import (
     redirect_to_workspace,
     workspace_reverse,
     workspace_routes,
 )
+from bidxchange.selectors import core as core_selectors
 
 
 class WorkspaceView(LoginRequiredMixin, TemplateView):
@@ -44,7 +46,7 @@ class WorkspaceView(LoginRequiredMixin, TemplateView):
                 "page_title": self.page_title,
                 "page_description": self.page_description,
                 "workspace_membership": membership,
-                "workspace_memberships": list(available_memberships(self.request.user)),
+                "workspace_memberships": list_available_memberships(self.request.user),
                 "workspace_privilege": privilege,
                 "can_view_reports": self.request.user.is_staff,
                 "unread_count": self.get_unread_count(membership),
@@ -61,15 +63,9 @@ class WorkspaceView(LoginRequiredMixin, TemplateView):
     def get_unread_count(self, membership):
         """Expose the notification badge consistently on every workspace page."""
 
-        from django.db.models import Q
-
-        from bidxchange.models import Notification
-
-        query = Q(recipient=self.request.user)
-        if membership:
-            query |= Q(organization=membership.organization)
-        return (
-            Notification.objects.filter(query, read_at__isnull=True).distinct().count()
+        return core_selectors.count_unread_notifications(
+            user=self.request.user,
+            organization=membership.organization if membership else None,
         )
 
 

@@ -1,4 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then python manage.py migrate --noinput; fi && python manage.py collectstatic --noinput"
+  "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then python manage.py check_release_data && python manage.py migrate --noinput; fi && python manage.py collectstatic --noinput"
 }

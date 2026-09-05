@@ -2,20 +2,19 @@
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Q
-from django.shortcuts import get_object_or_404, redirect
+from django.core.exceptions import ObjectDoesNotExist
+from django.http import Http404
+from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
 from accounts.membership import get_active_membership
-from accounts.models import Organization
 from bidxchange.forms.core import SupportRequestForm
-from bidxchange.models import AuditEvent, Notification, Quote, SupportRequest
 from bidxchange.routing import workspace_reverse
-from bidxchange.selectors.core import dashboard_data
-from bidxchange.services import record_audit
+from bidxchange.selectors import core as core_selectors
+from bidxchange.services import core as core_service
 from bidxchange.views.workspace import StaffWorkspaceView, WorkspaceView
 
 
@@ -27,7 +26,9 @@ class DashboardView(WorkspaceView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context.update(dashboard_data(context.get("workspace_membership")))
+        context.update(
+            core_selectors.dashboard_data(context.get("workspace_membership"))
+        )
         context["today"] = timezone.localdate()
         return context
 
@@ -42,12 +43,9 @@ class NotificationsView(WorkspaceView):
         context = super().get_context_data(**kwargs)
         membership = get_active_membership(self.request)
         organization = membership.organization if membership else None
-        notifications = (
-            Notification.objects.filter(
-                Q(recipient=self.request.user) | Q(organization=organization)
-            ).distinct()
-            if organization
-            else Notification.objects.filter(recipient=self.request.user)
+        notifications = core_selectors.list_notifications(
+            user=self.request.user,
+            organization=organization,
         )
         context["notifications"] = notifications
         return context
@@ -57,11 +55,9 @@ class NotificationMarkAllReadView(LoginRequiredMixin, View):
     def post(self, request):
         membership = get_active_membership(request)
         organization = membership.organization if membership else None
-        query = Q(recipient=request.user)
-        if organization:
-            query |= Q(organization=organization)
-        Notification.objects.filter(query, read_at__isnull=True).update(
-            read_at=timezone.now()
+        core_service.mark_all_notifications_read(
+            user=request.user,
+            organization=organization,
         )
         messages.success(request, "Notificações marcadas como lidas.")
         return redirect(workspace_reverse(organization, "notifications"))
@@ -72,13 +68,14 @@ class NotificationOpenView(LoginRequiredMixin, View):
 
     def post(self, request, notification_id):
         membership = get_active_membership(request)
-        query = Q(recipient=request.user)
-        if membership:
-            query |= Q(organization=membership.organization)
-        notification = get_object_or_404(Notification, query, pk=notification_id)
-        if notification.read_at is None:
-            notification.read_at = timezone.now()
-            notification.save(update_fields=["read_at", "updated_at"])
+        try:
+            notification = core_service.open_notification(
+                notification_id=notification_id,
+                user=request.user,
+                organization=(membership.organization if membership else None),
+            )
+        except ObjectDoesNotExist as exc:
+            raise Http404 from exc
         target_url = notification.target_url
         if not target_url or not url_has_allowed_host_and_scheme(
             target_url,
@@ -105,8 +102,8 @@ class SupportView(WorkspaceView):
         context = super().get_context_data(**kwargs)
         context.update(
             {
-                "support_requests": SupportRequest.objects.filter(
-                    requester=self.request.user
+                "support_requests": core_selectors.list_support_requests(
+                    self.request.user
                 ),
                 "support_form": getattr(
                     self,
@@ -124,15 +121,10 @@ class SupportView(WorkspaceView):
         if not form.is_valid():
             self.support_form = form
             return self.render_to_response(self.get_context_data())
-        support_request = form.save(commit=False)
-        support_request.requester = request.user
-        support_request.save()
-        record_audit(
-            actor=request.user,
-            action="support.requested",
-            target_type="core.SupportRequest",
-            target_id=support_request.pk,
-            request=request,
+        core_service.create_support_request(
+            requester=request.user,
+            validated_data=form.cleaned_data,
+            ip_address=request.META.get("REMOTE_ADDR") or None,
         )
         messages.success(request, "Solicitação de suporte registrada.")
         membership = get_active_membership(request)
@@ -153,38 +145,7 @@ class ReportsView(StaffWorkspaceView):
                 "primary_label": "Abrir Django Admin",
                 "primary_url": reverse("admin:index"),
                 "columns": ("Indicador", "Valor", "Atualização", "Fonte"),
-                "rows": (
-                    {
-                        "cells": (
-                            "Organizações ativas",
-                            str(Organization.objects.filter(is_active=True).count()),
-                            "Agora",
-                            "PostgreSQL",
-                        ),
-                        "status": "Atualizado",
-                        "tone": "success",
-                    },
-                    {
-                        "cells": (
-                            "Cotações abertas",
-                            str(Quote.objects.filter(status=Quote.Status.OPEN).count()),
-                            "Agora",
-                            "PostgreSQL",
-                        ),
-                        "status": "Atualizado",
-                        "tone": "success",
-                    },
-                    {
-                        "cells": (
-                            "Eventos de auditoria",
-                            str(AuditEvent.objects.count()),
-                            "Agora",
-                            "PostgreSQL",
-                        ),
-                        "status": "Atualizado",
-                        "tone": "success",
-                    },
-                ),
+                "rows": core_selectors.get_report_rows(),
                 "is_demonstrative": False,
                 "section_base_template": context["workspace_base_template"],
             }

@@ -6,9 +6,15 @@ from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
 
-from bidxchange.models import Conversation, Proposal, Quote
+from bidxchange.models import (
+    Conversation,
+    Proposal,
+    Quote,
+    SupplierReview,
+)
 from bidxchange.routing import workspace_reverse
-from bidxchange.services import notify_organization, record_audit
+from bidxchange.services.audit import record_audit
+from bidxchange.services.notifications import notify_organization
 
 DECISION_CRITERIA = ("invoice", "price", "delivery")
 DEFAULT_DECISION_PREFERENCES = {
@@ -214,7 +220,9 @@ def build_decision_snapshot(*, proposals, preferences, selected_proposal_id):
 
 
 @transaction.atomic
-def submit_proposal(*, proposal, quote, supplier, actor, request=None):
+def submit_proposal(
+    *, validated_data, quote, supplier, actor, ip_address: str | None = None
+):
     locked_quote = (
         Quote.objects.select_for_update().select_related("institution").get(pk=quote.pk)
     )
@@ -232,6 +240,14 @@ def submit_proposal(*, proposal, quote, supplier, actor, request=None):
     if previous:
         previous.status = Proposal.Status.SUPERSEDED
         previous.save(update_fields=["status", "updated_at"])
+    proposal = Proposal(
+        amount=validated_data["amount"],
+        delivery_date=validated_data["delivery_date"],
+        payment_terms=validated_data["payment_terms"],
+        brand=validated_data["brand"],
+        notes=validated_data["notes"],
+        issues_tax_document=validated_data["issues_tax_document"],
+    )
     proposal.quote = locked_quote
     proposal.supplier = supplier
     proposal.submitted_by = actor
@@ -245,7 +261,7 @@ def submit_proposal(*, proposal, quote, supplier, actor, request=None):
         target_type="proposals.Proposal",
         target_id=proposal.pk,
         metadata={"quote_id": str(locked_quote.pk), "replaced": bool(previous)},
-        request=request,
+        ip_address=ip_address,
     )
     notify_organization(
         locked_quote.institution,
@@ -263,7 +279,12 @@ def submit_proposal(*, proposal, quote, supplier, actor, request=None):
 
 @transaction.atomic
 def select_winning_proposal(
-    *, proposal_id, institution, actor, decision_context=None, request=None
+    *,
+    proposal_id,
+    institution,
+    actor,
+    decision_context=None,
+    ip_address: str | None = None,
 ):
     proposal = (
         Proposal.objects.select_for_update()
@@ -319,7 +340,7 @@ def select_winning_proposal(
             "quote_id": str(quote.pk),
             "decision_snapshot": decision_snapshot,
         },
-        request=request,
+        ip_address=ip_address,
     )
     notify_organization(
         proposal.supplier,
@@ -336,7 +357,18 @@ def select_winning_proposal(
 
 
 @transaction.atomic
-def save_supplier_review(*, review, quote, actor, request=None):
+def save_supplier_review(
+    *,
+    validated_data,
+    quote,
+    actor,
+    review=None,
+    ip_address: str | None = None,
+):
+    if review is None:
+        review = SupplierReview()
+    review.rating = validated_data["rating"]
+    review.comment = validated_data["comment"]
     review.quote = quote
     review.supplier = quote.winning_proposal.supplier
     review.evaluator = actor
@@ -348,6 +380,6 @@ def save_supplier_review(*, review, quote, actor, request=None):
         target_type="accounts.Organization",
         target_id=review.supplier_id,
         metadata={"quote_id": str(quote.pk), "rating": review.rating},
-        request=request,
+        ip_address=ip_address,
     )
     return review

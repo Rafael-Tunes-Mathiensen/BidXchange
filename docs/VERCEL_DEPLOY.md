@@ -52,6 +52,37 @@ devem receber as credenciais da produção. Caso um Preview precise ser testado
 com dados, configure para ele um `DATABASE_URL` separado e variáveis próprias;
 nunca reutilize o banco de produção.
 
+### Compatibilidade dos dados antes das migrations
+
+O build de Production executa `python manage.py check_release_data` antes de
+`migrate`. O comando consulta o histórico de migrations e as tabelas existentes,
+sem criar tabelas, modificar dados ou registrar migrations. Bancos novos não
+precisam ter essas tabelas previamente criadas.
+
+Se `accounts.0010_alter_organization_phone` estiver pendente, telefones com mais
+de 16 caracteres interrompem o build. Se `bidxchange.0004_correct_category_names`
+estiver pendente, nomes de destino já usados por outro slug também interrompem
+o build. Nenhuma migration é iniciada quando essas incompatibilidades são
+detectadas. Os logs mostram apenas contagens, sem telefones, nomes ou outros
+dados pessoais. Verificações de migrations já aplicadas são ignoradas.
+
+Nomes personalizados nos slugs de categorias afetados geram um aviso com a
+contagem: a migration existente os substituirá. Esse aviso não bloqueia o build.
+O comando não normaliza telefones nem altera categorias automaticamente.
+
+Antes de publicar, faça backup e ensaie a atualização em um banco isolado. Se a
+checagem bloquear, revise os registros em ambiente restrito e faça um ajuste
+assistido com o responsável pelos dados; não trunque telefones nem deduza o país
+de um número nacional sem confirmação. Não edite migrations históricas e não use
+`--fake` para contornar o impedimento. Uma migration posterior à `0010` não
+consegue corrigir dados que impeçam a execução da própria `0010`.
+
+Execute novamente a checagem depois do ajuste. Durante a atualização, serialize
+os deploys e suspenda as escritas administrativas nos dados afetados: a consulta
+prévia não bloqueia alterações concorrentes e não torna todas as migrations e o
+deploy uma única transação. Falhas posteriores de infraestrutura ou build ainda
+exigem avaliação do estado do banco antes de tentar novamente ou reverter código.
+
 ## Limitação de tempo real
 
 A Vercel executa este projeto em funções WSGI sem conexão WebSocket persistente.

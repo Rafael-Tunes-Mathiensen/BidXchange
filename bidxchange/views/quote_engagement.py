@@ -2,9 +2,9 @@
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.exceptions import PermissionDenied
-from django.db.models import Count
-from django.shortcuts import get_object_or_404, redirect
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
+from django.http import Http404
+from django.shortcuts import redirect
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
@@ -12,18 +12,11 @@ from django.views import View
 from accounts.membership import get_active_membership
 from accounts.models import Organization
 from bidxchange.forms.quotes import PollForm
-from bidxchange.models import (
-    InternalPoll,
-    PollOption,
-    PollParticipant,
-    PollVote,
-    Proposal,
-    Quote,
-)
+from bidxchange.models import Quote
 from bidxchange.policies.quotes import can_manage_poll
 from bidxchange.routing import workspace_reverse
-from bidxchange.selectors.quotes import favorite_suppliers_for, polls_for
-from bidxchange.services.quotes import cast_poll_vote, create_poll, toggle_favorite
+from bidxchange.selectors import quotes as quote_selector
+from bidxchange.services import quotes as quote_service
 from bidxchange.views.workspace import SectionView, WorkspaceView
 
 
@@ -40,7 +33,7 @@ class FavoritesView(SectionView):
         membership = get_active_membership(self.request)
         favorites = ()
         if membership and membership.organization.kind == Organization.Kind.INSTITUTION:
-            favorites = favorite_suppliers_for(membership.organization)
+            favorites = quote_selector.favorite_suppliers_for(membership.organization)
         context["rows"] = tuple(
             {
                 "cells": (
@@ -75,17 +68,15 @@ class FavoriteToggleView(LoginRequiredMixin, View):
             or membership.organization.kind != Organization.Kind.INSTITUTION
         ):
             raise PermissionDenied
-        supplier = get_object_or_404(
-            Organization,
-            pk=supplier_id,
-            kind=Organization.Kind.SUPPLIER,
-            is_active=True,
-        )
-        created = toggle_favorite(
+        try:
+            supplier = quote_selector.get_active_supplier(supplier_id)
+        except Organization.DoesNotExist as exc:
+            raise Http404 from exc
+        created = quote_service.toggle_favorite(
             institution=membership.organization,
             supplier=supplier,
             actor=request.user,
-            request=request,
+            ip_address=request.META.get("REMOTE_ADDR") or None,
         )
         messages.success(
             request,
@@ -118,13 +109,13 @@ class VotesView(SectionView):
         membership = get_active_membership(self.request)
         polls = ()
         if membership and membership.organization.kind == Organization.Kind.INSTITUTION:
-            polls = polls_for(membership.organization)
+            polls = quote_selector.polls_for(membership.organization)
         context["rows"] = tuple(
             {
                 "cells": (
                     poll.quote.title,
                     poll.title,
-                    str(poll.participants.count()),
+                    str(poll.participant_count),
                     timezone.localtime(poll.closes_at).strftime("%d/%m/%Y %H:%M"),
                 ),
                 "status": poll.effective_status_label,
@@ -148,15 +139,16 @@ class PollCreateView(WorkspaceView):
         if not request.user.is_authenticated:
             return super().dispatch(request, *args, **kwargs)
         self.membership = get_active_membership(request)
-        self.quote = get_object_or_404(
-            Quote,
-            pk=self.kwargs["quote_id"],
-            institution=(self.membership.organization if self.membership else None),
-            status=Quote.Status.OPEN,
-        )
+        try:
+            self.quote = quote_selector.get_pollable_quote(
+                quote_id=self.kwargs["quote_id"],
+                institution=(self.membership.organization if self.membership else None),
+            )
+        except Quote.DoesNotExist as exc:
+            raise Http404 from exc
+        except ValueError as exc:
+            raise PermissionDenied from exc
         if not can_manage_poll(self.membership, self.quote):
-            raise PermissionDenied
-        if not self.quote.proposals.filter(status=Proposal.Status.ACTIVE).exists():
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 
@@ -179,12 +171,12 @@ class PollCreateView(WorkspaceView):
         if not form.is_valid():
             self.poll_form = form
             return self.render_to_response(self.get_context_data())
-        poll = create_poll(
-            poll=form.save(commit=False),
+        poll = quote_service.create_poll(
+            validated_data=form.cleaned_data,
             quote=self.quote,
             participants=form.cleaned_data["participants"],
             actor=request.user,
-            request=request,
+            ip_address=request.META.get("REMOTE_ADDR") or None,
         )
         messages.success(request, "Votação interna criada.")
         return redirect(
@@ -204,33 +196,27 @@ class PollDetailView(WorkspaceView):
         self.membership = get_active_membership(request)
         if not self.membership:
             raise PermissionDenied
-        self.poll = get_object_or_404(
-            InternalPoll.objects.select_related("quote"),
-            pk=self.kwargs["poll_id"],
-            quote__institution=self.membership.organization,
-        )
-        self.participant = PollParticipant.objects.filter(
-            poll=self.poll,
-            membership=self.membership,
-        ).first()
+        try:
+            self.poll, self.participant = quote_selector.get_poll_for_membership(
+                poll_id=self.kwargs["poll_id"],
+                membership=self.membership,
+            )
+        except ObjectDoesNotExist as exc:
+            raise Http404 from exc
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        options = self.poll.options.select_related("proposal__supplier").annotate(
-            vote_count=Count("votes")
-        )
-        current_vote = (
-            PollVote.objects.filter(participant=self.participant).first()
-            if self.participant
-            else None
+        detail_state = quote_selector.get_poll_detail_state(
+            poll=self.poll,
+            participant=self.participant,
         )
         context.update(
             {
                 "poll": self.poll,
-                "options": options,
+                "options": detail_state["options"],
                 "participant": self.participant,
-                "current_vote": current_vote,
+                "current_vote": detail_state["current_vote"],
                 "can_vote": bool(self.participant and self.poll.is_open),
             }
         )
@@ -239,17 +225,19 @@ class PollDetailView(WorkspaceView):
     def post(self, request, *args, **kwargs):
         if not (self.participant and self.poll.is_open):
             raise PermissionDenied
-        option = get_object_or_404(
-            PollOption,
-            pk=request.POST.get("option"),
-            poll=self.poll,
-        )
-        cast_poll_vote(
+        try:
+            option = quote_selector.get_poll_option(
+                option_id=request.POST.get("option"),
+                poll=self.poll,
+            )
+        except ObjectDoesNotExist as exc:
+            raise Http404 from exc
+        quote_service.cast_poll_vote(
             poll=self.poll,
             participant=self.participant,
             option=option,
             actor=request.user,
-            request=request,
+            ip_address=request.META.get("REMOTE_ADDR") or None,
         )
         messages.success(request, "Voto registrado.")
         return redirect(
