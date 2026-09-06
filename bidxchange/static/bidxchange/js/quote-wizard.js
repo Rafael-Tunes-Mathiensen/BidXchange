@@ -76,6 +76,7 @@
       if (!error.id) error.id = `quote-server-error-${index}`;
       describe(field, error.id, true);
       field.setAttribute("aria-invalid", "true");
+      field.classList.add("is-invalid");
       serverErrors.set(field, [...(serverErrors.get(field) || []), error]);
     });
 
@@ -133,19 +134,23 @@
         (serverErrors.get(field) || []).forEach((error) => { describe(field, error.id, false); error.remove(); });
         serverErrors.delete(field);
       }
-      if (!serverErrors.has(field)) field.removeAttribute("aria-invalid");
+      if (!serverErrors.has(field)) {
+        field.removeAttribute("aria-invalid");
+        field.classList.remove("is-invalid");
+      }
     };
     const showError = (field) => {
       if (serverErrors.has(field)) return;
       clearError(field);
       const error = document.createElement("p");
-      error.className = "field-error";
+      error.className = "field-error invalid-feedback d-block";
       error.id = `${field.id}-wizard-error`;
       error.textContent = field.validationMessage || "Revise este campo antes de continuar.";
       const group = field.closest(".field-group");
       (group?.querySelector(".field-feedback") || group || field.parentElement).appendChild(error);
       describe(field, error.id, true);
       field.setAttribute("aria-invalid", "true");
+      field.classList.add("is-invalid");
     };
 
     const localDateTime = (date) => {
@@ -297,6 +302,7 @@
       form.querySelectorAll(".is-submitting").forEach((button) => {
         button.classList.remove("is-submitting");
         button.removeAttribute("aria-busy");
+        button.querySelector("[data-submit-spinner]")?.remove();
       });
       shouldPersist = false;
     };

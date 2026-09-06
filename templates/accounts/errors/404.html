@@ -11,7 +11,7 @@
     <main class="editorial-error__content" id="conteudo">
       <div class="editorial-error__visual" aria-hidden="true">
         <img
-          src="{% static 'images/404-error-rafiki.svg' %}"
+          src="{% static 'accounts/images/404-error-rafiki.svg' %}"
           alt=""
           width="500"
           height="500"
@@ -23,8 +23,8 @@
         <p>O endereço pode ter mudado ou não estar mais disponível. Volte para uma área segura e continue sua navegação.</p>
         {% if requested_path %}<p><small>Endereço solicitado: {{ requested_path }}</small></p>{% endif %}
         <div class="editorial-error__actions">
-          <a class="button" href="{% url 'core:home' %}">Voltar ao início</a>
-          <a class="button button--secondary" href="{% url 'core:support' %}">Falar com o suporte</a>
+          <a class="btn btn-primary" href="{% url 'core:home' %}">Voltar ao início</a>
+          <a class="btn btn-outline-secondary" href="{% url 'core:support' %}">Falar com o suporte</a>
         </div>
       </div>
     </main>

@@ -5,7 +5,10 @@ const { test } = require("node:test");
 const { JSDOM } = require("jsdom");
 
 const source = fs.readFileSync(
-  path.join(__dirname, "../../static/js/realtime.js"), "utf8",
+  path.join(__dirname, "../../static/bidxchange/js/realtime.js"), "utf8",
+);
+const bootstrap = fs.readFileSync(
+  path.join(__dirname, "../../../static/ui/vendor/bootstrap/bootstrap.min.js"), "utf8",
 );
 
 async function workspace({ token = "masked-csrf-token" } = {}) {
@@ -22,6 +25,7 @@ async function workspace({ token = "masked-csrf-token" } = {}) {
     constructor() { super(); socket = this; }
     close() {}
   };
+  window.eval(bootstrap);
   window.eval(source);
   window.document.dispatchEvent(new window.Event("DOMContentLoaded"));
   return {
@@ -55,6 +59,7 @@ test("notificações e toast usam POST com CSRF e botões separados", async () =
     assert.match(item.textContent, /Não lida/);
     const dismiss = notice.querySelector('button[aria-label="Dispensar atualização"]');
     assert.equal(dismiss.parentElement, notice);
+    assert.equal(dismiss.dataset.bsDismiss, "alert");
     dismiss.click();
     assert.equal(document.querySelector(".realtime-notice"), null);
     assert.ok(document.querySelector(".notification-item"));

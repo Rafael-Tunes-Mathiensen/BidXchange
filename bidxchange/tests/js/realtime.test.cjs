@@ -6,7 +6,7 @@ const { test } = require("node:test");
 const { JSDOM } = require("jsdom");
 
 const root = resolve(__dirname, "../../..");
-const source = readFileSync(resolve(root, "bidxchange/static/js/realtime.js"), "utf8");
+const source = readFileSync(resolve(root, "bidxchange/static/bidxchange/js/realtime.js"), "utf8");
 const inbox = readFileSync(resolve(root, "templates/bidxchange/chat/inbox.html"), "utf8");
 const settle = () => new Promise((done) => setImmediate(done));
 

@@ -19,6 +19,7 @@
     form.querySelectorAll(".is-submitting").forEach((button) => {
       button.classList.remove("is-submitting");
       button.removeAttribute("aria-busy");
+      button.querySelector("[data-submit-spinner]")?.remove();
       button.disabled = false;
     });
   };
@@ -28,7 +29,7 @@
     if (!status) return;
     status.hidden = !message;
     status.textContent = message;
-    status.className = `form-status form-status--${tone}`;
+    status.className = `alert alert-${tone}`;
   };
 
   const clearServerErrors = (form) => {
@@ -37,6 +38,7 @@
     });
     form.querySelectorAll('[aria-invalid="true"]').forEach((field) => {
       field.removeAttribute("aria-invalid");
+      field.classList.remove("is-invalid");
       const ids = (field.getAttribute("aria-describedby") || "")
         .split(/\s+/)
         .filter((id) => id && !id.startsWith("async-error-"));
@@ -60,7 +62,7 @@
       if (!field || !container) return;
       messages.forEach((message, errorIndex) => {
         const error = document.createElement("p");
-        error.className = "field-error";
+        error.className = "field-error invalid-feedback d-block";
         error.id = `async-error-${fieldIndex}-${errorIndex}`;
         error.textContent = message;
         container.appendChild(error);
@@ -71,6 +73,7 @@
         field.setAttribute("aria-describedby", [...describedBy].join(" "));
       });
       field.setAttribute("aria-invalid", "true");
+      field.classList.add("is-invalid");
       firstInvalidField ||= field;
     });
     setFormStatus(form, "Revise os campos indicados antes de enviar.");
@@ -155,7 +158,7 @@
 
   const showRealtimeNotice = (message, url = "") => {
     const notice = document.createElement("div");
-    notice.className = "realtime-notice";
+    notice.className = "realtime-notice alert alert-info alert-dismissible";
     const form = createNotificationForm(url);
     if (form) {
       const open = document.createElement("button");
@@ -172,14 +175,12 @@
     const dismiss = document.createElement("button");
     dismiss.type = "button";
     dismiss.setAttribute("aria-label", "Dispensar atualização");
-    dismiss.textContent = "×";
-    dismiss.addEventListener("click", (event) => {
-      event.preventDefault();
-      notice.remove();
-    });
+    dismiss.className = "btn-close";
+    dismiss.dataset.bsDismiss = "alert";
     notice.appendChild(dismiss);
     ensureRealtimeStack().prepend(notice);
-    window.setTimeout(() => notice.remove(), 10000);
+    // Keep actionable notices available until the user opens or dismisses them.
+    // This also avoids removing keyboard focus on a timed notification.
   };
 
   const createNotificationForm = (url) => {
@@ -234,7 +235,7 @@
     item.className = "notification-item is-unread";
     const open = document.createElement("button");
     open.type = "submit";
-    open.className = "notification-item__open";
+    open.className = "notification-item__open list-group-item list-group-item-action";
     const dot = document.createElement("span");
     dot.className = "workspace-context__dot";
     dot.setAttribute("aria-hidden", "true");

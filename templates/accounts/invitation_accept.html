@@ -1,4 +1,5 @@
 {% extends "accounts/base.html" %}
+{% load ui_forms %}
 
 {% block title %}Convite de equipe | BidXchange{% endblock %}
 
@@ -13,36 +14,36 @@
       <div class="auth-panel">
         {% if account_mismatch %}
           <h2>Use o e-mail convidado</h2>
-          <div class="notice notice--danger" role="alert">Você está conectado com outra conta. Saia e entre com {{ invitation.email }} para aceitar este convite.</div>
+          <div class="alert alert-danger" role="alert">Você está conectado com outra conta. Saia e entre com {{ invitation.email }} para aceitar este convite.</div>
         {% elif existing_user %}
           <h2>Confirme sua participação</h2>
           <p>O convite pertence a <strong>{{ invitation.email }}</strong>.</p>
           {% if not existing_user.is_active %}
             <p>Esta conta ainda aguarda confirmação de e-mail. Confirme-a antes de aceitar o convite.</p>
-            <a class="button button--full" href="{% url 'accounts:email-verification-sent' %}">Confirmar minha conta</a>
+            <a class="btn btn-primary w-100" href="{% url 'accounts:email-verification-sent' %}">Confirmar minha conta</a>
           {% elif request.user.is_authenticated %}
             <form method="post">
               {% csrf_token %}
-              <button class="button button--full" type="submit">Aceitar convite</button>
+              <button class="btn btn-primary w-100" type="submit">Aceitar convite</button>
             </form>
           {% else %}
-            <a class="button button--full" href="{{ login_url }}">Entrar para aceitar</a>
+            <a class="btn btn-primary w-100" href="{{ login_url }}">Entrar para aceitar</a>
           {% endif %}
         {% else %}
           <h2>Crie sua conta pelo convite</h2>
           <p>O e-mail <strong>{{ invitation.email }}</strong> já foi validado pelo link. Defina seu nome e uma senha forte.</p>
-          <form class="form-stack" method="post" novalidate>
+          <form class="d-grid gap-3" method="post" novalidate>
             {% csrf_token %}
             {% for field in invitation_form %}
               <div class="field-group">
-                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                {{ field }}
-                {% if field.help_text %}<small>{{ field.help_text|safe }}</small>{% endif %}
-                <div class="field-feedback" aria-live="polite">{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field|bootstrap_field }}
+                {% if field.help_text %}<small id="{{ field.auto_id }}_helptext" class="form-text">{{ field.help_text|safe }}</small>{% endif %}
+                <div id="{{ field.auto_id }}_error" class="field-feedback" aria-live="polite">{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
               </div>
             {% endfor %}
             {% for error in invitation_form.non_field_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-            <button class="button button--full" type="submit">Criar conta e aceitar</button>
+            <button class="btn btn-primary w-100" type="submit">Criar conta e aceitar</button>
           </form>
         {% endif %}
       </div>
@@ -55,7 +56,7 @@
       <div class="auth-panel">
         <h2>Precisa de acesso?</h2>
         <p>Peça ao administrador da organização que reenvie o convite pela tela de equipe.</p>
-        <a class="button button--full" href="{% url 'accounts:login' %}">Ir para o login</a>
+        <a class="btn btn-primary w-100" href="{% url 'accounts:login' %}">Ir para o login</a>
       </div>
     {% endif %}
   </section>

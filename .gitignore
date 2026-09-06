@@ -30,6 +30,7 @@ htmlcov/
 .ruff_cache/
 graphify-out/
 .impeccable/
+node_modules/
 .tox/
 .nox/
 

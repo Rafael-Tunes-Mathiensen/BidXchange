@@ -249,16 +249,16 @@
   const badgeMarkup = (proposal, activeCriteria) => {
     const badges = [];
     if (activeCriteria.includes("price") && nearlyEqual(proposal.amount, minimumPrice)) {
-      badges.push('<span class="decision-badge decision-badge--price">Melhor preço</span>');
+      badges.push('<span class="badge decision-badge decision-badge--price">Melhor preço</span>');
     }
     if (
       activeCriteria.includes("delivery") &&
       proposal.deliveryTimestamp === earliestDelivery
     ) {
-      badges.push('<span class="decision-badge decision-badge--delivery">Entrega mais rápida</span>');
+      badges.push('<span class="badge decision-badge decision-badge--delivery">Entrega mais rápida</span>');
     }
     if (activeCriteria.includes("invoice") && proposal.issues_tax_document) {
-      badges.push('<span class="decision-badge decision-badge--invoice">Emite nota fiscal</span>');
+      badges.push('<span class="badge decision-badge decision-badge--invoice">Emite nota fiscal</span>');
     }
     return badges.join("");
   };

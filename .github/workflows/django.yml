@@ -6,7 +6,36 @@ on:
   pull_request:
     branches: [ "main", "develop" ]
 
+permissions:
+  contents: read
+
 jobs:
+  frontend:
+    name: Bootstrap build and frontend quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.15.0"
+          cache: npm
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Verify committed Bootstrap distribution
+        run: npm run check:ui
+      - name: Validate styles and JavaScript
+        run: |
+          npm run lint:styles
+          for script in static/ui/js/*.js accounts/static/accounts/js/*.js bidxchange/static/bidxchange/js/*.js; do
+            node --check "$script"
+          done
+      - name: Run frontend regression tests
+        run: npm run test:ui
+
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -52,10 +81,6 @@ jobs:
           python manage.py collectstatic --dry-run --noinput
           ruff check .
           ruff format --check .
-          node --check accounts/static/js/interactions.js
-          node --check accounts/static/js/home.js
-          node --check accounts/static/js/password-visibility.js
-          node --check bidxchange/static/js/comparison.js
       - name: Run tests
         env:
           DATABASE_URL: postgresql://bidxchange:bidxchange-local@127.0.0.1:5432/bidxchange

@@ -1,50 +1,38 @@
 {% load static %}
-<header class="site-header">
-  <a class="brand" href="{% url 'core:home' %}" aria-label="BidXchange — início">
-    <img
-      src="{% static 'images/IconeEtextoEstilizadoBranco.svg' %}"
-      alt="BidXchange"
-      width="210"
-      height="210"
-    >
+<header class="site-header navbar navbar-expand-lg">
+  <a class="brand navbar-brand" href="{% url 'core:home' %}" aria-label="BidXchange — início">
+    <img src="{% static 'accounts/images/IconeEtextoEstilizadoBranco.svg' %}" alt="BidXchange" width="210" height="210">
   </a>
-
-  <button
-    class="menu-toggle"
-    type="button"
-    aria-label="Abrir menu"
-    aria-controls="main-navigation"
-    aria-expanded="false"
-  >
-    <span data-menu-icon aria-hidden="true">
-      <svg class="menu-icon menu-icon--open" viewBox="0 0 24 24">
-        <path d="M4 7h16M4 12h16M4 17h16" />
-      </svg>
-      <svg class="menu-icon menu-icon--close" viewBox="0 0 24 24">
-        <path d="m6 6 12 12M18 6 6 18" />
-      </svg>
-    </span>
+  <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#main-navigation" data-public-menu-toggle aria-controls="main-navigation" aria-label="Abrir menu">
+    <span class="navbar-toggler-icon" aria-hidden="true"></span>
   </button>
-
-  <nav class="navigation" id="main-navigation" aria-label="Navegação principal">
-    <a href="{% url 'core:home' %}#como-funciona">Como funciona</a>
-    <a href="{% url 'core:home' %}#para-quem">Para quem</a>
-    {% if user.is_authenticated %}
-      <span class="nav-account" aria-label="Logado como {{ user.email }}">
-        <span class="nav-account__avatar" aria-hidden="true">{{ user.email|first|upper }}</span>
-        <span class="nav-account__copy">
-          <strong>{{ user.get_full_name|default:user.email }}</strong>
-          <small>{% if user.is_staff %}Administrador{% else %}Conta ativa{% endif %}</small>
-        </span>
-      </span>
-      <a class="nav-action" href="{% url 'core:workspace-entry' %}">{% if user.is_staff %}Abrir Admin{% else %}Abrir painel{% endif %}</a>
-      <form class="nav-logout" action="{% url 'accounts:logout' %}" method="post">
-        {% csrf_token %}
-        <button type="submit">Sair</button>
-      </form>
-    {% else %}
-      <a href="{% url 'accounts:login' %}">Entrar</a>
-      <a class="nav-action" href="{% url 'accounts:signup' %}">Criar conta</a>
-    {% endif %}
-  </nav>
+  <div class="navigation offcanvas-lg offcanvas-end" id="main-navigation" data-public-navigation tabindex="-1" aria-labelledby="main-navigation-title">
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title" id="main-navigation-title">Navegação</h2>
+      <button class="btn-close" type="button" data-bs-dismiss="offcanvas" data-bs-target="#main-navigation" aria-label="Fechar menu"></button>
+    </div>
+    <div class="offcanvas-body">
+      <nav class="navbar-nav align-items-lg-center" aria-label="Navegação principal">
+        <a class="nav-link" href="{% url 'core:home' %}#como-funciona">Como funciona</a>
+        <a class="nav-link" href="{% url 'core:home' %}#para-quem">Para quem</a>
+        {% if user.is_authenticated %}
+          <span class="nav-account d-flex align-items-center gap-2" aria-label="Logado como {{ user.email }}">
+            <span class="nav-account__avatar d-flex align-items-center justify-content-center" aria-hidden="true">{{ user.email|first|upper }}</span>
+            <span class="nav-account__copy d-grid">
+              <strong class="text-truncate">{{ user.get_full_name|default:user.email }}</strong>
+              <small>{% if user.is_staff %}Administrador{% else %}Conta ativa{% endif %}</small>
+            </span>
+          </span>
+          <a class="btn btn-outline-secondary" href="{% url 'core:workspace-entry' %}">{% if user.is_staff %}Abrir Admin{% else %}Abrir painel{% endif %}</a>
+          <form class="nav-logout m-0" action="{% url 'accounts:logout' %}" method="post">
+            {% csrf_token %}
+            <button class="nav-link" type="submit">Sair</button>
+          </form>
+        {% else %}
+          <a class="nav-link" href="{% url 'accounts:login' %}">Entrar</a>
+          <a class="btn btn-outline-secondary" href="{% url 'accounts:signup' %}">Criar conta</a>
+        {% endif %}
+      </nav>
+    </div>
+  </div>
 </header>

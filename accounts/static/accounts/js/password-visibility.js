@@ -7,14 +7,17 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     field.dataset.passwordVisibilityReady = "true";
-    const wrapper = document.createElement("span");
-    wrapper.className = "password-field";
-    field.parentNode.insertBefore(wrapper, field);
-    wrapper.appendChild(field);
+    const existingGroup = field.closest(".input-group");
+    const wrapper = existingGroup || document.createElement("span");
+    wrapper.classList.add("input-group", "password-field");
+    if (!existingGroup) {
+      field.parentNode.insertBefore(wrapper, field);
+      wrapper.appendChild(field);
+    }
 
     const toggle = document.createElement("button");
     toggle.type = "button";
-    toggle.className = "password-visibility-toggle";
+    toggle.className = "btn btn-outline-secondary password-visibility-toggle";
     toggle.setAttribute("aria-controls", field.id);
     toggle.setAttribute("aria-label", "Mostrar senha");
     toggle.setAttribute("aria-pressed", "false");
@@ -91,17 +94,19 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     guidance.hidden = password.length === 0 || missingCount === 0;
-    if (password.length > 0 && missingCount > 0) {
-      primaryPassword.setAttribute("aria-invalid", "true");
-    } else {
-      primaryPassword.removeAttribute("aria-invalid");
-    }
+    const markInvalid = (field, invalid) => {
+      const serverError = document.querySelector(`[data-field-error-for="${CSS.escape(field.id)}"]`);
+      const hasError = invalid || Boolean(serverError);
+      field.classList.toggle("is-invalid", hasError);
+      if (hasError) field.setAttribute("aria-invalid", "true");
+      else field.removeAttribute("aria-invalid");
+    };
+    markInvalid(primaryPassword, password.length > 0 && missingCount > 0);
     const passwordsMatchOrEmpty =
       confirmationPassword.value.length === 0 ||
       confirmationPassword.value === password;
     matchWarning.hidden = passwordsMatchOrEmpty;
-    if (passwordsMatchOrEmpty) confirmationPassword.removeAttribute("aria-invalid");
-    else confirmationPassword.setAttribute("aria-invalid", "true");
+    markInvalid(confirmationPassword, !passwordsMatchOrEmpty);
   };
 
   primaryPassword.addEventListener("input", updatePasswordGuidance);
