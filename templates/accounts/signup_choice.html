@@ -26,15 +26,15 @@
           <p>Selecione o perfil da sua organização. Você poderá convidar sua equipe depois.</p>
         </header>
 
-        <div class="auth-role-list">
-          <a class="auth-role" href="{% url 'accounts:signup-institution' %}">
+        <div class="auth-role-list list-group gap-3">
+          <a class="auth-role list-group-item list-group-item-action d-flex align-items-center gap-3" href="{% url 'accounts:signup-institution' %}">
             <span class="auth-role__icon" aria-hidden="true">{% include "accounts/partials/icon.html" with icon="building" %}</span>
-            <span class="auth-role__copy"><strong>Instituição de ensino</strong><small>Quero publicar cotações, comparar propostas e selecionar fornecedores.</small><em>Ideal para escolas, faculdades e universidades</em></span>
+            <span class="auth-role__copy flex-grow-1"><strong>Instituição de ensino</strong><small>Quero publicar cotações, comparar propostas e selecionar fornecedores.</small><em>Ideal para escolas, faculdades e universidades</em></span>
             <span class="auth-role__arrow" aria-hidden="true">{% include "accounts/partials/icon.html" with icon="arrow" %}</span>
           </a>
-          <a class="auth-role" href="{% url 'accounts:signup-supplier' %}">
+          <a class="auth-role list-group-item list-group-item-action d-flex align-items-center gap-3" href="{% url 'accounts:signup-supplier' %}">
             <span class="auth-role__icon" aria-hidden="true">{% include "accounts/partials/icon.html" with icon="supplier" %}</span>
-            <span class="auth-role__copy"><strong>Empresa fornecedora</strong><small>Quero encontrar oportunidades e enviar propostas competitivas.</small><em>Ideal para distribuidores e prestadores de serviço</em></span>
+            <span class="auth-role__copy flex-grow-1"><strong>Empresa fornecedora</strong><small>Quero encontrar oportunidades e enviar propostas competitivas.</small><em>Ideal para distribuidores e prestadores de serviço</em></span>
             <span class="auth-role__arrow" aria-hidden="true">{% include "accounts/partials/icon.html" with icon="arrow" %}</span>
           </a>
         </div>

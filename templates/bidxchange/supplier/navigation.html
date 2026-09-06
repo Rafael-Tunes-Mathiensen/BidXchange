@@ -1,13 +1,13 @@
-<nav class="workspace-nav" aria-label="Navegação principal do fornecedor">
+<nav class="workspace-nav nav flex-column" aria-label="Navegação principal do fornecedor">
   <p class="workspace-nav__label">Comercial</p>
-  <a class="{% if active_section == 'dashboard' %}is-active{% endif %}" href="{% url workspace_routes.dashboard %}" {% if active_section == 'dashboard' %}aria-current="page"{% endif %}>Visão geral</a>
-  <a class="{% if active_section == 'quotes' %}is-active{% endif %}" href="{% url workspace_routes.quote_list %}" {% if active_section == 'quotes' %}aria-current="page"{% endif %}>Oportunidades</a>
-  <a class="{% if active_section == 'proposals' %}is-active{% endif %}" href="{% url workspace_routes.proposal_list %}" {% if active_section == 'proposals' %}aria-current="page"{% endif %}>Minhas propostas</a>
-  <a class="{% if active_section == 'chat' %}is-active{% endif %}" href="{% url workspace_routes.chat_inbox %}" {% if active_section == 'chat' %}aria-current="page"{% endif %}>Mensagens</a>
+  <a class="nav-link {% if active_section == 'dashboard' %}is-active{% endif %}" href="{% url workspace_routes.dashboard %}" {% if active_section == 'dashboard' %}aria-current="page"{% endif %}>Visão geral</a>
+  <a class="nav-link {% if active_section == 'quotes' %}is-active{% endif %}" href="{% url workspace_routes.quote_list %}" {% if active_section == 'quotes' %}aria-current="page"{% endif %}>Oportunidades</a>
+  <a class="nav-link {% if active_section == 'proposals' %}is-active{% endif %}" href="{% url workspace_routes.proposal_list %}" {% if active_section == 'proposals' %}aria-current="page"{% endif %}>Minhas propostas</a>
+  <a class="nav-link {% if active_section == 'chat' %}is-active{% endif %}" href="{% url workspace_routes.chat_inbox %}" {% if active_section == 'chat' %}aria-current="page"{% endif %}>Mensagens</a>
 
   <p class="workspace-nav__label">Fornecedor</p>
-  <a class="{% if active_section == 'team' %}is-active{% endif %}" href="{% url workspace_routes.team %}" {% if active_section == 'team' %}aria-current="page"{% endif %}>Equipe e acessos</a>
-  <a class="{% if active_section == 'support' %}is-active{% endif %}" href="{% url workspace_routes.support %}" {% if active_section == 'support' %}aria-current="page"{% endif %}>Suporte</a>
-  {% if user.is_staff %}<a class="{% if active_section == 'reports' %}is-active{% endif %}" href="{% url workspace_routes.reports %}" {% if active_section == 'reports' %}aria-current="page"{% endif %}>Relatórios</a>{% endif %}
+  <a class="nav-link {% if active_section == 'team' %}is-active{% endif %}" href="{% url workspace_routes.team %}" {% if active_section == 'team' %}aria-current="page"{% endif %}>Equipe e acessos</a>
+  <a class="nav-link {% if active_section == 'support' %}is-active{% endif %}" href="{% url workspace_routes.support %}" {% if active_section == 'support' %}aria-current="page"{% endif %}>Suporte</a>
+  {% if user.is_staff %}<a class="nav-link {% if active_section == 'reports' %}is-active{% endif %}" href="{% url workspace_routes.reports %}" {% if active_section == 'reports' %}aria-current="page"{% endif %}>Relatórios</a>{% endif %}
 </nav>
 

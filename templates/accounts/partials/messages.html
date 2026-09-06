@@ -1,7 +1,11 @@
+{% load ui_forms %}
 {% if messages %}
   <div class="flash-stack" aria-live="polite">
     {% for message in messages %}
-      <p class="flash flash--{{ message.tags|default:'info' }}">{{ message }}</p>
+      <div class="alert alert-{{ message|bootstrap_message_tone }} alert-dismissible" role="status">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar mensagem"></button>
+      </div>
     {% endfor %}
   </div>
 {% endif %}

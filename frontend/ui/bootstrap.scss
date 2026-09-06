@@ -1,0 +1,196 @@
+@import "tokens";
+@import "bootstrap/scss/functions";
+
+$primary: $bx-primary;
+$secondary: $bx-muted;
+$success: $bx-success;
+$info: $bx-info;
+$warning: $bx-warning;
+$danger: $bx-danger;
+$light: $bx-paper;
+$dark: $bx-background;
+$body-bg: $bx-background;
+$body-color: $bx-ink;
+$body-bg-dark: $bx-background;
+$body-color-dark: $bx-ink;
+$body-secondary-bg-dark: $bx-surface;
+$body-tertiary-bg-dark: $bx-surface-subtle;
+$body-secondary-color-dark: $bx-muted;
+$body-emphasis-color-dark: $bx-paper;
+$border-color: $bx-border;
+$border-color-dark: $bx-border;
+$border-color-translucent: $bx-border;
+$border-color-translucent-dark: $bx-border;
+$font-family-sans-serif: $bx-sans;
+$line-height-base: 1.6;
+$link-color: $bx-reference;
+$link-hover-color: $bx-paper;
+$link-color-dark: $bx-reference;
+$link-hover-color-dark: $bx-paper;
+$border-radius: 0;
+$border-radius-sm: 0;
+$border-radius-lg: 0;
+$border-radius-xl: 0;
+$border-radius-xxl: 0;
+$enable-shadows: false;
+$enable-gradients: false;
+$btn-font-size: .875rem;
+$btn-font-weight: 700;
+$btn-padding-y: .78rem;
+$btn-padding-x: 1.15rem;
+$btn-padding-y-sm: .55rem;
+$btn-padding-x-sm: .85rem;
+$btn-font-size-sm: .875rem;
+$input-bg: $bx-background;
+$input-color: $bx-ink;
+$input-border-color: $bx-border;
+$input-placeholder-color: $bx-muted;
+$input-disabled-bg: $bx-surface-subtle;
+$input-disabled-color: $bx-muted;
+$input-padding-y: .8rem;
+$input-padding-x: 1rem;
+$input-focus-border-color: $bx-reference;
+$input-focus-box-shadow: 0 0 0 .2rem $bx-focus;
+$form-label-font-size: .875rem;
+$form-label-font-weight: 700;
+$form-label-margin-bottom: .45rem;
+$form-text-color: $bx-muted;
+$form-feedback-invalid-color: $bx-danger;
+$form-feedback-valid-color: $bx-success;
+$form-check-input-checked-bg-color: $bx-primary;
+$form-check-input-focus-border: $bx-reference;
+$form-check-input-focus-box-shadow: $input-focus-box-shadow;
+$form-select-indicator-color: $bx-muted;
+$form-select-indicator-color-dark: $bx-muted;
+$input-group-addon-bg: $bx-surface;
+$input-group-addon-color: $bx-muted;
+$table-bg: transparent;
+$table-color: $bx-ink;
+$table-border-color: $bx-border;
+$table-hover-bg: rgba($bx-primary, .08);
+$table-hover-color: $bx-ink;
+$table-cell-padding-y: 1.05rem;
+$table-cell-padding-x: 1.25rem;
+$badge-font-size: .75rem;
+$badge-font-weight: 700;
+$badge-padding-y: .45em;
+$badge-padding-x: .7em;
+$offcanvas-bg-color: $bx-sidebar;
+$offcanvas-color: $bx-ink;
+$offcanvas-horizontal-width: 304px;
+$btn-close-color: $bx-ink;
+$btn-close-filter-dark: none;
+$btn-close-opacity: .8;
+$form-valid-color-dark: $bx-success;
+$form-valid-border-color-dark: $bx-success;
+$form-invalid-color-dark: $bx-danger;
+$form-invalid-border-color-dark: $bx-danger;
+$list-group-bg: transparent;
+$list-group-color: $bx-ink;
+$list-group-border-color: $bx-border;
+$list-group-hover-bg: $bx-surface;
+$list-group-action-hover-color: $bx-ink;
+$list-group-action-active-bg: $bx-primary-soft;
+$list-group-action-active-color: $bx-ink;
+$list-group-active-bg: $bx-primary-soft;
+$list-group-active-color: $bx-ink;
+$list-group-active-border-color: $bx-reference;
+$card-bg: $bx-surface;
+$card-border-color: $bx-border;
+$breadcrumb-divider-color: $bx-muted;
+$breadcrumb-active-color: $bx-muted;
+$focus-ring-color: $bx-focus;
+
+@import "bootstrap/scss/variables";
+@import "bootstrap/scss/variables-dark";
+
+$primary-text-emphasis-dark: $bx-reference;
+$primary-bg-subtle-dark: $bx-primary-soft;
+$primary-border-subtle-dark: rgba($bx-reference, .45);
+$secondary-text-emphasis-dark: $bx-ink;
+$secondary-bg-subtle-dark: $bx-surface-subtle;
+$secondary-border-subtle-dark: $bx-border;
+$success-text-emphasis-dark: $bx-success;
+$success-bg-subtle-dark: $bx-success-soft;
+$success-border-subtle-dark: rgba($bx-success, .3);
+$info-text-emphasis-dark: $bx-info;
+$info-bg-subtle-dark: $bx-info-soft;
+$info-border-subtle-dark: rgba($bx-info, .3);
+$warning-text-emphasis-dark: $bx-warning;
+$warning-bg-subtle-dark: $bx-warning-soft;
+$warning-border-subtle-dark: rgba($bx-warning, .3);
+$danger-text-emphasis-dark: $bx-danger;
+$danger-bg-subtle-dark: $bx-danger-soft;
+$danger-border-subtle-dark: rgba($bx-danger, .3);
+
+@import "bootstrap/scss/maps";
+@import "bootstrap/scss/mixins";
+@import "bootstrap/scss/utilities";
+@import "bootstrap/scss/root";
+@import "bootstrap/scss/reboot";
+@import "bootstrap/scss/type";
+@import "bootstrap/scss/images";
+@import "bootstrap/scss/containers";
+@import "bootstrap/scss/grid";
+@import "bootstrap/scss/tables";
+@import "bootstrap/scss/forms";
+@import "bootstrap/scss/buttons";
+@import "bootstrap/scss/transitions";
+@import "bootstrap/scss/button-group";
+@import "bootstrap/scss/nav";
+@import "bootstrap/scss/navbar";
+@import "bootstrap/scss/card";
+@import "bootstrap/scss/breadcrumb";
+@import "bootstrap/scss/badge";
+@import "bootstrap/scss/alert";
+@import "bootstrap/scss/list-group";
+@import "bootstrap/scss/close";
+@import "bootstrap/scss/spinners";
+@import "bootstrap/scss/offcanvas";
+@import "bootstrap/scss/helpers";
+@import "bootstrap/scss/utilities/api";
+
+:root { @include editorial-tokens; }
+
+.btn {
+  min-height: 3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+}
+.btn-sm { min-height: 2.75rem; }
+.btn-primary {
+  @include button-variant($bx-primary, $bx-primary, $bx-paper,
+    $bx-primary-hover, $bx-reference, $bx-paper,
+    $bx-primary-soft, $bx-reference, $bx-paper);
+}
+.btn-outline-secondary {
+  --bs-btn-color: var(--ink);
+  --bs-btn-border-color: var(--border);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--primary-soft);
+  --bs-btn-hover-border-color: var(--primary-dark);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: var(--primary-soft);
+  --bs-btn-active-border-color: var(--primary-dark);
+}
+.btn-link { text-decoration: none; }
+.btn-link:hover { text-decoration: underline; }
+.form-check-input { flex-shrink: 0; }
+.form-range { accent-color: var(--primary); }
+.form-control, .form-select { min-width: 0; }
+.badge { border: 1px solid; white-space: normal; text-align: start; }
+@each $tone in (neutral, primary, success, warning, danger, info) {
+  $name: if(sass($tone == neutral): secondary; else: $tone);
+  .status-badge--#{$tone} {
+    color: var(--bs-#{$name}-text-emphasis);
+    background: var(--bs-#{$name}-bg-subtle);
+    border-color: var(--bs-#{$name}-border-subtle);
+  }
+}
+
+// Keep essential controls usable if the enhancement bundle cannot load.
+html:not(.bootstrap-ready) [data-bs-dismiss],
+html:not(.bootstrap-ready) [data-bs-toggle="offcanvas"] { display: none; }
+[hidden] { display: none !important; }

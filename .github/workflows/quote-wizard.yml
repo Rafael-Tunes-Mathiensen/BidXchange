@@ -4,8 +4,10 @@ on:
   pull_request:
     branches: [develop, main]
     paths:
-      - bidxchange/static/js/quote-wizard.js
-      - accounts/static/js/interactions.js
+      - package.json
+      - package-lock.json
+      - bidxchange/static/bidxchange/js/quote-wizard.js
+      - static/ui/js/interactions.js
       - templates/bidxchange/institution/quotes/create.html
       - templates/bidxchange/quotes/wizard_field.html
       - templates/bidxchange/quotes/detail.html
@@ -14,8 +16,10 @@ on:
   push:
     branches: [develop, main]
     paths:
-      - bidxchange/static/js/quote-wizard.js
-      - accounts/static/js/interactions.js
+      - package.json
+      - package-lock.json
+      - bidxchange/static/bidxchange/js/quote-wizard.js
+      - static/ui/js/interactions.js
       - templates/bidxchange/institution/quotes/create.html
       - templates/bidxchange/quotes/wizard_field.html
       - templates/bidxchange/quotes/detail.html
@@ -37,12 +41,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24.15.0"
-      - name: Install isolated DOM test dependency
-        run: npm install --ignore-scripts --no-save --package-lock=false --prefix "$RUNNER_TEMP/quote-wizard" jsdom@30.0.1
+          cache: npm
+      - name: Install locked frontend dependencies
+        run: npm ci
       - name: Verify quote wizard
-        env:
-          NODE_PATH: ${{ runner.temp }}/quote-wizard/node_modules
         run: |
-          node --check bidxchange/static/js/quote-wizard.js
-          node --check accounts/static/js/interactions.js
+          node --check bidxchange/static/bidxchange/js/quote-wizard.js
+          node --check static/ui/js/interactions.js
           node --test bidxchange/tests/js/quote_wizard.test.cjs

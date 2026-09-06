@@ -4,8 +4,8 @@ const path = require("node:path");
 const { test } = require("node:test");
 const { JSDOM } = require("jsdom");
 
-const source = fs.readFileSync(path.join(__dirname, "../../static/js/quote-wizard.js"), "utf8");
-const interactions = fs.readFileSync(path.join(__dirname, "../../../accounts/static/js/interactions.js"), "utf8");
+const source = fs.readFileSync(path.join(__dirname, "../../static/bidxchange/js/quote-wizard.js"), "utf8");
+const interactions = fs.readFileSync(path.join(__dirname, "../../../static/ui/js/interactions.js"), "utf8");
 const storageKey = "bidxchange:quote-wizard:v1:user-1:org-1";
 const draftId = "31e90987-b0b6-4f80-8d56-ae0bd0b0b377";
 const field = (name, control, error = "") => `<div class="field-group" ${name === "unit_custom" ? "data-unit-custom" : ""}>
@@ -262,6 +262,12 @@ test("rascunho e publicação enviam somente na revisão e mantêm progresso at�
       const submitted = app.submit(action);
       assert.equal(submitted.defaultPrevented, false);
       assert.equal(submitted.submitter.value, action);
+      assert.equal(submitted.submitter.disabled, false);
+      assert.equal(new app.window.FormData(app.form, submitted.submitter).get("action"), action);
+      assert.equal(submitted.submitter.getAttribute("aria-busy"), "true");
+      const spinner = submitted.submitter.querySelector(".spinner-border[data-submit-spinner]");
+      assert.ok(spinner);
+      assert.equal(spinner.getAttribute("aria-hidden"), "true");
       assert.equal(app.form.dataset.submitting, "true");
       assert.ok(app.window.sessionStorage.getItem(storageKey));
     } finally { app.dom.window.close(); }
@@ -318,6 +324,8 @@ test("voltar pelo cache após sucesso não ressuscita nem reenvia a cotação co
     assert.notEqual(app.form.elements.wizard_draft_id.value, previousId);
     assert.equal(app.steps[0].hidden, false);
     assert.equal(app.form.dataset.submitting, undefined);
+    assert.equal(app.form.querySelector("[data-submit-spinner]"), null);
+    assert.equal(app.form.querySelector('[aria-busy="true"]'), null);
     app.window.dispatchEvent(new app.window.Event("pagehide"));
     assert.equal(app.window.sessionStorage.getItem(storageKey), null);
     assert.equal(app.submit().defaultPrevented, true);

@@ -78,7 +78,7 @@ avançar etapas. Não há migrations, novas dependências ou variáveis de ambie
 ## Ilustrações
 
 SVGs originais obtidos em 05/09/2026 no Storyset, estilo Rafiki, armazenados em
-`bidxchange/static/images/quote-wizard/`:
+`bidxchange/static/bidxchange/images/quote-wizard/`:
 
 - [Online document](https://storyset.com/illustration/online-document/rafiki)
 - [Checklist](https://storyset.com/illustration/checklist/rafiki)

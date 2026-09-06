@@ -9,10 +9,6 @@
 }
 
 .quote-wizard-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
   margin-bottom: 1.25rem;
 }
 
@@ -52,11 +48,8 @@
 }
 
 .quote-wizard-progress {
-  display: flex;
   max-width: 650px;
   margin: 0 auto;
-  padding: 0;
-  list-style: none;
 }
 
 .quote-wizard-progress li {
@@ -182,9 +175,6 @@
 }
 
 .quote-wizard-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
   margin-bottom: 1.25rem;
 }
 
@@ -192,14 +182,6 @@
   color: var(--ink);
   font-size: var(--text-body);
   font-weight: 700;
-}
-
-.quote-wizard-field input,
-.quote-wizard-field select,
-.quote-wizard-field textarea {
-  width: 100%;
-  min-width: 0;
-  caret-color: var(--primary-dark);
 }
 
 .quote-wizard-field textarea {
@@ -262,24 +244,15 @@
 }
 
 .quote-wizard-navigation {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
   margin-top: 1.5rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--border);
 }
 
-.quote-wizard .button {
+.quote-wizard .btn {
   gap: 0.6rem;
   font-family: var(--sans);
   font-size: var(--text-small);
-}
-
-.quote-wizard .button--secondary {
-  color: var(--ink);
-  background: transparent;
 }
 
 .quote-wizard-navigation [data-wizard-next] {
@@ -297,19 +270,7 @@
   font-size: var(--text-small);
 }
 
-.quote-wizard-action-buttons {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
 .quote-wizard-save {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.5rem 1rem;
   margin-top: 1.5rem;
   color: var(--muted);
   font-size: var(--text-small);
@@ -317,19 +278,6 @@
 
 .quote-wizard-save p {
   margin: 0;
-}
-
-.quote-wizard-discard,
-.quote-wizard-review-heading button {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  color: var(--ink);
-  background: transparent;
-  font-size: var(--text-small);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
 }
 
 .quote-wizard-credit {
@@ -342,13 +290,6 @@
 .quote-wizard-review-group {
   padding-block: 0.7rem 1rem;
   border-bottom: 1px solid var(--border);
-}
-
-.quote-wizard-review-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
 }
 
 .quote-wizard-review-heading h3 {
@@ -407,12 +348,12 @@
   animation-name: quote-wizard-back;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1199.98px) {
   .quote-wizard-layout { gap: 1.5rem; }
   .quote-wizard-field-pair { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 767.98px) {
   .quote-wizard-heading { margin-bottom: 1rem; }
   .quote-wizard-heading h1 { font-size: 1.45rem; }
   .quote-wizard-exit { gap: 0.4rem; font-size: var(--text-small); }
@@ -429,8 +370,7 @@
   .quote-wizard-guide p { margin: 0; font-size: var(--text-small); }
   .quote-wizard-guide strong { margin-bottom: 0.2rem; }
   .quote-wizard-navigation { margin-top: 1.5rem; padding-block: 1rem; gap: 0.75rem; background: var(--surface); }
-  .quote-wizard-navigation .button { padding-inline: 0.9rem; font-size: var(--text-small); }
-  .quote-wizard-action-buttons { flex-direction: column; }
+  .quote-wizard-navigation .btn { padding-inline: 0.9rem; font-size: var(--text-small); }
   .quote-wizard-review-group dl > div { grid-template-columns: 1fr; gap: 0.1rem; }
   .quote-wizard-save { margin-top: 1rem; }
 }

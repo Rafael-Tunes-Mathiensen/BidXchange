@@ -4,48 +4,48 @@
 
 {% block page %}
   <div class="workspace-shell">
-    <aside class="workspace-sidebar" aria-label="Navegação do espaço de trabalho">
-      <a class="workspace-brand" href="{% url workspace_routes.dashboard %}" aria-label="BidXchange — painel">
-        {% include "accounts/partials/brand_logo.html" with brand_variant="workspace" %}
-      </a>
-      {% include "bidxchange/workspace/navigation.html" %}
-      <div class="workspace-sidebar__footer">
+    <aside class="workspace-sidebar offcanvas-lg offcanvas-start" id="workspace-navigation" tabindex="-1" aria-label="{% block workspace_navigation_label %}Navegação do espaço de trabalho{% endblock %}">
+      <div class="workspace-sidebar__header d-flex align-items-center justify-content-center position-relative">
+        <a class="workspace-brand" href="{% url workspace_routes.dashboard %}" aria-label="{% block workspace_brand_label %}BidXchange — painel{% endblock %}">
+          {% include "accounts/partials/brand_logo.html" with brand_variant="workspace" %}
+        </a>
+        <button class="workspace-menu-close btn-close d-lg-none position-absolute end-0 p-3" type="button" data-bs-dismiss="offcanvas" data-bs-target="#workspace-navigation" aria-label="Fechar navegação"></button>
+      </div>
+      <div class="workspace-sidebar__content offcanvas-body d-flex flex-column p-0">
+      {% block workspace_navigation %}{% include "bidxchange/workspace/navigation.html" %}{% endblock %}
+      <div class="workspace-sidebar__footer mt-auto">
         <a href="{% url workspace_routes.profile %}">
           <span class="avatar" aria-hidden="true">{{ user.full_name|default:user.email|slice:':1'|upper }}</span>
           <span><strong>{{ user.full_name|default:user.email }}</strong><small>{{ workspace_privilege }}</small></span>
         </a>
         <form action="{% url 'accounts:logout' %}" method="post">
           {% csrf_token %}
-          <button type="submit">Sair com segurança</button>
+          <button class="btn btn-link btn-sm" type="submit">Sair com segurança</button>
         </form>
+      </div>
       </div>
     </aside>
 
     <div class="workspace-view">
       <header class="workspace-topbar">
-        <details class="workspace-mobile-menu">
-          <summary aria-label="Menu de navegação">Menu</summary>
-          <div class="workspace-mobile-menu__panel">
-            {% include "bidxchange/workspace/navigation.html" %}
-          </div>
-        </details>
+        <a class="workspace-menu-toggle btn btn-outline-secondary d-lg-none" href="#workspace-navigation" role="button" data-bs-toggle="offcanvas" data-bs-target="#workspace-navigation" aria-controls="workspace-navigation">Menu</a>
         <div class="workspace-context">
           <span class="workspace-context__dot" aria-hidden="true"></span>
-          <span>{{ workspace_membership.organization|default:"Ambiente da organização" }}</span>
+          <span>{% block workspace_context %}{{ workspace_membership.organization|default:"Ambiente da organização" }}{% endblock %}</span>
         </div>
-        <nav class="topbar-actions" aria-label="Ações rápidas">
           {% if workspace_memberships|length > 1 and not user.is_superuser %}
-            <form class="workspace-organization-switcher" action="{% url workspace_routes.organization_switch %}" method="post">
+            <form class="workspace-organization-switcher ms-auto" action="{% url workspace_routes.organization_switch %}" method="post">
               {% csrf_token %}
-              <label for="workspace-organization">Atuar como</label>
-              <select id="workspace-organization" name="organization" onchange="this.form.submit()">
+              <label class="form-label" for="workspace-organization">Atuar como</label>
+              <select class="form-select form-select-sm" id="workspace-organization" name="organization" data-organization-switch>
                 {% for membership in workspace_memberships %}
                   <option value="{{ membership.organization_id }}" {% if membership.organization_id == workspace_membership.organization_id %}selected{% endif %}>{{ membership.organization }} · {{ membership.organization.get_kind_display }}</option>
                 {% endfor %}
               </select>
-              <button type="submit">Alterar</button>
+              <button class="btn btn-outline-secondary btn-sm" type="submit">Alterar</button>
             </form>
           {% endif %}
+        <nav class="topbar-actions" aria-label="Ações rápidas">
           <a class="topbar-notifications" href="{% url workspace_routes.notifications %}" {% if active_section == "notifications" %}aria-current="page"{% endif %}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
             <span class="topbar-notifications__label">Notificações</span>
