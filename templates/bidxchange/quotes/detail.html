@@ -1,8 +1,15 @@
 {% extends "bidxchange/quotes/base.html" %}
+{% load static %}
+
+{% block extra_scripts %}
+  {{ block.super }}
+  {% if quote_wizard_completed_key %}<script src="{% static 'js/quote-wizard.js' %}" defer></script>{% endif %}
+{% endblock %}
 
 {% block title %}{{ quote.title }} | BidXchange{% endblock %}
 
 {% block workspace_content %}
+  {% if quote_wizard_completed_key %}<span data-quote-wizard-completed data-storage-key="{{ quote_wizard_completed_key }}" data-draft-id="{{ quote_wizard_completed_draft_id }}" hidden></span>{% endif %}
   <nav class="breadcrumbs" aria-label="Navegação estrutural">
     <a href="{% url workspace_routes.quote_list %}">Cotações</a><span aria-hidden="true">/</span><span aria-current="page">{{ quote.code }}</span>
   </nav>

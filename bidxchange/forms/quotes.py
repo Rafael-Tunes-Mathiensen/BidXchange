@@ -123,6 +123,76 @@ class QuoteForm(forms.ModelForm):
         return cleaned_data
 
 
+class QuoteWizardForm(QuoteForm):
+    """Apresente os campos de criação sem mudar as regras da cotação."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        guidance = {
+            "title": (
+                "Nome da cotação",
+                "Use um título curto que identifique o produto ou serviço.",
+            ),
+            "category": (
+                "Categoria",
+                "Escolha a opção mais próxima para orientar os fornecedores.",
+            ),
+            "description": (
+                "Descrição e requisitos",
+                "Descreva as características, os requisitos obrigatórios e o que "
+                "deve estar incluído na proposta, como instalação ou garantia.",
+            ),
+            "quantity": (
+                "Quantidade",
+                "Informe o total desejado. Você pode usar até três casas decimais.",
+            ),
+            "unit": (
+                "Unidade de medida",
+                "Por exemplo: 10 unidades, 5 caixas ou 20 horas de serviço.",
+            ),
+            "unit_custom": (
+                "Outra unidade de medida",
+                "Escreva a unidade por extenso, como bobinas ou atendimentos.",
+            ),
+            "urgency": (
+                "Urgência",
+                "A prioridade não altera os prazos informados.",
+            ),
+            "closes_at": (
+                "Receber propostas até",
+                "Escolha data e horário entre 5 minutos e 30 dias a partir de agora, "
+                "no horário de Brasília.",
+            ),
+            "delivery_deadline": (
+                "Entrega até",
+                "A entrega deve ocorrer na mesma data ou depois do encerramento "
+                "do recebimento de propostas.",
+            ),
+        }
+        for name, (label, help_text) in guidance.items():
+            field = self.fields[name]
+            field.label = label
+            field.help_text = help_text
+            field.widget.attrs["aria-describedby"] = (
+                f"{self[name].auto_id}_helptext {self[name].auto_id}_errors"
+            )
+        self.fields["title"].widget.attrs["placeholder"] = (
+            "Ex.: notebooks para o laboratório de informática"
+        )
+        self.fields["description"].widget.attrs["placeholder"] = (
+            "Ex.: notebooks com 16 GB de memória, garantia de 12 meses "
+            "e entrega incluída."
+        )
+        self.fields["quantity"].widget.attrs["inputmode"] = "decimal"
+        self.fields["category"].empty_label = "Selecione uma categoria"
+
+    def clean_quantity(self):
+        quantity = self.cleaned_data["quantity"]
+        if quantity <= 0:
+            raise forms.ValidationError("Informe uma quantidade maior que zero.")
+        return quantity
+
+
 class PollForm(forms.ModelForm):
     """Valide uma votação e limite participantes à organização ativa."""
 

@@ -245,6 +245,7 @@
     document.querySelectorAll("form").forEach((form) => {
       if ((form.getAttribute("method") || "").toLowerCase() === "dialog") return;
       form.addEventListener("submit", (event) => {
+        if (event.defaultPrevented) return;
         if (!form.checkValidity()) return;
         if (form.dataset.submitting === "true") {
           event.preventDefault();

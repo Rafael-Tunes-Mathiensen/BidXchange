@@ -275,9 +275,10 @@ Unificar os estilos de autenticação com os tokens editoriais ativos; hoje há 
 ## Ilustrações externas e atribuição
 
 - Ilustrações gratuitas do Storyset devem ser armazenadas localmente e manter a atribuição exigida pela licença.
-- O crédito não deve competir visualmente com a ilustração. Ele aparece de forma discreta no rodapé somente das páginas que efetivamente renderizam um recurso Storyset.
-- Nessas páginas, sobrescrever o bloco Django `footer` e incluir `accounts/partials/footer.html` com `storyset_credit=True`. Páginas sem Storyset usam o footer padrão e não exibem o crédito.
+- O crédito não deve competir visualmente com a ilustração. Ele aparece de forma discreta ao final somente das páginas que efetivamente renderizam um recurso Storyset.
+- Nas páginas com rodapé público, sobrescrever o bloco Django `footer` e incluir `accounts/partials/footer.html` com `storyset_credit=True`. Páginas sem Storyset usam o footer padrão e não exibem o crédito.
 - O texto padrão é “Ilustrações de tecnologia por Storyset”, com link para `https://storyset.com/technology`.
+- Em páginas de trabalho sem rodapé público, como o assistente de nova cotação, exibir “Ilustrações por Storyset” discretamente ao final do conteúdo, com link para `https://storyset.com`, somente quando houver ilustrações Storyset na página.
 - Uma licença Premium só dispensa a atribuição quando houver evidência de que o recurso foi baixado durante uma assinatura válida; documentar essa evidência antes de remover o crédito.
 
 ## Do's and Don'ts
