@@ -14,7 +14,7 @@
 
     <div class="status-page__visual" aria-hidden="true">
       <img
-        src="{% static 'accounts/images/security-on-rafiki.svg' %}"
+        src="{% static 'accounts/images/problem-solving-rafiki.svg' %}"
         alt=""
         width="500"
         height="500"
@@ -37,5 +37,5 @@
 {% endblock %}
 
 {% block footer %}
-  {% include "accounts/partials/footer.html" with storyset_credit=True %}
+  {% include "accounts/partials/footer.html" with storyset_credit=True storyset_url="https://storyset.com/illustration/problem-solving/rafiki" storyset_label="Ilustração de confirmação indisponível por Storyset" %}
 {% endblock %}

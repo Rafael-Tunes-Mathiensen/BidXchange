@@ -1,21 +1,39 @@
 {% extends "accounts/base.html" %}
+{% load static %}
 
 {% block title %}Confirme seu e-mail | BidXchange{% endblock %}
+{% block body_class %}email-verification-sent-page{% endblock %}
 
 {% block content %}
   <section class="status-page" aria-labelledby="verification-sent-title">
     <p class="eyebrow">Cadastro · segurança</p>
     <h1 id="verification-sent-title">Verifique sua caixa de entrada.</h1>
-    <p>Enviamos um link temporário para confirmar seu e-mail. A conta será liberada somente depois dessa confirmação.</p>
-    <form class="d-grid gap-3" method="post" action="{% url 'accounts:email-verification-resend' %}">
-      {% csrf_token %}
-      <div class="field-group">
-        <label class="form-label" for="verification-email">E-mail usado no cadastro</label>
-        <input class="form-control" id="verification-email" name="email" type="email" autocomplete="email" required>
-        <small>Por segurança, a resposta será a mesma mesmo que o endereço não tenha uma confirmação pendente.</small>
-      </div>
-      <button class="btn btn-primary" type="submit">Reenviar confirmação</button>
-    </form>
-    <a class="btn btn-outline-secondary" href="{% url 'accounts:login' %}">Voltar para o login</a>
+
+    <div class="status-page__visual" aria-hidden="true">
+      <img
+        src="{% static 'bidxchange/images/quote-wizard/mail-rafiki.svg' %}"
+        alt=""
+        width="500"
+        height="500"
+      >
+    </div>
+
+    <div class="status-page__content">
+      <p>Enviamos um link temporário para confirmar seu e-mail. A conta será liberada somente depois dessa confirmação.</p>
+      <form class="d-grid gap-3" method="post" action="{% url 'accounts:email-verification-resend' %}">
+        {% csrf_token %}
+        <div class="field-group">
+          <label class="form-label" for="verification-email">E-mail usado no cadastro</label>
+          <input class="form-control" id="verification-email" name="email" type="email" autocomplete="email" required>
+          <small>Por segurança, a resposta será a mesma mesmo que o endereço não tenha uma confirmação pendente.</small>
+        </div>
+        <button class="btn btn-primary" type="submit">Reenviar confirmação</button>
+      </form>
+      <a class="btn btn-outline-secondary" href="{% url 'accounts:login' %}">Voltar para o login</a>
+    </div>
   </section>
+{% endblock %}
+
+{% block footer %}
+  {% include "accounts/partials/footer.html" with storyset_credit=True storyset_url="https://storyset.com/illustration/mail/rafiki" storyset_label="Ilustração de e-mail por Storyset" %}
 {% endblock %}
