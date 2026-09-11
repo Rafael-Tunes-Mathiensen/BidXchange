@@ -238,10 +238,82 @@ class ProposalViewRulesTests(TestCase):
 
         self.assertFalse(detail_response.context["can_submit_proposal"])
         self.assertEqual(submit_response.status_code, 403)
+        self.assertNotContains(
+            submit_response,
+            self.quote.title,
+            status_code=403,
+        )
+        self.assertNotContains(
+            submit_response,
+            self.quote.description,
+            status_code=403,
+        )
         self.assertEqual(
             Proposal.objects.filter(quote=self.quote, supplier=self.supplier).count(),
             1,
         )
+
+    def test_invalid_submission_does_not_disclose_draft_quote(self):
+        self.proposal.delete()
+        self.quote.status = Quote.Status.DRAFT
+        self.quote.save(update_fields=["status", "updated_at"])
+        self.client.force_login(self.supplier_owner)
+        detail_url = reverse(
+            "supplier:quote-detail",
+            kwargs={"quote_id": self.quote.pk},
+        )
+        url = reverse("supplier:proposal-submit", kwargs={"quote_id": self.quote.pk})
+
+        detail_response = self.client.get(detail_url)
+
+        self.assertEqual(detail_response.status_code, 404)
+        self.assertNotContains(detail_response, self.quote.title, status_code=404)
+        self.assertNotContains(detail_response, self.quote.description, status_code=404)
+        for headers in ({}, {"accept": "application/json"}):
+            with self.subTest(headers=headers):
+                response = self.client.post(url, {}, headers=headers)
+
+                self.assertEqual(response.status_code, 404)
+                self.assertNotContains(response, self.quote.title, status_code=404)
+                self.assertNotContains(
+                    response, self.quote.description, status_code=404
+                )
+
+    def test_invalid_submission_does_not_disclose_expired_quote(self):
+        self.quote.closes_at = timezone.now() - timedelta(minutes=1)
+        self.quote.save(update_fields=["closes_at", "updated_at"])
+        self.client.force_login(self.supplier_owner)
+
+        response = self.client.post(
+            reverse("supplier:proposal-submit", kwargs={"quote_id": self.quote.pk}),
+            {"brand": "Valor inválido que não pode revelar a cotação"},
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertNotContains(response, self.quote.title, status_code=404)
+        self.assertNotContains(response, self.quote.description, status_code=404)
+
+    def test_async_invalid_submission_does_not_disclose_inactive_institution(self):
+        self.proposal.delete()
+        self.institution.is_active = False
+        self.institution.save(update_fields=["is_active", "updated_at"])
+        self.client.force_login(self.supplier_owner)
+
+        detail_response = self.client.get(
+            reverse("supplier:quote-detail", kwargs={"quote_id": self.quote.pk})
+        )
+        response = self.client.post(
+            reverse("supplier:proposal-submit", kwargs={"quote_id": self.quote.pk}),
+            {"brand": "Valor inválido que não pode revelar a cotação"},
+            headers={"accept": "application/json"},
+        )
+
+        self.assertEqual(detail_response.status_code, 404)
+        self.assertNotContains(detail_response, self.quote.title, status_code=404)
+        self.assertNotContains(detail_response, self.quote.description, status_code=404)
+        self.assertEqual(response.status_code, 404)
+        self.assertNotContains(response, self.quote.title, status_code=404)
+        self.assertNotContains(response, self.quote.description, status_code=404)
 
     def test_requester_can_submit_proposal(self):
         self.client.force_login(self.supplier_requester)
