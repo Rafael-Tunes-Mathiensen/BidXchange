@@ -278,6 +278,39 @@ class NavigationAccessTests(TestCase):
             "Ilustração de recuperação de senha por Storyset",
         )
 
+    def test_email_verification_sent_page_uses_mail_storyset_illustration(self):
+        response = self.client.get(reverse("accounts:email-verification-sent"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "accounts/email_verification_sent.html")
+        self.assertContains(response, 'class="email-verification-sent-page"')
+        self.assertContains(
+            response,
+            "bidxchange/images/quote-wizard/mail-rafiki.svg",
+        )
+        self.assertContains(
+            response,
+            "https://storyset.com/illustration/mail/rafiki",
+        )
+        self.assertContains(response, "Ilustração de e-mail por Storyset")
+
+    def test_invalid_email_confirmation_uses_problem_solving_illustration(self):
+        response = self.client.get(
+            reverse("accounts:email-confirm", kwargs={"token": "invalid-token"})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "accounts/email_confirmation.html")
+        self.assertContains(response, "accounts/images/problem-solving-rafiki.svg")
+        self.assertContains(
+            response,
+            "https://storyset.com/illustration/problem-solving/rafiki",
+        )
+        self.assertContains(
+            response,
+            "Ilustração de confirmação indisponível por Storyset",
+        )
+
     def test_anonymous_users_are_redirected_from_private_pages(self):
         login_url = reverse("accounts:login")
 
