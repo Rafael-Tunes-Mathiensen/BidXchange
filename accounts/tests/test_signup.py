@@ -1,12 +1,19 @@
 import re
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.forms import OrganizationSignupForm
-from accounts.models import Organization, OrganizationMembership
+from accounts.models import (
+    EmailVerificationToken,
+    Organization,
+    OrganizationMembership,
+)
+from accounts.services.tokens import digest_token
 from bidxchange.models import AuditEvent
 
 
@@ -225,6 +232,31 @@ class SignupFlowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Se houver uma confirmação pendente")
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_verification_resend_does_not_reactivate_suspended_account(self):
+        user = get_user_model().objects.create_user(
+            email="suspenso@example.com",
+            full_name="Conta Suspensa",
+            is_active=False,
+            email_verified_at=timezone.now(),
+        )
+        EmailVerificationToken.objects.create(
+            user=user,
+            token_hash=digest_token("stale-confirmation-token"),
+            expires_at=timezone.now() + timedelta(hours=1),
+        )
+
+        response = self.client.post(
+            reverse("accounts:email-verification-resend"),
+            {"email": user.email},
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Se houver uma confirmação pendente")
+        self.assertEqual(len(mail.outbox), 0)
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
 
     def test_user_can_log_in_with_email(self):
         user = get_user_model().objects.create_user(

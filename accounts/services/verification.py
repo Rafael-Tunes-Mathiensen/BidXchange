@@ -27,30 +27,52 @@ def _absolute_url(site_origin: str, path: str) -> str:
 
 
 def find_pending_user_by_email(email: str):
-    return get_user_model().objects.filter(email__iexact=email, is_active=False).first()
+    return (
+        get_user_model()
+        .objects.filter(
+            email__iexact=email,
+            is_active=False,
+            email_verified_at__isnull=True,
+        )
+        .first()
+    )
 
 
 def send_account_email_verification(*, user, site_origin: str) -> bool:
-    """Emita e envie um link de confirmação, com limite para reenvios."""
+    """Emita um link somente para um cadastro que ainda aguarda confirmação."""
 
     now = timezone.now()
-    cooldown = timedelta(
-        seconds=getattr(settings, "EMAIL_VERIFICATION_RESEND_COOLDOWN", 60)
-    )
-    if EmailVerificationToken.objects.filter(
-        user=user,
-        used_at__isnull=True,
-        created_at__gte=now - cooldown,
-    ).exists():
-        return False
+    with transaction.atomic():
+        user = get_user_model().objects.select_for_update().filter(pk=user.pk).first()
+        if user is None:
+            return False
+        if user.is_active or user.email_verified_at is not None:
+            if not user.is_active and user.email_verified_at is not None:
+                EmailVerificationToken.objects.filter(
+                    user=user,
+                    used_at__isnull=True,
+                ).update(used_at=now)
+            return False
 
-    raw_token = new_token()
-    verification = EmailVerificationToken.objects.create(
-        user=user,
-        token_hash=digest_token(raw_token),
-        expires_at=now
-        + timedelta(seconds=getattr(settings, "EMAIL_VERIFICATION_TIMEOUT", 86_400)),
-    )
+        cooldown = timedelta(
+            seconds=getattr(settings, "EMAIL_VERIFICATION_RESEND_COOLDOWN", 60)
+        )
+        if EmailVerificationToken.objects.filter(
+            user=user,
+            used_at__isnull=True,
+            created_at__gte=now - cooldown,
+        ).exists():
+            return False
+
+        raw_token = new_token()
+        verification = EmailVerificationToken.objects.create(
+            user=user,
+            token_hash=digest_token(raw_token),
+            expires_at=now
+            + timedelta(
+                seconds=getattr(settings, "EMAIL_VERIFICATION_TIMEOUT", 86_400)
+            ),
+        )
     confirmation_url = _absolute_url(
         site_origin,
         reverse("accounts:email-confirm", kwargs={"token": raw_token}),
@@ -85,17 +107,27 @@ def account_email_verification_is_valid(verification) -> bool:
         and verification.used_at is None
         and verification.expires_at > timezone.now()
         and not verification.user.is_active
+        and verification.user.email_verified_at is None
     )
 
 
 @transaction.atomic
 def confirm_account_email(*, raw_token: str, ip_address: str | None = None):
     verification = get_account_email_verification(raw_token, lock=True)
-    if not account_email_verification_is_valid(verification):
+    if verification is None:
         return None
 
     now = timezone.now()
-    user = verification.user
+    user = get_user_model().objects.select_for_update().get(pk=verification.user_id)
+    verification.user = user
+    if not account_email_verification_is_valid(verification):
+        if not user.is_active and user.email_verified_at is not None:
+            EmailVerificationToken.objects.filter(
+                user=user,
+                used_at__isnull=True,
+            ).update(used_at=now)
+        return None
+
     user.is_active = True
     user.email_verified_at = now
     user.save(update_fields=["is_active", "email_verified_at"])
