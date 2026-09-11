@@ -1,5 +1,7 @@
 """Consultas reutilizáveis do domínio de propostas e avaliações."""
 
+from django.utils import timezone
+
 from accounts.models import Organization
 from bidxchange.models import (
     Conversation,
@@ -36,7 +38,14 @@ def list_proposals_for_membership(membership):
 
 
 def get_quote_for_submission(quote_id):
-    return Quote.objects.select_related("institution").get(pk=quote_id)
+    now = timezone.now()
+    return Quote.objects.select_related("institution").get(
+        pk=quote_id,
+        status=Quote.Status.OPEN,
+        opens_at__lte=now,
+        closes_at__gt=now,
+        institution__is_active=True,
+    )
 
 
 def get_proposal_for_membership(*, proposal_id, membership):

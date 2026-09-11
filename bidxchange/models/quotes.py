@@ -147,6 +147,7 @@ class Quote(UUIDTimeStampedModel):
             self.status == self.Status.OPEN
             and self.opens_at <= now
             and self.closes_at > now
+            and self.institution.is_active
         )
 
 
