@@ -1,6 +1,6 @@
 # Histórico de versões
 
-## 1.2.0 — 2026-09-11
+## 1.1.1 — 2026-09-11
 
 - Guia a criação de cotações em etapas, com progresso persistido no navegador,
   validação por etapa e retomada segura de rascunhos.
