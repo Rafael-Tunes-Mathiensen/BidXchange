@@ -21,6 +21,8 @@ from accounts.services.tokens import digest_token
 from accounts.services.verification import (
     confirm_account_email,
     confirm_organization_email,
+    find_pending_user_by_email,
+    send_account_email_verification,
 )
 from bidxchange.models import AuditEvent
 from bidxchange.services.audit import record_audit
@@ -216,6 +218,68 @@ class VerificationServiceTests(TestCase):
         self.assertIsNone(token.used_at)
         self.assertFalse(self.user.is_active)
         self.assertIsNone(self.user.email_verified_at)
+
+    def test_verified_suspended_user_is_not_a_pending_registration(self):
+        self.user.email_verified_at = timezone.now()
+        self.user.save(update_fields=["email_verified_at"])
+
+        self.assertIsNone(find_pending_user_by_email(self.user.email))
+
+    def test_verified_suspended_user_cannot_receive_new_confirmation(self):
+        token = self.account_token()
+        self.user.email_verified_at = timezone.now()
+        self.user.save(update_fields=["email_verified_at"])
+
+        with patch("accounts.services.verification.send_templated_email") as send:
+            sent = send_account_email_verification(
+                user=self.user,
+                site_origin="https://example.com",
+            )
+
+        self.assertFalse(sent)
+        send.assert_not_called()
+        token.refresh_from_db()
+        self.assertIsNotNone(token.used_at)
+        self.assertEqual(EmailVerificationToken.objects.count(), 1)
+
+    def test_expired_account_token_cannot_be_consumed(self):
+        token = EmailVerificationToken.objects.create(
+            user=self.user,
+            token_hash=digest_token("expired-confirmation-token"),
+            expires_at=timezone.now() - timedelta(seconds=1),
+        )
+
+        self.assertIsNone(confirm_account_email(raw_token="expired-confirmation-token"))
+
+        self.user.refresh_from_db()
+        token.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+        self.assertIsNone(self.user.email_verified_at)
+        self.assertIsNone(token.used_at)
+        self.assertFalse(AuditEvent.objects.exists())
+
+    def test_suspension_between_issuance_and_consumption_revokes_tokens(self):
+        token = self.account_token()
+        second_token = EmailVerificationToken.objects.create(
+            user=self.user,
+            token_hash=digest_token("second-confirmation-token"),
+            expires_at=timezone.now() + timedelta(hours=1),
+        )
+        get_user_model().objects.filter(pk=self.user.pk).update(
+            is_active=False,
+            email_verified_at=timezone.now(),
+        )
+
+        self.assertIsNone(confirm_account_email(raw_token="confirmation-token"))
+
+        self.user.refresh_from_db()
+        token.refresh_from_db()
+        second_token.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+        self.assertIsNotNone(self.user.email_verified_at)
+        self.assertIsNotNone(token.used_at)
+        self.assertIsNotNone(second_token.used_at)
+        self.assertFalse(AuditEvent.objects.exists())
 
     def test_organization_token_without_requester_is_consumed_once(self):
         organization = Organization.objects.create(
