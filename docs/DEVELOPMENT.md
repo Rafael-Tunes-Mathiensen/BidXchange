@@ -165,6 +165,21 @@ enviados pelo SMTP do Gmail com TLS na porta 587. Use a conta
 `app.bidxchange@gmail.com` e gere uma senha de app no Google; a senha normal da
 conta não funciona e a senha de app nunca deve ser versionada.
 
+### Operações administrativas
+
+O Django Admin permanece instalado para os registros internos dos modelos, mas
+não possui rota HTTP no URLconf do projeto. Contas com `is_staff=True` usam os
+relatórios e os fluxos autorizados do próprio workspace; o endereço `/admin/`
+responde com 404 em todos os ambientes e para qualquer sessão.
+
+Tarefas operacionais de banco, usuários e deploy devem ser executadas com comandos
+de gestão versionados e revisáveis, como `migrate`, `check_release_data` e
+`ensure_superuser`, somente em um ambiente restrito com as credenciais corretas.
+Uma manutenção recorrente que ainda não tenha comando próprio deve ganhar um
+`management command` dedicado com validação e testes. Uso excepcional de
+`manage.py shell` exige backup, registro da demanda e revisão prévia da operação;
+ele nunca deve ser exposto como substituto web do Admin.
+
 ## Organização
 
 - `config/settings.py`: configuração única orientada por variáveis de ambiente.

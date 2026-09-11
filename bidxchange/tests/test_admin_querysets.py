@@ -2,8 +2,8 @@ from datetime import timedelta
 
 from django.contrib import admin
 from django.contrib.auth import get_user_model
-from django.test import RequestFactory, TestCase
-from django.urls import reverse
+from django.test import RequestFactory, TestCase, override_settings
+from django.urls import path, reverse
 from django.utils import timezone
 
 from accounts.models import Organization, OrganizationMembership
@@ -20,7 +20,10 @@ from bidxchange.models import (
     SupplierReview,
 )
 
+urlpatterns = [path("admin/", admin.site.urls)]
 
+
+@override_settings(ROOT_URLCONF=__name__)
 class AdminChangelistQueryTests(TestCase):
     @classmethod
     def setUpTestData(cls):

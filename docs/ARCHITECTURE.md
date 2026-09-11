@@ -108,10 +108,11 @@ As URLs históricas `/painel/`, `/cotacoes/`, `/propostas/` e `/mensagens/`
 continuam disponíveis somente como redirecionadores de compatibilidade. Os
 atalhos `/login/` e `/cadastro/` encaminham para as páginas públicas em
 `/conta/`. Contas autenticadas sem organização ativa recebem uma página de
-estado explícita e continuam podendo abrir os formulários de cadastro. Contas
-com `is_staff=True` são encaminhadas ao Django Admin antes da seleção do espaço
-de trabalho; esse atributo nunca é usado para escolher entre instituição e
-fornecedor.
+estado explícita e continuam podendo abrir os formulários de cadastro. O atributo
+`is_staff` libera relatórios internos, mas não altera a seleção entre instituição
+e fornecedor nem expõe o Django Admin por HTTP. Usuários staff com organização
+ativa entram no workspace correspondente; sem organização ativa, recebem o mesmo
+estado explicativo das demais contas.
 
 ## Atualizações em tempo real
 

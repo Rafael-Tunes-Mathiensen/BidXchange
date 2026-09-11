@@ -76,9 +76,6 @@ def workspace_routes(namespace: str) -> dict[str, str]:
 def workspace_entry_url(request) -> str:
     """Resolva a entrada pós-login, inclusive para contas ainda sem organização."""
 
-    if request.user.is_staff:
-        return reverse("admin:index")
-
     membership = get_active_membership(request)
     if membership is not None:
         return workspace_reverse(membership.organization, "dashboard")

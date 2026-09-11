@@ -32,7 +32,7 @@ class HomeViewTests(TestCase):
             "https://cdn.jsdelivr.net", response.headers["Content-Security-Policy"]
         )
 
-    def test_authenticated_admin_can_open_admin_or_logout_from_home(self):
+    def test_authenticated_staff_can_open_workspace_or_logout_from_home(self):
         admin_user = get_user_model().objects.create_user(
             email="admin@example.com",
             full_name="Administração BidXchange",
@@ -46,11 +46,29 @@ class HomeViewTests(TestCase):
         self.assertContains(response, "Administrador")
         self.assertContains(response, f'href="{reverse("core:workspace-entry")}"')
         self.assertContains(response, f'action="{reverse("accounts:logout")}"')
-        self.assertContains(response, "Abrir Admin")
+        self.assertContains(response, "Abrir painel")
+        self.assertNotContains(response, "Abrir Admin")
         self.assertContains(response, "Sair")
 
 
 class ErrorPageTests(TestCase):
+    def test_admin_route_is_not_exposed_for_any_session(self):
+        user_model = get_user_model()
+        users = (
+            None,
+            user_model.objects.create_user(email="usuario@example.com"),
+            user_model.objects.create_user(email="staff@example.com", is_staff=True),
+        )
+
+        for user in users:
+            with self.subTest(user=user):
+                if user is None:
+                    self.client.logout()
+                else:
+                    self.client.force_login(user)
+
+                self.assertEqual(self.client.get("/admin/").status_code, 404)
+
     @override_settings(DEBUG=False)
     def test_unknown_route_uses_custom_404_page(self):
         response = self.client.get("/rota-que-nao-existe/")
@@ -388,7 +406,10 @@ class NavigationAccessTests(TestCase):
         self.assertEqual(self.client.get(reports_url).status_code, 403)
 
         self.client.force_login(self.staff_user)
-        self.assertEqual(self.client.get(reports_url).status_code, 200)
+        response = self.client.get(reports_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Django Admin")
+        self.assertNotContains(response, "/admin/")
 
     def test_logout_changes_state_only_with_post(self):
         logout_url = reverse("accounts:logout")
@@ -413,7 +434,7 @@ class NavigationAccessTests(TestCase):
         unavailable = self.client.get(reverse("core:workspace-unavailable"))
         self.assertContains(unavailable, "ainda não possui uma organização ativa")
 
-    def test_staff_account_opens_django_admin(self):
+    def test_staff_account_without_organization_gets_explanation(self):
         staff_without_organization = get_user_model().objects.create_user(
             email="staff-sem-organizacao@example.com",
             full_name="Staff sem Organização",
@@ -429,4 +450,15 @@ class NavigationAccessTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, reverse("admin:index"))
+        self.assertRedirects(response, reverse("core:workspace-unavailable"))
+
+    def test_staff_account_with_organization_opens_its_workspace(self):
+        response = self.client.post(
+            reverse("accounts:login"),
+            {
+                "username": self.staff_user.email,
+                "password": "outra-senha-local-forte",
+            },
+        )
+
+        self.assertRedirects(response, reverse("institution:dashboard"))
