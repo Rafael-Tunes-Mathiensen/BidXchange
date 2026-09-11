@@ -4,18 +4,14 @@ on:
   pull_request:
     branches: [develop]
     paths:
-      - package.json
-      - package-lock.json
-      - bidxchange/static/bidxchange/js/realtime.js
+      - bidxchange/static/js/realtime.js
       - templates/bidxchange/chat/inbox.html
       - bidxchange/tests/js/realtime.test.cjs
       - .github/workflows/realtime-regions.yml
   push:
     branches: [develop]
     paths:
-      - package.json
-      - package-lock.json
-      - bidxchange/static/bidxchange/js/realtime.js
+      - bidxchange/static/js/realtime.js
       - templates/bidxchange/chat/inbox.html
       - bidxchange/tests/js/realtime.test.cjs
       - .github/workflows/realtime-regions.yml
@@ -35,10 +31,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24.15.0"
-          cache: npm
-      - name: Install locked frontend dependencies
-        run: npm ci
+      - name: Install isolated DOM test dependency
+        run: npm install --ignore-scripts --no-save --package-lock=false --prefix "$RUNNER_TEMP/realtime-regions" jsdom@30.0.1
       - name: Verify live region updates
+        env:
+          NODE_PATH: ${{ runner.temp }}/realtime-regions/node_modules
         run: |
-          node --check bidxchange/static/bidxchange/js/realtime.js
+          node --check bidxchange/static/js/realtime.js
           node --test bidxchange/tests/js/realtime.test.cjs

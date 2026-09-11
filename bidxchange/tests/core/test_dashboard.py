@@ -60,7 +60,7 @@ class DashboardViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "bidxchange/institution/dashboard.html")
         self.assertContains(response, "Cotação prioritária")
-        self.assertContains(response, "/static/bidxchange/css/core.css")
+        self.assertContains(response, "/static/css/core.css")
         self.assertTrue(response.context["can_create_quote"])
         self.assertEqual(response.context["metrics"][0]["value"], "1")
         self.assertIn("0 propostas", response.context["priorities"][0]["meta"])

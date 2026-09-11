@@ -10,7 +10,7 @@
       <p>O endereço <strong>{{ verification.email }}</strong> passará a ser o e-mail principal de {{ verification.organization }}.</p>
       <form method="post">
         {% csrf_token %}
-        <button class="btn btn-primary" type="submit">Confirmar novo e-mail</button>
+        <button class="button" type="submit">Confirmar novo e-mail</button>
       </form>
     {% else %}
       <p class="eyebrow">Link indisponível</p>

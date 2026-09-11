@@ -72,7 +72,7 @@ urlpatterns = [
         "cotacoes/nova/",
         protected(
             QuoteCreateView.as_view(
-                template_name="bidxchange/institution/quotes/create.html"
+                template_name="bidxchange/institution/quotes/form.html"
             )
         ),
         name="quote-create",

@@ -12,9 +12,9 @@
     </div>
     {% if primary_label %}
       {% if primary_url %}
-        <a class="btn btn-primary" href="{{ primary_url }}">{{ primary_label }}</a>
+        <a class="button" href="{{ primary_url }}">{{ primary_label }}</a>
       {% elif primary_url_name %}
-        <a class="btn btn-primary" href="{% url primary_url_name %}">{{ primary_label }}</a>
+        <a class="button" href="{% url primary_url_name %}">{{ primary_label }}</a>
       {% endif %}
     {% endif %}
   </header>
@@ -26,15 +26,15 @@
 
   <section class="data-surface" aria-label="{{ page_title }}">
     {% if rows %}
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+      <div class="table-scroll">
+        <table class="data-table">
           <thead><tr>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}<th scope="col">Status</th><th scope="col"><span class="visually-hidden">Ações</span></th></tr></thead>
           <tbody>
             {% for row in rows %}
               <tr>
                 {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
-                <td><span class="badge status-badge--{{ row.tone|default:'neutral' }}">{{ row.status }}</span></td>
-                <td>{% if row.url %}<a class="btn btn-link btn-sm" href="{{ row.url }}" aria-label="Abrir {{ row.cells.0 }}">Abrir</a>{% else %}<button class="btn btn-link btn-sm" type="button" disabled>Em breve</button>{% endif %}</td>
+                <td><span class="status-badge status-badge--{{ row.tone|default:'neutral' }}">{{ row.status }}</span></td>
+                <td>{% if row.url %}<a class="row-action" href="{{ row.url }}" aria-label="Abrir {{ row.cells.0 }}">Abrir</a>{% else %}<button class="row-action row-action--disabled" type="button" disabled>Em breve</button>{% endif %}</td>
               </tr>
             {% endfor %}
           </tbody>

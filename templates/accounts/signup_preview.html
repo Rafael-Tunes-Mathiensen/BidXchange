@@ -1,5 +1,4 @@
 {% extends "accounts/base.html" %}
-{% load ui_forms %}
 {% load static %}
 
 {% block title %}Cadastro de {{ account_label }} | BidXchange{% endblock %}
@@ -7,14 +6,14 @@
 {% block body_class %}auth-page{% endblock %}
 
 {% block extra_styles %}
-  <link rel="stylesheet" href="{% static 'accounts/vendor/intl-tel-input/css/intlTelInput.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/intl-tel-input/css/intlTelInput.min.css' %}">
   {{ block.super }}
 {% endblock %}
 
 {% block extra_scripts %}
   {{ block.super }}
-  <script src="{% static 'accounts/vendor/intl-tel-input/js/intlTelInputWithUtils.min.js' %}" defer></script>
-  <script src="{% static 'accounts/js/signup-draft.js' %}" defer></script>
+  <script src="{% static 'vendor/intl-tel-input/js/intlTelInputWithUtils.min.js' %}" defer></script>
+  <script src="{% static 'js/signup-draft.js' %}?v=20260823" defer></script>
 {% endblock %}
 
 {% block page %}
@@ -48,15 +47,13 @@
           <div class="alert alert-danger auth-alert" role="alert">{{ form.non_field_errors }}</div>
         {% endif %}
 
-        <div class="alert alert-danger auth-alert auth-signup-alert" role="alert" tabindex="-1" hidden data-signup-alert></div>
-
-        <form class="auth-form auth-form--signup d-grid gap-3" method="post" novalidate data-signup-form data-signup-kind="{{ account_label|lower }}">
+        <form class="auth-form auth-form--signup" method="post" novalidate data-signup-form data-signup-kind="{{ account_label|lower }}">
           {% csrf_token %}
           <fieldset class="auth-form-section">
             <legend>Responsável</legend>
             <p>Dados da pessoa que administrará o primeiro acesso.</p>
             <div class="form-field-row">
-              <div class="auth-signup-grid form-field-row__fields row row-cols-1 row-cols-sm-2 g-3">
+              <div class="auth-signup-grid form-field-row__fields">
                 {% include "accounts/partials/signup_field.html" with field=form.full_name %}
                 {% include "accounts/partials/signup_field.html" with field=form.email %}
               </div>
@@ -71,7 +68,7 @@
             <legend>Organização</legend>
             <p>Informações oficiais usadas na identificação institucional.</p>
             <div class="form-field-row">
-              <div class="auth-signup-grid form-field-row__fields row row-cols-1 row-cols-sm-2 g-3">
+              <div class="auth-signup-grid form-field-row__fields">
                 {% include "accounts/partials/signup_field.html" with field=form.legal_name %}
                 {% include "accounts/partials/signup_field.html" with field=form.trade_name %}
               </div>
@@ -81,7 +78,7 @@
               </div>
             </div>
             <div class="form-field-row">
-              <div class="auth-signup-grid form-field-row__fields row row-cols-1 row-cols-sm-2 g-3">
+              <div class="auth-signup-grid form-field-row__fields">
                 {% include "accounts/partials/signup_field.html" with field=form.cnpj %}
                 {% include "accounts/partials/signup_field.html" with field=form.phone %}
               </div>
@@ -104,13 +101,13 @@
             <legend>Acesso</legend>
             <p>Crie uma senha exclusiva para proteger a conta.</p>
             <div class="form-field-row">
-              <div class="auth-signup-grid form-field-row__fields row row-cols-1 row-cols-sm-2 g-3">
+              <div class="auth-signup-grid form-field-row__fields">
                 {% include "accounts/partials/signup_field.html" with field=form.password1 %}
                 {% include "accounts/partials/signup_field.html" with field=form.password2 %}
               </div>
               <div class="form-field-row__feedback form-field-row__feedback--auth" aria-live="polite">
                 <div class="form-field-row__feedback-cell">
-                  <div id="{{ form.password1.auto_id }}_helptext" class="auth-password-guidance" data-password-guidance hidden>
+                  <div class="auth-password-guidance" data-password-guidance hidden>
                   <p>Para deixar a senha válida, ainda falta:</p>
                   <ul>
                     <li data-password-rule="length">Usar pelo menos 12 caracteres.</li>
@@ -129,17 +126,15 @@
           </fieldset>
 
           <div class="auth-terms-field">
-            <div class="form-check">
-            {{ form.terms_accepted|bootstrap_field }}
-            <label class="form-check-label" for="{{ form.terms_accepted.id_for_label }}">
+            {{ form.terms_accepted }}
+            <label for="{{ form.terms_accepted.id_for_label }}">
               Li e aceito os <a href="{% url 'core:terms' %}" target="_blank" rel="noopener">Termos de Uso</a>
               e a <a href="{% url 'core:privacy' %}" target="_blank" rel="noopener">Política de Privacidade</a>.
             </label>
-            <div id="{{ form.terms_accepted.auto_id }}_error" data-field-feedback-container="{{ form.terms_accepted.id_for_label }}">{% for error in form.terms_accepted.errors %}<p class="field-error" data-field-error-for="{{ form.terms_accepted.id_for_label }}">{{ error }}</p>{% endfor %}</div>
-            </div>
+            {% for error in form.terms_accepted.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
           </div>
           <p class="auth-form-note">Ao concluir, você será o administrador principal da organização.</p>
-          <button class="btn btn-primary auth-submit d-flex align-items-center justify-content-between gap-3 w-100" type="submit">Criar conta <span aria-hidden="true">{% include "accounts/partials/icon.html" with icon="arrow" %}</span></button>
+          <button class="btn btn-primary auth-submit" type="submit">Criar conta <span aria-hidden="true">{% include "accounts/partials/icon.html" with icon="arrow" %}</span></button>
         </form>
       </div>
     </section>

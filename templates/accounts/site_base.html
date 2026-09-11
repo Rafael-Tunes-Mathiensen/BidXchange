@@ -1,20 +1,18 @@
 {% load static %}
 <!doctype html>
-<html lang="pt-BR" data-bs-theme="dark">
+<html lang="pt-BR">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#121416">
     <meta name="description" content="BidXchange — cotações reversas para instituições de ensino e fornecedores.">
     <title>{% block title %}BidXchange{% endblock %}</title>
-    <link rel="icon" href="{% static 'accounts/images/Icone.svg' %}" type="image/svg+xml">
-    <link rel="stylesheet" href="{% static 'ui/vendor/bootstrap/bootstrap.min.css' %}">
-    <link rel="stylesheet" href="{% static 'ui/css/global.css' %}">
+    <link rel="icon" href="{% static 'images/Icone.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="{% static 'css/global.css' %}?v=20260822-impeccable">
     {% block extra_styles %}{% endblock %}
-    <link rel="stylesheet" href="{% static 'ui/css/header.css' %}">
-    <script src="{% static 'ui/vendor/bootstrap/bootstrap.min.js' %}" defer></script>
-    <script src="{% static 'ui/js/interactions.js' %}" defer></script>
-    <script src="{% static 'bidxchange/js/realtime.js' %}" defer></script>
+    <link rel="stylesheet" href="{% static 'css/header.css' %}?v=20260827-home-header">
+    <script src="{% static 'js/interactions.js' %}?v=20260827-unified-header" defer></script>
+    <script src="{% static 'js/realtime.js' %}?v=20260826-websocket" defer></script>
     {% block extra_scripts %}{% endblock %}
   </head>
   <body class="{% block body_class %}{% endblock %}" data-realtime-enabled="{{ ENABLE_REALTIME|yesno:'true,false' }}">

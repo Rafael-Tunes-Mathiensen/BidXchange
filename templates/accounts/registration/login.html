@@ -1,5 +1,4 @@
 {% extends "accounts/base.html" %}
-{% load ui_forms %}
 
 {% block title %}Entrar | BidXchange{% endblock %}
 
@@ -62,29 +61,29 @@
           <div class="alert alert-danger auth-alert" role="alert">Não foi possível entrar. Revise seus dados; após tentativas repetidas, aguarde alguns minutos.</div>
         {% endif %}
 
-        <form class="auth-form d-grid gap-3" method="post" novalidate>
+        <form class="auth-form" method="post" novalidate>
           {% csrf_token %}
-          <div class="auth-field d-grid gap-2">
-            <label class="form-label" for="{{ form.username.id_for_label }}">E-mail</label>
-            <div class="input-group">
-              <span class="input-group-text" aria-hidden="true">@</span>
-              {{ form.username|bootstrap_field }}
+          <div class="auth-field">
+            <label for="{{ form.username.id_for_label }}">E-mail</label>
+            <div class="auth-input-wrap">
+              <span class="auth-input-icon" aria-hidden="true">@</span>
+              {{ form.username }}
             </div>
-            <div id="{{ form.username.auto_id }}_error" class="field-feedback" aria-live="polite">{% for error in form.username.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
+            <div class="field-feedback" aria-live="polite">{% for error in form.username.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
           </div>
-          <div class="auth-field d-grid gap-2">
-            <div class="auth-label-row d-flex justify-content-between gap-3">
-              <label class="form-label" for="{{ form.password.id_for_label }}">Senha</label>
+          <div class="auth-field">
+            <div class="auth-label-row">
+              <label for="{{ form.password.id_for_label }}">Senha</label>
               <a href="{% url 'accounts:password-reset' %}">Esqueci minha senha</a>
             </div>
-            <div class="input-group">
-              <span class="input-group-text" aria-hidden="true">••</span>
-              {{ form.password|bootstrap_field }}
+            <div class="auth-input-wrap">
+              <span class="auth-input-icon" aria-hidden="true">••</span>
+              {{ form.password }}
             </div>
-            <div id="{{ form.password.auto_id }}_error" class="field-feedback" aria-live="polite">{% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
+            <div class="field-feedback" aria-live="polite">{% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
           </div>
           {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-          <button class="btn btn-primary auth-submit d-flex align-items-center justify-content-between gap-3 w-100" type="submit">
+          <button class="btn btn-primary auth-submit" type="submit">
             Entrar na plataforma <span aria-hidden="true">{% include "accounts/partials/icon.html" with icon="arrow" %}</span>
           </button>
         </form>

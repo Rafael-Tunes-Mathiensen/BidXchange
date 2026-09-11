@@ -17,11 +17,10 @@ ambos na raiz do repositório:
 ```text
 accounts/
 ├── migrations/
-├── static/accounts/
+├── static/
 │   ├── css/
 │   ├── js/
-│   ├── images/
-│   └── vendor/
+│   └── images/
 ├── tests/
 ├── services/
 ├── models.py
@@ -35,10 +34,9 @@ bidxchange/
 ├── policies/
 ├── selectors/
 ├── services/
-├── static/bidxchange/
+├── static/
 │   ├── css/
-│   ├── js/
-│   └── images/
+│   └── js/
 ├── tests/
 ├── institution_urls.py
 ├── supplier_urls.py
@@ -46,45 +44,19 @@ bidxchange/
 └── views/
 config/
 └── settings.py
-frontend/
-├── build.mjs
-└── ui/
-    ├── _tokens.scss
-    ├── bootstrap.scss
-    └── bootstrap.js
-static/ui/
-├── css/
-├── js/
-└── vendor/bootstrap/
 templates/
 ├── accounts/
-├── ui/
 └── bidxchange/
     ├── institution/
     ├── supplier/
     └── componentes compartilhados do domínio
 ```
 
-Templates são fontes do projeto e ficam na pasta `templates/` raiz, separados
-pelo app proprietário; `templates/ui/` contém elementos de apresentação
-compartilhados, como widgets. Os estáticos usam namespaces para evitar colisões:
-`accounts/static/accounts/`, `bidxchange/static/bidxchange/` e `static/ui/`.
-A pasta compartilhada é incluída por `STATICFILES_DIRS`; as duas primeiras são
-descobertas pelos apps instalados. Referências com `{% static %}` usam somente
-os prefixos `accounts/`, `bidxchange/` e `ui/`.
-
-O Bootstrap 5.3.8 é uma dependência local de apresentação. Tokens Sass em
-`frontend/ui/_tokens.scss` alimentam seu tema e as variáveis CSS do projeto.
-O build seleciona componentes, elimina seletores Bootstrap não utilizados e
-inclui somente Alert e Offcanvas no JavaScript. Formulários, validação, regras
-de domínio e autorização continuam sob responsabilidade do Django; Bootstrap
-fornece apresentação e interações de interface.
-
-A distribuição compilada em `static/ui/vendor/bootstrap/` e sua licença são
-versionadas e verificadas pelo CI. `staticfiles/` permanece a saída descartável
-de `collectstatic` e nunca deve ser editada manualmente. Os recursos não exigem
-CDN nem afrouxamento da política CSP. E-mails transacionais mantêm sua camada
-HTML/CSS inline separada do frontend web.
+Templates são fontes do projeto e ficam somente na pasta `templates/` raiz,
+separados pelo app proprietário. Estáticos são fontes dos apps e ficam somente
+em `accounts/static/` ou `bidxchange/static/`, com `css/`, `js/` e, quando
+necessário, `images/`. `staticfiles/` é saída gerada por `collectstatic` e nunca
+deve ser editada manualmente.
 
 ## Áreas autenticadas
 
@@ -170,9 +142,6 @@ sem recriá-las. Faça backup antes de qualquer migration em produção.
 ## Validação
 
 ```powershell
-npm run check:ui
-npm run lint:styles
-npm run test:ui
 python manage.py check
 python manage.py makemigrations --check --dry-run
 python manage.py test

@@ -9,10 +9,10 @@
       <h1 id="organization-required-title">Sua conta ainda não possui uma organização ativa.</h1>
       <p>Peça ao responsável da instituição ou do fornecedor para enviar um convite à equipe. Se você acabou de aceitar um convite, saia e entre novamente.</p>
       <div class="status-page__actions">
-        <a class="btn btn-outline-secondary" href="{% url 'core:support' %}">Falar com o suporte</a>
+        <a class="button button--secondary" href="{% url 'core:support' %}">Falar com o suporte</a>
         <form action="{% url 'accounts:logout' %}" method="post">
           {% csrf_token %}
-          <button class="btn btn-primary" type="submit">Sair e entrar com outra conta</button>
+          <button class="button" type="submit">Sair e entrar com outra conta</button>
         </form>
       </div>
     </section>

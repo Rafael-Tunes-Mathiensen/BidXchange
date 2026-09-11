@@ -1,2 +1,2 @@
-{% if field.help_text and field.name != "password1" %}<small id="{{ field.auto_id }}_helptext" class="auth-form-note" data-field-feedback-for="{{ field.id_for_label }}">{{ field.help_text|safe }}</small>{% endif %}
-<div id="{{ field.auto_id }}_error" data-field-feedback-container="{{ field.id_for_label }}">{% for error in field.errors %}<p class="field-error" data-field-error-for="{{ field.id_for_label }}">{{ error }}</p>{% endfor %}</div>
+{% if field.help_text and field.name != "password1" and field.name != "password2" %}<small class="auth-form-note" data-field-feedback-for="{{ field.id_for_label }}">{{ field.help_text|safe }}</small>{% endif %}
+{% for error in field.errors %}<p class="field-error" data-field-error-for="{{ field.id_for_label }}">{{ error }}</p>{% endfor %}

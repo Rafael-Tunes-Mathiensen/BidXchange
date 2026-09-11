@@ -1,5 +1,4 @@
 {% extends "bidxchange/account/base.html" %}
-{% load ui_forms %}
 
 {% block title %}Perfil da organização | BidXchange{% endblock %}
 
@@ -10,34 +9,34 @@
       <h1>{{ page_title }}</h1>
       <p>{{ page_description }}</p>
     </div>
-    <a class="btn btn-outline-secondary" href="{% url workspace_routes.password_change %}">Alterar senha</a>
+    <a class="button button--secondary" href="{% url workspace_routes.password_change %}">Alterar senha</a>
   </header>
 
   {% if organization %}
     <div class="profile-layout">
       <section class="form-surface">
         <h2>Dados empresariais</h2>
-        <form class="d-grid gap-3" method="post">
+        <form class="form-stack" method="post">
           {% csrf_token %}
           {% for field in profile_form %}
             <div class="field-group">
-              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-              {{ field|bootstrap_field }}
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
               {% if field.name == "email" %}
                 <small class="form-note">A troca só entra em vigor após a confirmação no novo endereço.</small>
               {% endif %}
-              <div class="field-feedback" id="{{ field.auto_id }}_error" aria-live="polite">{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
+              <div class="field-feedback" aria-live="polite">{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
             </div>
           {% endfor %}
           <div class="field-group">
-            <label class="form-label" for="profile-cnpj">CNPJ</label>
-            <input class="form-control" id="profile-cnpj" type="text" value="{{ organization.cnpj }}" disabled>
+            <label for="profile-cnpj">CNPJ</label>
+            <input id="profile-cnpj" type="text" value="{{ organization.cnpj }}" disabled>
             <small class="form-note">O CNPJ é protegido contra alteração pelo perfil.</small>
           </div>
           {% if can_edit_profile %}
-            <button class="btn btn-primary" type="submit">Salvar alterações</button>
+            <button class="button" type="submit">Salvar alterações</button>
           {% else %}
-            <p class="alert alert-info">Somente o administrador da organização pode editar estes dados.</p>
+            <p class="notice notice--info">Somente o administrador da organização pode editar estes dados.</p>
           {% endif %}
         </form>
       </section>

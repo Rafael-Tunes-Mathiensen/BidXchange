@@ -6,7 +6,7 @@
   <div class="dashboard-overview" data-live-resource="quotes proposals">
     <header class="page-heading page-heading--dashboard">
       <div><p class="eyebrow">Hoje · {{ today|date:"d \d\e F" }}</p><h1>{{ page_title }}</h1><p>{{ page_description }}</p></div>
-      {% if can_create_quote %}<a class="btn btn-primary" href="{% url workspace_routes.quote_create %}">Nova cotação</a>{% endif %}
+      {% if can_create_quote %}<a class="button" href="{% url workspace_routes.quote_create %}">Nova cotação</a>{% endif %}
     </header>
 
     {% if workspace_membership %}
@@ -15,17 +15,17 @@
     </section>
 
       <aside class="priority-panel dashboard-priority-panel" aria-labelledby="priority-title">
-        <div class="dashboard-priority-panel__heading d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3"><div><p class="eyebrow">Próximas ações</p><h2 id="priority-title">Prioridades da organização</h2></div><span class="dashboard-freshness d-none d-md-inline-flex align-items-center gap-2"><i aria-hidden="true"></i> Sincronizado agora</span></div>
-        <ol class="list-unstyled mb-0">
+        <div class="dashboard-priority-panel__heading"><div><p class="eyebrow">Próximas ações</p><h2 id="priority-title">Prioridades da organização</h2></div><span class="dashboard-freshness"><i aria-hidden="true"></i> Sincronizado agora</span></div>
+        <ol>
           {% for item in priorities %}<li><a href="{{ item.url }}"><strong>{{ item.title }}</strong><small>{{ item.meta }}</small></a></li>{% empty %}<li class="priority-empty"><i aria-hidden="true">{% include "accounts/partials/icon.html" with icon="check" %}</i><span><strong>Nenhuma pendência imediata</strong><small>O livro-caixa não tem decisões aguardando sua equipe.</small></span></li>{% endfor %}
         </ol>
       </aside>
 
       <section class="dashboard-primary" aria-labelledby="recent-title">
         <div class="section-heading"><div><p class="eyebrow">Acompanhamento</p><h2 id="recent-title">Cotações recentes</h2></div><a href="{% url workspace_routes.quote_list %}">Ver todas</a></div>
-        <div class="quote-list list-group list-group-flush">
+        <div class="quote-list">
           {% for quote in recent_quotes %}
-            <a class="list-group-item list-group-item-action" href="{{ quote.url }}"><span><small>{{ quote.code }}</small><strong>{{ quote.title }}</strong></span><span>{{ quote.offers }}</span><span class="badge status-badge--{{ quote.tone }}">{{ quote.status }}</span><span aria-hidden="true">{% include "accounts/partials/icon.html" with icon="arrow" %}</span></a>
+            <a href="{{ quote.url }}"><span><small>{{ quote.code }}</small><strong>{{ quote.title }}</strong></span><span>{{ quote.offers }}</span><span class="status-badge status-badge--{{ quote.tone }}">{{ quote.status }}</span><span aria-hidden="true">{% include "accounts/partials/icon.html" with icon="arrow" %}</span></a>
           {% empty %}
             {% url workspace_routes.quote_create as create_quote_url %}
             {% if can_create_quote %}

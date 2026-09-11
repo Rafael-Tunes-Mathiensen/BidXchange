@@ -1,20 +1,10 @@
 {% extends "bidxchange/quotes/base.html" %}
-{% load static %}
-
-{% block extra_scripts %}
-  {{ block.super }}
-  {% if quote_wizard_completed_key %}<script src="{% static 'bidxchange/js/quote-wizard.js' %}" defer></script>{% endif %}
-{% endblock %}
 
 {% block title %}{{ quote.title }} | BidXchange{% endblock %}
 
 {% block workspace_content %}
-  {% if quote_wizard_completed_key %}<span data-quote-wizard-completed data-storage-key="{{ quote_wizard_completed_key }}" data-draft-id="{{ quote_wizard_completed_draft_id }}" hidden></span>{% endif %}
-  <nav aria-label="Navegação estrutural">
-    <ol class="breadcrumb">
-      <li class="breadcrumb-item"><a href="{% url workspace_routes.quote_list %}">Cotações</a></li>
-      <li class="breadcrumb-item active" aria-current="page">{{ quote.code }}</li>
-    </ol>
+  <nav class="breadcrumbs" aria-label="Navegação estrutural">
+    <a href="{% url workspace_routes.quote_list %}">Cotações</a><span aria-hidden="true">/</span><span aria-current="page">{{ quote.code }}</span>
   </nav>
   <header class="page-heading">
     <div>
@@ -22,13 +12,13 @@
       <h1>{{ quote.title }}</h1>
       <p>{{ page_description }}</p>
     </div>
-    <div class="button-row d-flex flex-wrap align-items-center gap-2">
-      {% if can_manage_quote and quote.status == "DRAFT" %}<a class="btn btn-primary" href="{% url 'institution:quote-update' quote.id %}">Editar e publicar</a>{% endif %}
-      {% if can_compare %}<a class="btn btn-primary" href="{{ compare_url }}">Comparar propostas</a>{% endif %}
+    <div class="button-row">
+      {% if can_manage_quote and quote.status == "DRAFT" %}<a class="button" href="{% url 'institution:quote-update' quote.id %}">Editar e publicar</a>{% endif %}
+      {% if can_compare %}<a class="button" href="{{ compare_url }}">Comparar propostas</a>{% endif %}
       {% if can_manage_quote and quote.status == "OPEN" or can_manage_quote and quote.status == "DRAFT" %}
         <form method="post" action="{% url 'institution:quote-close' quote.id %}" data-confirm-message="{% if quote.status == 'DRAFT' %}Cancelar este rascunho? Ele não poderá ser recuperado.{% else %}Encerrar esta cotação? Ela deixará de receber novas propostas.{% endif %}">
           {% csrf_token %}
-          <button class="btn btn-outline-secondary" type="submit">{% if quote.status == "DRAFT" %}Cancelar rascunho{% else %}Encerrar cotação{% endif %}</button>
+          <button class="button button--secondary" type="submit">{% if quote.status == "DRAFT" %}Cancelar rascunho{% else %}Encerrar cotação{% endif %}</button>
         </form>
       {% endif %}
     </div>
@@ -55,13 +45,18 @@
         <p class="eyebrow">Sua oferta</p>
         <h2 id="proposal-title">{% if current_proposal %}Atualizar proposta{% else %}Enviar proposta{% endif %}</h2>
         {% if current_proposal %}<p class="form-note">Uma atualização preserva a proposta anterior no histórico.</p>{% endif %}
-        <form class="d-grid gap-3" method="post" action="{% url 'supplier:proposal-submit' quote.id %}" data-async-form data-form-name="proposta">
+        <form class="form-stack" method="post" action="{% url 'supplier:proposal-submit' quote.id %}" data-async-form data-form-name="proposta">
           {% csrf_token %}
           <div class="form-status" data-form-status role="status" aria-live="polite" hidden></div>
           {% for field in proposal_form %}
-            {% include "bidxchange/workspace/form_field.html" with field=field %}
+            <div class="field-group {% if field.field.widget.input_type == 'checkbox' %}field-group--checkbox{% endif %}">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+              <div class="field-feedback" data-field-errors="{{ field.name }}" aria-live="polite">{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
+            </div>
           {% endfor %}
-          <button class="btn btn-primary" type="submit">{% if current_proposal %}Atualizar oferta{% else %}Enviar oferta{% endif %}</button>
+          <button class="button" type="submit">{% if current_proposal %}Atualizar oferta{% else %}Enviar oferta{% endif %}</button>
         </form>
       </aside>
     {% elif current_proposal %}

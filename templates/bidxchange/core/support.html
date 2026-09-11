@@ -7,12 +7,12 @@
   <div class="detail-grid">
     <section class="form-surface">
       <h2>Nova solicitação</h2>
-      <form class="d-grid gap-3" method="post">
+      <form class="form-stack" method="post">
         {% csrf_token %}
         {% for field in support_form %}
-          {% include "bidxchange/workspace/form_field.html" with field=field %}
+          <div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}<div class="field-feedback" aria-live="polite">{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div></div>
         {% endfor %}
-        <button class="btn btn-primary" type="submit">Enviar solicitação</button>
+        <button class="button" type="submit">Enviar solicitação</button>
       </form>
     </section>
     <section class="activity-panel">
