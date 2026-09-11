@@ -100,6 +100,56 @@ class SignupFlowTests(TestCase):
             get_user_model().objects.filter(email="carlos@example.com").exists()
         )
 
+    def test_ajax_signup_returns_field_errors_as_json(self):
+        response = self.client.post(
+            reverse("accounts:signup-institution"),
+            {
+                "full_name": "Ana Martins",
+                "email": "email-invalido",
+                "legal_name": "Escola Cadastro Ltda",
+                "cnpj": "00.000.000/0000-00",
+                "phone": "+5511999999999",
+                "address": "Rua da Escola, 10",
+                "password1": "Senha-Segura-Cadastro-2026!",
+                "password2": "Senha-Segura-Cadastro-2026!",
+                "terms_accepted": "on",
+            },
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+        self.assertEqual(response.status_code, 422)
+        payload = response.json()
+        self.assertIn("email", payload["errors"])
+        self.assertIn("cnpj", payload["errors"])
+        self.assertEqual(payload["non_field_errors"], [])
+
+    def test_ajax_signup_returns_redirect_after_server_validation(self):
+        response = self.client.post(
+            reverse("accounts:signup-supplier"),
+            {
+                "full_name": "Beatriz Lima",
+                "email": "beatriz.ajax@example.com",
+                "legal_name": "Fornecedor AJAX Ltda",
+                "trade_name": "Fornecedor AJAX",
+                "cnpj": "04.252.011/0001-10",
+                "phone": "+5511999999999",
+                "address": "Rua do Fornecedor, 10",
+                "password1": "Senha-Segura-Cadastro-2026!",
+                "password2": "Senha-Segura-Cadastro-2026!",
+                "terms_accepted": "on",
+            },
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(
+            response.json()["redirect_url"],
+            reverse("accounts:email-verification-sent"),
+        )
+        self.assertTrue(
+            get_user_model().objects.filter(email="beatriz.ajax@example.com").exists()
+        )
+
     def test_signup_page_groups_fields_and_links_legal_documents(self):
         response = self.client.get(reverse("accounts:signup-institution"))
 
@@ -108,6 +158,8 @@ class SignupFlowTests(TestCase):
         self.assertContains(response, "Acesso")
         self.assertContains(response, reverse("core:terms"))
         self.assertContains(response, reverse("core:privacy"))
+        self.assertContains(response, "data-signup-alert")
+        self.assertContains(response, 'data-field-feedback-container="id_email"')
 
     def test_signup_fields_render_limits_and_mask_contract(self):
         response = self.client.get(reverse("accounts:signup-institution"))

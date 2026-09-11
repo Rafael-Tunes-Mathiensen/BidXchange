@@ -48,6 +48,8 @@
           <div class="alert alert-danger auth-alert" role="alert">{{ form.non_field_errors }}</div>
         {% endif %}
 
+        <div class="alert alert-danger auth-alert auth-signup-alert" role="alert" tabindex="-1" hidden data-signup-alert></div>
+
         <form class="auth-form auth-form--signup d-grid gap-3" method="post" novalidate data-signup-form data-signup-kind="{{ account_label|lower }}">
           {% csrf_token %}
           <fieldset class="auth-form-section">
@@ -133,7 +135,7 @@
               Li e aceito os <a href="{% url 'core:terms' %}" target="_blank" rel="noopener">Termos de Uso</a>
               e a <a href="{% url 'core:privacy' %}" target="_blank" rel="noopener">Política de Privacidade</a>.
             </label>
-            {% if form.terms_accepted.errors %}<div id="{{ form.terms_accepted.auto_id }}_error">{% for error in form.terms_accepted.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>{% endif %}
+            <div id="{{ form.terms_accepted.auto_id }}_error" data-field-feedback-container="{{ form.terms_accepted.id_for_label }}">{% for error in form.terms_accepted.errors %}<p class="field-error" data-field-error-for="{{ form.terms_accepted.id_for_label }}">{{ error }}</p>{% endfor %}</div>
             </div>
           </div>
           <p class="auth-form-note">Ao concluir, você será o administrador principal da organização.</p>
