@@ -128,7 +128,9 @@ class SignupView(FormView):
                         for field, errors in form.errors.items()
                         if field != "__all__"
                     },
-                    "non_field_errors": [str(error) for error in form.non_field_errors()],
+                    "non_field_errors": [
+                        str(error) for error in form.non_field_errors()
+                    ],
                 },
                 status=422,
             )
@@ -169,7 +171,10 @@ class SignupView(FormView):
                 "Conta criada. Enviamos um link para confirmar seu e-mail.",
             )
         if self.expects_json():
-            return JsonResponse({"redirect_url": str(self.get_success_url())}, status=201)
+            return JsonResponse(
+                {"redirect_url": str(self.get_success_url())},
+                status=201,
+            )
         return super().form_valid(form)
 
 
