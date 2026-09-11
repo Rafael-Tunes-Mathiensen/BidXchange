@@ -1,5 +1,25 @@
 # Histórico de versões
 
+## 1.2.0 — 2026-09-11
+
+- Guia a criação de cotações em etapas, com progresso persistido no navegador,
+  validação por etapa e retomada segura de rascunhos.
+- Padroniza a interface pública e autenticada com Bootstrap 5.3.8 local,
+  preservando o design editorial, a acessibilidade e o funcionamento sem CDN.
+- Melhora a página de confirmação de e-mail e a continuidade do cadastro.
+- Adiciona verificação front-end ao cadastro, mantendo os formulários Django
+  como fonte definitiva das regras.
+- Amplia a cobertura automatizada do assistente de cotação, dos componentes de
+  interface e dos fluxos de cadastro.
+
+### Atualização
+
+A versão não acrescenta migrations nem novas variáveis de ambiente. O frontend
+passa a usar os artefatos Bootstrap versionados em `static/ui/vendor/bootstrap/`;
+eles devem permanecer sincronizados com as fontes em `frontend/ui/`. Siga o
+fluxo de produção documentado em
+[docs/VERCEL_DEPLOY.md](docs/VERCEL_DEPLOY.md).
+
 ## 1.1.0 — 2026-09-05
 
 - Separa consultas reutilizáveis e workflows de cadastro, convites, perfil,
