@@ -1341,6 +1341,13 @@ textarea).auth-character-limit-rejected,
   font-size: 0.78rem;
 }
 
+.auth-signup-alert {
+  border-color: var(--danger, #b42318);
+  color: var(--danger, #b42318);
+  background: #fff1f0;
+  font-weight: 700;
+}
+
 .auth-switch {
   margin: 1.8rem 0 0;
   padding-top: 1.5rem;

@@ -8,7 +8,7 @@ from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse, reverse_lazy
 from django.utils.decorators import method_decorator
@@ -114,6 +114,28 @@ class SignupView(FormView):
         )
         return context
 
+    def expects_json(self):
+        """Identifique o envio assíncrono sem alterar o fallback HTML."""
+
+        return self.request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+    def form_invalid(self, form):
+        if self.expects_json():
+            return JsonResponse(
+                {
+                    "errors": {
+                        field: [str(error) for error in errors]
+                        for field, errors in form.errors.items()
+                        if field != "__all__"
+                    },
+                    "non_field_errors": [
+                        str(error) for error in form.non_field_errors()
+                    ],
+                },
+                status=422,
+            )
+        return super().form_invalid(form)
+
     def form_valid(self, form):
         try:
             user = register_organization(
@@ -147,6 +169,11 @@ class SignupView(FormView):
             messages.success(
                 self.request,
                 "Conta criada. Enviamos um link para confirmar seu e-mail.",
+            )
+        if self.expects_json():
+            return JsonResponse(
+                {"redirect_url": str(self.get_success_url())},
+                status=201,
             )
         return super().form_valid(form)
 
