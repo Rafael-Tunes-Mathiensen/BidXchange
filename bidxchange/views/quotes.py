@@ -1,7 +1,11 @@
 """Fluxos persistentes de publicação e acompanhamento de cotações."""
 
+from urllib.parse import urlencode
+from uuid import UUID
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core import signing
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import redirect
@@ -11,7 +15,7 @@ from django.views import View
 from accounts.membership import get_active_membership
 from accounts.models import Organization, OrganizationMembership
 from bidxchange.forms.proposals import ProposalForm
-from bidxchange.forms.quotes import QuoteForm
+from bidxchange.forms.quotes import QuoteForm, QuoteWizardForm
 from bidxchange.models import Quote
 from bidxchange.policies.quotes import can_create_quote, can_manage_quote
 from bidxchange.presentation import format_brl
@@ -20,6 +24,8 @@ from bidxchange.routing import workspace_reverse
 from bidxchange.selectors import quotes as quote_selector
 from bidxchange.services import quotes as quote_service
 from bidxchange.views.workspace import WorkspaceView
+
+QUOTE_WIZARD_SIGNING_SALT = "bidxchange.quote-wizard"
 
 
 class QuoteListView(WorkspaceView):
@@ -78,10 +84,10 @@ class QuoteListView(WorkspaceView):
 
 
 class QuoteCreateView(WorkspaceView):
-    template_name = "bidxchange/quotes/form.html"
+    template_name = "bidxchange/institution/quotes/create.html"
     active_section = "quotes"
     page_title = "Nova cotação"
-    page_description = "Defina escopo, prazo e condições comerciais objetivas."
+    page_description = "Organize sua necessidade, passo a passo."
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -93,12 +99,54 @@ class QuoteCreateView(WorkspaceView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["form"] = kwargs.get("form", QuoteForm())
+        form = kwargs.get("form", QuoteWizardForm())
+        organization_id = self.request.POST.get(
+            "wizard_organization_id", str(self.membership.organization_id)
+        )
+        try:
+            storage_organization_id = str(UUID(organization_id))
+        except (ValueError, TypeError, AttributeError):
+            storage_key = ""
+        else:
+            storage_key = (
+                f"bidxchange:quote-wizard:v1:{self.request.user.pk}:"
+                f"{storage_organization_id}"
+            )
+        context.update(
+            {
+                "form": form,
+                "wizard_storage_key": storage_key,
+                "wizard_organization_id": organization_id,
+                "wizard_is_bound": form.is_bound,
+                "wizard_draft_id": self.request.POST.get("wizard_draft_id", ""),
+            }
+        )
         return context
 
     def post(self, request, *args, **kwargs):
-        form = QuoteForm(request.POST)
-        if not form.is_valid():
+        form = QuoteWizardForm(request.POST)
+        is_valid = form.is_valid()
+        draft_id = request.POST.get("wizard_draft_id", "")
+        if draft_id:
+            try:
+                draft_id = str(UUID(draft_id))
+            except (ValueError, TypeError, AttributeError):
+                form.add_error(
+                    None,
+                    "Não foi possível identificar este progresso. "
+                    "Revise os campos e tente enviar a cotação novamente.",
+                )
+        organization_id = request.POST.get("wizard_organization_id")
+        if organization_id is not None and organization_id != str(
+            self.membership.organization_id
+        ):
+            form.add_error(
+                None,
+                "A organização ativa mudou durante o preenchimento. "
+                "Volte à organização em que iniciou esta cotação antes de enviá-la. "
+                "Os campos preenchidos foram preservados.",
+            )
+        if not is_valid or form.errors:
             return self.render_to_response(self.get_context_data(form=form))
 
         quote = quote_service.create_quote(
@@ -108,16 +156,29 @@ class QuoteCreateView(WorkspaceView):
             publish=request.POST.get("action") != "draft",
             ip_address=request.META.get("REMOTE_ADDR") or None,
         )
-
         messages.success(
             request,
             "Cotação salva como rascunho."
             if quote.status == Quote.Status.DRAFT
             else "Cotação publicada e aberta para propostas.",
         )
-        return redirect(
-            self.workspace_reverse("quote-detail", kwargs={"quote_id": quote.pk})
+        redirect_url = self.workspace_reverse(
+            "quote-detail", kwargs={"quote_id": quote.pk}
         )
+        if draft_id:
+            completion = signing.dumps(
+                {
+                    "user_id": str(request.user.pk),
+                    "organization_id": str(self.membership.organization_id),
+                    "quote_id": str(quote.pk),
+                    "draft_id": draft_id,
+                },
+                salt=QUOTE_WIZARD_SIGNING_SALT,
+            )
+            redirect_url = (
+                f"{redirect_url}?{urlencode({'wizard_completed': completion})}"
+            )
+        return redirect(redirect_url)
 
 
 class QuoteDetailView(WorkspaceView):
@@ -143,6 +204,13 @@ class QuoteDetailView(WorkspaceView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        completed_draft_id = self.get_completed_draft_id()
+        if completed_draft_id:
+            context["quote_wizard_completed_key"] = (
+                f"bidxchange:quote-wizard:v1:{self.request.user.pk}:"
+                f"{self.membership.organization_id}"
+            )
+            context["quote_wizard_completed_draft_id"] = completed_draft_id
         organization = self.membership.organization
         is_institution = organization.kind == Organization.Kind.INSTITUTION
         detail_state = quote_selector.get_quote_detail_state(
@@ -218,6 +286,34 @@ class QuoteDetailView(WorkspaceView):
             }
         )
         return context
+
+    def get_completed_draft_id(self):
+        token = self.request.GET.get("wizard_completed")
+        if not token:
+            return None
+        try:
+            completion = signing.loads(
+                token, salt=QUOTE_WIZARD_SIGNING_SALT, max_age=86400
+            )
+        except (signing.BadSignature, ValueError):
+            return None
+        expected_scope = {
+            "user_id": str(self.request.user.pk),
+            "organization_id": str(self.membership.organization_id),
+            "quote_id": str(self.quote.pk),
+        }
+        if (
+            not isinstance(completion, dict)
+            or self.quote.institution_id != self.membership.organization_id
+            or any(
+                completion.get(key) != value for key, value in expected_scope.items()
+            )
+        ):
+            return None
+        try:
+            return str(UUID(completion.get("draft_id")))
+        except (ValueError, TypeError, AttributeError):
+            return None
 
 
 class QuoteUpdateView(WorkspaceView):

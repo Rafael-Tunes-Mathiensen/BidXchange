@@ -129,6 +129,20 @@ O sistema deve evitar tanto o aspecto genérico de SaaS com néon, gradientes e 
 - A comparação de propostas assume a forma de livro-caixa auditável: critérios ponderados, limites objetivos pessoais, anatomia da pontuação e ordem recomendada aparecem antes da matriz completa.
 - A matriz detalhada permanece fechada por padrão e abre sob demanda. Pesos e limites pertencem ao usuário e ficam no navegador; ao selecionar uma proposta, um retrato da análise, pontuações, ordem, usuário e horário é preservado no histórico de auditoria. A recomendação nunca substitui a decisão humana.
 
+### Integração Bootstrap aplicada em setembro de 2026
+
+- Bootstrap 5.3.8 fornece grades, formulários, botões, tabelas, badges, alertas e
+  navegação, com a paleta definida em `frontend/ui/_tokens.scss`.
+- O tema preserva carvão, papel mineral, Azul Decisão, serifa nos títulos e quinas
+  retas. A adoção de componentes não deve introduzir cores, raios ou sombras do
+  tema padrão que concorram com essa identidade.
+- CSS autoral concentra-se na hierarquia editorial, pilha de documentos,
+  comparações e composições do produto. Espaço, alinhamento e estados comuns usam
+  componentes e utilitários compartilhados.
+- Menus offcanvas e alertas dispensáveis mantêm foco e comportamento de teclado;
+  instruções de campo e erros continuam renderizados pelo servidor.
+- As ilustrações existentes e suas atribuições permanecem no contexto original.
+
 ## Colors
 
 A paleta combina carvão e papel mineral com um azul institucional raro; cores semânticas são dessaturadas para informar sem competir com a decisão principal.
@@ -191,11 +205,16 @@ Preservar a relação serifa/sem serifa, mas avaliar uma dupla profissional carr
 
 ## Layout
 
-A experiência interna usa uma barra lateral persistente de 304 px, uma barra superior de 64 px e uma área de trabalho fluida com limite amplo. A landing page trabalha com composições assimétricas, grandes títulos e blocos documentais; telas operacionais usam grades, tabelas e agrupamentos alinhados.
+A experiência interna usa uma barra lateral persistente de 272 px, uma barra superior de 64 px e uma área de trabalho fluida com limite amplo. A landing page trabalha com composições assimétricas, grandes títulos e blocos documentais; telas operacionais usam grades, tabelas e agrupamentos alinhados.
 
 O ritmo deve partir de espaços curtos dentro de controles, médios entre elementos relacionados e amplos entre seções. Bordas e alinhamento fazem parte da estrutura: métricas, formulários e tabelas devem compartilhar eixos, evitando cartões soltos sem relação espacial.
 
-Nos breakpoints já utilizados — 1100, 1050, 900, 760, 680 e 520 px — colunas devem se empilhar, ações devem continuar próximas do conteúdo que afetam e a navegação deve reduzir sua presença sem esconder funções críticas. Em telas estreitas, prioridade e sequência importam mais que preservar a composição do desktop.
+Grades e utilitários novos seguem os breakpoints do Bootstrap: 576, 768, 992,
+1200 e 1400 px. A navegação pública e a navegação interna abrem em offcanvas
+abaixo de 992 px. Composições autorais, como a pilha documental e a tela de
+acesso, ainda podem manter ajustes específicos quando necessários para preservar
+sua proporção. Em telas estreitas, colunas se empilham e ações permanecem junto
+ao conteúdo que afetam; prioridade e sequência orientam a composição.
 
 ### Evolução recomendada
 
@@ -270,14 +289,18 @@ A pilha de documentos da landing page é o componente de assinatura. Ela represe
 
 ### Evolução recomendada
 
-Unificar os estilos de autenticação com os tokens editoriais ativos; hoje há uma camada histórica mais brilhante e arredondada competindo com o sistema vigente. Unificar também duração e curva das transições, mantendo movimentos curtos em controles e permitindo movimentos mais lentos apenas na narrativa pública.
+A autenticação e a área interna compartilham os controles Bootstrap temáticos,
+com paleta editorial e quinas retas. Novos controles devem usar essa base e seus
+utilitários antes de acrescentar CSS próprio. Manter movimentos curtos em
+controles e reservar animação autoral à narrativa pública.
 
 ## Ilustrações externas e atribuição
 
 - Ilustrações gratuitas do Storyset devem ser armazenadas localmente e manter a atribuição exigida pela licença.
-- O crédito não deve competir visualmente com a ilustração. Ele aparece de forma discreta no rodapé somente das páginas que efetivamente renderizam um recurso Storyset.
-- Nessas páginas, sobrescrever o bloco Django `footer` e incluir `accounts/partials/footer.html` com `storyset_credit=True`. Páginas sem Storyset usam o footer padrão e não exibem o crédito.
+- O crédito não deve competir visualmente com a ilustração. Ele aparece de forma discreta ao final somente das páginas que efetivamente renderizam um recurso Storyset.
+- Nas páginas com rodapé público, sobrescrever o bloco Django `footer` e incluir `accounts/partials/footer.html` com `storyset_credit=True`. Páginas sem Storyset usam o footer padrão e não exibem o crédito.
 - O texto padrão é “Ilustrações de tecnologia por Storyset”, com link para `https://storyset.com/technology`.
+- Em páginas de trabalho sem rodapé público, como o assistente de nova cotação, exibir “Ilustrações por Storyset” discretamente ao final do conteúdo, com link para `https://storyset.com`, somente quando houver ilustrações Storyset na página.
 - Uma licença Premium só dispensa a atribuição quando houver evidência de que o recurso foi baixado durante uma assinatura válida; documentar essa evidência antes de remover o crédito.
 
 ## Do's and Don'ts

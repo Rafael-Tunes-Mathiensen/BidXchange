@@ -27,6 +27,6 @@
   <h2>{{ empty_title|default:"Nada por aqui ainda" }}</h2>
   <p class="empty-state__description">{{ empty_message }}</p>
   {% if empty_action_url and empty_action_label %}
-    <a class="button button--small" href="{{ empty_action_url }}">{{ empty_action_label }}</a>
+    <a class="btn btn-primary btn-sm" href="{{ empty_action_url }}">{{ empty_action_label }}</a>
   {% endif %}
 </div>

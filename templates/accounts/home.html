@@ -5,8 +5,8 @@
 {% block body_class %}landing-page{% endblock %}
 
 {% block extra_styles %}
-  <link rel="stylesheet" href="{% static 'css/core.css' %}?v=20260823-delight">
-  <link rel="stylesheet" href="{% static 'css/home.css' %}?v=20260825-full-width-header">
+  <link rel="stylesheet" href="{% static 'bidxchange/css/core.css' %}">
+  <link rel="stylesheet" href="{% static 'accounts/css/home.css' %}">
 {% endblock %}
 
 {% block page %}
@@ -20,13 +20,13 @@
         <h1 id="hero-title">Decidir melhor e<br /><em>economizar.</em></h1>
         <p class="hero-description">Organize demandas e propostas em um só lugar, com clareza para quem compra e
           oportunidade para quem fornece.</p>
-        <div class="hero-actions">
+        <div class="hero-actions d-flex flex-wrap align-items-center gap-4">
           {% if user.is_authenticated %}
-            <a class="primary-action" href="{% url 'core:workspace-entry' %}">{% if user.is_staff %}Acessar o Admin{% else %}Acessar o painel{% endif %} <span>{% include "accounts/partials/icon.html" with icon="arrow" %}</span></a>
-            {% if not user.is_staff %}<a class="secondary-action" href="{% url 'core:workspace-quotes' %}">Ver cotações</a>{% endif %}
+            <a class="btn btn-primary landing-action d-inline-flex align-items-center gap-3" href="{% url 'core:workspace-entry' %}">{% if user.is_staff %}Acessar o Admin{% else %}Acessar o painel{% endif %} <span>{% include "accounts/partials/icon.html" with icon="arrow" %}</span></a>
+            {% if not user.is_staff %}<a class="btn btn-link landing-secondary" href="{% url 'core:workspace-quotes' %}">Ver cotações</a>{% endif %}
           {% else %}
-            <a class="primary-action" href="{% url 'accounts:signup' %}">Começar uma cotação <span>{% include "accounts/partials/icon.html" with icon="arrow" %}</span></a>
-            <a class="secondary-action" href="{% url 'accounts:login' %}">Já tenho uma conta</a>
+            <a class="btn btn-primary landing-action d-inline-flex align-items-center gap-3" href="{% url 'accounts:signup' %}">Começar uma cotação <span>{% include "accounts/partials/icon.html" with icon="arrow" %}</span></a>
+            <a class="btn btn-link landing-secondary" href="{% url 'accounts:login' %}">Já tenho uma conta</a>
           {% endif %}
         </div>
       </div>
@@ -107,15 +107,15 @@
     </div>
   </section>
 
-  <section class="audiences" id="para-quem" aria-label="Públicos do BidXchange">
-    <article class="audience" data-reveal><span class="audience-label">PARA INSTITUIÇÕES</span>
+  <section class="audiences row g-0" id="para-quem" aria-label="Públicos do BidXchange">
+    <article class="audience col-12 col-lg-6" data-reveal><span class="audience-label">PARA INSTITUIÇÕES</span>
       <h2>Compras mais claras e organizadas.</h2>
       <div class="audience-bottom">
         <p>Centralize cotações, compare fornecedores e envolva sua equipe.</p><a class="audience-arrow"
           href="{% url 'accounts:signup-institution' %}" aria-label="Cadastrar instituição">{% include "accounts/partials/icon.html" with icon="arrow" %}</a>
       </div>
     </article>
-    <article class="audience" data-reveal><span class="audience-label">PARA FORNECEDORES</span>
+    <article class="audience col-12 col-lg-6" data-reveal><span class="audience-label">PARA FORNECEDORES</span>
       <h2>Oportunidades mais próximas.</h2>
       <div class="audience-bottom">
         <p>Encontre demandas aderentes e envie propostas com simplicidade.</p><a class="audience-arrow"
@@ -127,15 +127,15 @@
   <section class="closing" data-reveal aria-labelledby="closing-title">
     <div class="closing-inner">
       <p class="eyebrow">Sua próxima cotação</p>
-      <h2 id="closing-title">Comece com <em>clareza.</em></h2><a class="primary-action" href="{% url 'accounts:signup' %}">Criar
+      <h2 id="closing-title">Comece com <em>clareza.</em></h2><a class="btn btn-primary landing-action d-inline-flex align-items-center gap-3" href="{% url 'accounts:signup' %}">Criar
         uma conta <span>{% include "accounts/partials/icon.html" with icon="arrow" %}</span></a>
     </div>
   </section>
   </main>
 
-  <footer><a href="#inicio"><img src="{% static 'images/IconeEtextoEstilizadoBranco.svg' %}"
+  <footer><a href="#inicio"><img src="{% static 'accounts/images/IconeEtextoEstilizadoBranco.svg' %}"
         alt="BidXchange" width="210" height="210" /></a><span>BIDXCHANGE · COTAÇÕES INSTITUCIONAIS</span><a href="{% url 'core:support' %}">SUPORTE</a>
   </footer>
 
-  <script src="{% static 'js/home.js' %}?v=20260827-unified-header" defer></script>
+  <script src="{% static 'accounts/js/home.js' %}" defer></script>
 {% endblock %}

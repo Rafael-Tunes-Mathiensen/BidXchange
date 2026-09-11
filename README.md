@@ -143,7 +143,8 @@ O BidXchange está sendo desenvolvido utilizando as seguintes tecnologias:
 ### Front-end
 
 - HTML5
-- CSS3
+- CSS3 e Sass
+- Bootstrap 5.3.8 com tema editorial e distribuição local
 - JavaScript
 
 ### Banco de Dados
@@ -184,7 +185,9 @@ BidXchange/
 ├── bidxchange/
 ├── config/
 ├── docs/
+├── frontend/
 ├── requirements/
+├── static/ui/
 ├── templates/
 ├── compose.yaml
 ├── manage.py
@@ -192,9 +195,15 @@ BidXchange/
 └── README.md
 ```
 
-Os templates ficam em `templates/accounts/` e `templates/bidxchange/`. Os
-estáticos ficam dentro de cada app em `static/css`, `static/js` e, quando
-necessário, `static/images`; `collectstatic` reúne as fontes para implantação.
+Os templates ficam em `templates/accounts/`, `templates/bidxchange/` e
+`templates/ui/`. Recursos compartilhados ficam em `static/ui/`; os recursos
+dos apps usam `accounts/static/accounts/` e `bidxchange/static/bidxchange/`.
+`collectstatic` reúne essas fontes para implantação.
+
+O Bootstrap é compilado localmente com `npm ci` e `npm run build:ui`.
+A distribuição versionada preserva a paleta e a tipografia do produto, sem CDN.
+Veja o fluxo de atualização e validação em
+[Desenvolvimento](docs/DEVELOPMENT.md#frontend-e-bootstrap).
 
 ---
 

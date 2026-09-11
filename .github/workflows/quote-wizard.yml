@@ -1,0 +1,51 @@
+name: Quote Wizard CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - package.json
+      - package-lock.json
+      - bidxchange/static/bidxchange/js/quote-wizard.js
+      - static/ui/js/interactions.js
+      - templates/bidxchange/institution/quotes/create.html
+      - templates/bidxchange/quotes/wizard_field.html
+      - templates/bidxchange/quotes/detail.html
+      - bidxchange/tests/js/quote_wizard.test.cjs
+      - .github/workflows/quote-wizard.yml
+  push:
+    branches: [develop, main]
+    paths:
+      - package.json
+      - package-lock.json
+      - bidxchange/static/bidxchange/js/quote-wizard.js
+      - static/ui/js/interactions.js
+      - templates/bidxchange/institution/quotes/create.html
+      - templates/bidxchange/quotes/wizard_field.html
+      - templates/bidxchange/quotes/detail.html
+      - bidxchange/tests/js/quote_wizard.test.cjs
+      - .github/workflows/quote-wizard.yml
+
+permissions:
+  contents: read
+
+jobs:
+  quote-wizard:
+    name: Quote wizard regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.15.0"
+          cache: npm
+      - name: Install locked frontend dependencies
+        run: npm ci
+      - name: Verify quote wizard
+        run: |
+          node --check bidxchange/static/bidxchange/js/quote-wizard.js
+          node --check static/ui/js/interactions.js
+          node --test bidxchange/tests/js/quote_wizard.test.cjs

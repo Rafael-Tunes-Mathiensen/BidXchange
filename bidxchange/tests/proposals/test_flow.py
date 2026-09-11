@@ -61,7 +61,7 @@ class MarketplaceFlowTests(TestCase):
             slug="categoria-fluxo",
         )
 
-    def test_quote_validation_feedback_is_rendered_below_its_field_row(self):
+    def test_quote_validation_feedback_is_associated_with_its_field(self):
         self.client.force_login(self.institution_user)
 
         response = self.client.post(
@@ -80,8 +80,10 @@ class MarketplaceFlowTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "form-field-row__feedback--quote")
-        self.assertContains(response, 'class="form-field-row__feedback-cell"')
+        self.assertContains(response, 'id="id_closes_at_errors"')
+        self.assertContains(
+            response, 'aria-describedby="id_closes_at_helptext id_closes_at_errors"'
+        )
         self.assertContains(response, 'data-field-error-for="id_closes_at"')
 
     def test_quote_proposal_selection_and_chat_flow(self):

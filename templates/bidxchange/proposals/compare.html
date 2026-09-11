@@ -4,14 +4,15 @@
 {% block title %}Comparar propostas | BidXchange{% endblock %}
 
 {% block extra_scripts %}
-  <script src="{% static 'js/comparison.js' %}?v=20260823-delight" defer></script>
+  <script src="{% static 'bidxchange/js/comparison.js' %}" defer></script>
 {% endblock %}
 
 {% block workspace_content %}
-  <nav class="breadcrumbs" aria-label="Navegação estrutural">
-    <a href="{% url 'institution:quote-detail' quote.id %}">{{ quote.code }}</a>
-    <span aria-hidden="true">/</span>
-    <span aria-current="page">Comparação</span>
+  <nav aria-label="Navegação estrutural">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'institution:quote-detail' quote.id %}">{{ quote.code }}</a></li>
+      <li class="breadcrumb-item active" aria-current="page">Comparação</li>
+    </ol>
   </nav>
 
   <header class="page-heading comparison-heading">
@@ -21,7 +22,7 @@
       <p>{{ page_description }}</p>
     </div>
     {% if can_select and proposals %}
-      <a class="button button--secondary" href="{{ poll_create_url }}">Iniciar votação</a>
+      <a class="btn btn-outline-secondary" href="{{ poll_create_url }}">Iniciar votação</a>
     {% endif %}
   </header>
 
@@ -41,7 +42,7 @@
 
       <div class="criteria-grid">
         <article class="criterion-card" data-criterion="invoice">
-          <div class="criterion-card__heading">
+          <div class="criterion-card__heading d-flex align-items-center gap-3">
             <span class="criterion-icon" aria-hidden="true">NF</span>
             <div>
               <strong>Documento fiscal</strong>
@@ -51,21 +52,21 @@
           </div>
           <label>
             Importância
-            <select data-criterion-weight="invoice" aria-label="Importância de documento fiscal">
+            <select class="form-select" data-criterion-weight="invoice" aria-label="Importância de documento fiscal">
               <option value="3" selected>Máxima</option>
               <option value="2">Alta</option>
               <option value="1">Média</option>
               <option value="0">Ignorar</option>
             </select>
           </label>
-          <label class="criterion-constraint criterion-constraint--checkbox">
-            <input type="checkbox" data-constraint-invoice aria-label="Exigir emissão de nota fiscal" checked>
+          <label class="criterion-constraint criterion-constraint--checkbox form-check d-flex align-items-center gap-2 p-0">
+            <input class="form-check-input m-0" type="checkbox" data-constraint-invoice aria-label="Exigir emissão de nota fiscal" checked>
             <span>Exigir nota fiscal</span>
           </label>
         </article>
 
         <article class="criterion-card" data-criterion="price">
-          <div class="criterion-card__heading">
+          <div class="criterion-card__heading d-flex align-items-center gap-3">
             <span class="criterion-icon" aria-hidden="true">R$</span>
             <div>
               <strong>Melhor preço</strong>
@@ -75,7 +76,7 @@
           </div>
           <label>
             Importância
-            <select data-criterion-weight="price" aria-label="Importância de melhor preço">
+            <select class="form-select" data-criterion-weight="price" aria-label="Importância de melhor preço">
               <option value="3">Máxima</option>
               <option value="2" selected>Alta</option>
               <option value="1">Média</option>
@@ -84,13 +85,13 @@
           </label>
           <label class="criterion-constraint">
             Valor máximo <span class="criterion-constraint__optional">(opcional)</span>
-            <input type="number" min="0.01" step="0.01" inputmode="decimal" data-constraint-max-amount aria-describedby="max-amount-help" placeholder="Ex.: 15000,00">
+            <input class="form-control" type="number" min="0.01" step="0.01" inputmode="decimal" data-constraint-max-amount aria-describedby="max-amount-help" placeholder="Ex.: 15000,00">
             <small id="max-amount-help">Retira apenas propostas acima desse teto.</small>
           </label>
         </article>
 
         <article class="criterion-card" data-criterion="delivery">
-          <div class="criterion-card__heading">
+          <div class="criterion-card__heading d-flex align-items-center gap-3">
             <span class="criterion-icon" aria-hidden="true">{% include "accounts/partials/icon.html" with icon="delivery" %}</span>
             <div>
               <strong>Entrega mais rápida</strong>
@@ -100,7 +101,7 @@
           </div>
           <label>
             Importância
-            <select data-criterion-weight="delivery" aria-label="Importância de entrega mais rápida">
+            <select class="form-select" data-criterion-weight="delivery" aria-label="Importância de entrega mais rápida">
               <option value="3">Máxima</option>
               <option value="2">Alta</option>
               <option value="1" selected>Média</option>
@@ -109,7 +110,7 @@
           </label>
           <label class="criterion-constraint">
             Entrega até <span class="criterion-constraint__optional">(opcional)</span>
-            <input type="date" data-constraint-delivery-by aria-describedby="delivery-by-help">
+            <input class="form-control" type="date" data-constraint-delivery-by aria-describedby="delivery-by-help">
             <small id="delivery-by-help">Retira apenas propostas com entrega posterior.</small>
           </label>
         </article>
@@ -123,7 +124,7 @@
             <small data-preference-status-detail>Salva somente neste navegador; ao selecionar, um retrato será registrado na auditoria.</small>
           </span>
         </p>
-        <button class="text-button" type="button" data-reset-ranking>Restaurar critérios sugeridos</button>
+        <button class="btn btn-link btn-sm" type="button" data-reset-ranking>Restaurar critérios sugeridos</button>
       </div>
     </section>
 
@@ -154,7 +155,7 @@
         {% for proposal in proposals %}
           <article class="proposal-rank-card" data-proposal-card="{{ proposal.id }}"
             aria-labelledby="proposal-card-title-{{ proposal.id }}">
-            <div class="proposal-rank-card__topline">
+            <div class="proposal-rank-card__topline d-flex align-items-center justify-content-between gap-2">
               <span class="proposal-rank-card__position" data-rank-position>—</span>
               <span class="proposal-rank-card__score" data-rank-score>Calculando…</span>
             </div>
@@ -170,19 +171,19 @@
               <div><dt>Nota fiscal</dt><dd>{% if proposal.issues_tax_document %}Emite{% else %}Não emite{% endif %}</dd></div>
             </dl>
             <p class="proposal-requirement-status" data-requirement-status></p>
-            <div class="proposal-rank-card__actions">
-              <a class="row-action" href="{% url 'institution:proposal-detail' proposal.id %}"
+            <div class="proposal-rank-card__actions d-flex align-items-center justify-content-between gap-3 mt-auto">
+              <a class="btn btn-link btn-sm" href="{% url 'institution:proposal-detail' proposal.id %}"
                 aria-label="Ver detalhes da proposta de {{ proposal.supplier }}">Ver detalhes</a>
               {% if can_select and proposal.status == "ACTIVE" %}
                 <button
-                  class="button button--small"
+                  class="btn btn-primary btn-sm"
                   type="button"
                   data-select-proposal="{{ proposal.id }}"
                   data-select-url="{% url 'institution:proposal-select' proposal.id %}"
                   aria-label="Selecionar a proposta de {{ proposal.supplier }}"
                 >Selecionar</button>
               {% elif proposal.status == "SELECTED" %}
-                <span class="status-badge status-badge--success">Selecionada</span>
+                <span class="badge status-badge--success">Selecionada</span>
               {% endif %}
             </div>
           </article>
@@ -206,8 +207,8 @@
           </div>
           <p>As colunas seguem a ordem do ranking acima.</p>
         </header>
-        <div class="table-scroll" tabindex="0" aria-label="Matriz completa de propostas; deslize horizontalmente para ver todas as colunas">
-          <table class="data-table compare-table">
+        <div class="table-responsive" tabindex="0" aria-label="Matriz completa de propostas; deslize horizontalmente para ver todas as colunas">
+          <table class="table table-hover align-middle mb-0 compare-table">
           <thead>
             <tr>
               <th scope="col">Critério</th>
@@ -246,18 +247,18 @@
               <th scope="row">Ação</th>
               {% for proposal in proposals %}
                 <td data-proposal-column="{{ proposal.id }}">
-                  <a class="row-action" href="{% url 'institution:proposal-detail' proposal.id %}"
+                  <a class="btn btn-link btn-sm" href="{% url 'institution:proposal-detail' proposal.id %}"
                     aria-label="Ver detalhes da proposta de {{ proposal.supplier }}">Detalhes</a>
                   {% if can_select and proposal.status == "ACTIVE" %}
                     <button
-                      class="button button--small"
+                      class="btn btn-primary btn-sm"
                       type="button"
                       data-select-proposal="{{ proposal.id }}"
                       data-select-url="{% url 'institution:proposal-select' proposal.id %}"
                       aria-label="Selecionar a proposta de {{ proposal.supplier }}"
                     >Selecionar</button>
                   {% elif proposal.status == "SELECTED" %}
-                    <span class="status-badge status-badge--success">Selecionada</span>
+                    <span class="badge status-badge--success">Selecionada</span>
                   {% endif %}
                 </td>
               {% endfor %}
@@ -271,11 +272,7 @@
     {% if can_select %}
       <dialog class="selection-dialog" data-selection-dialog aria-labelledby="selection-dialog-title">
         <form method="dialog" class="selection-dialog__close-form">
-          <button type="submit" aria-label="Fechar confirmação">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
-              <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
-          </button>
+          <button class="btn-close" type="submit" aria-label="Fechar confirmação"></button>
         </form>
         <div class="selection-dialog__icon" aria-hidden="true">{% include "accounts/partials/icon.html" with icon="check" %}</div>
         <p class="eyebrow">Decisão final</p>
@@ -297,9 +294,9 @@
           {% csrf_token %}
           <input type="hidden" name="confirm_selection" value="1">
           <input type="hidden" name="decision_context" data-decision-context value="">
-          <div class="selection-dialog__actions">
-            <button class="button button--secondary" type="button" data-cancel-selection>Revisar comparação</button>
-            <button class="button" type="submit">Sim, selecionar proposta</button>
+          <div class="selection-dialog__actions d-flex flex-column flex-sm-row justify-content-end gap-2">
+            <button class="btn btn-outline-secondary" type="button" data-cancel-selection>Revisar comparação</button>
+            <button class="btn btn-primary" type="submit">Sim, selecionar proposta</button>
           </div>
         </form>
       </dialog>

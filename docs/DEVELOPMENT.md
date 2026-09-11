@@ -3,6 +3,8 @@
 O BidXchange usa Python 3.12, 3.13 ou 3.14, Django 6.0.7 e PostgreSQL 18 em
 todos os ambientes. O PostgreSQL local é executado em um contêiner para que o
 esquema testado durante o desenvolvimento seja equivalente ao de produção.
+O frontend usa Node.js 24 e npm para compilar a distribuição local de
+Bootstrap 5.3.8; as versões das dependências estão fixadas em `package-lock.json`.
 
 ## Primeiro uso no Windows (PowerShell)
 
@@ -12,6 +14,8 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements/development.txt
+npm ci
+npm run build:ui
 Copy-Item .env.example .env
 python manage.py migrate
 python manage.py createsuperuser
@@ -37,6 +41,58 @@ Quando uma versão estiver pronta, abra uma pull request de `develop` para
 
 O servidor de desenvolvimento estará em `http://127.0.0.1:8000/`. O comando
 `runserver` é exclusivamente local.
+
+## Frontend e Bootstrap
+
+O tema mantém a identidade editorial: carvão, papel mineral, Azul Decisão,
+títulos serifados e quinas retas. `frontend/ui/_tokens.scss` concentra a paleta
+que alimenta o Bootstrap e as variáveis consumidas pelo CSS do projeto.
+`frontend/ui/bootstrap.scss` seleciona os componentes e configura o tema;
+`frontend/ui/bootstrap.js` inclui somente os plugins Alert e Offcanvas.
+
+Ao alterar tokens, componentes, classes em templates ou classes geradas pelo
+JavaScript, atualize a distribuição local:
+
+```powershell
+npm ci
+npm run build:ui
+npm run check:ui
+npm run lint:styles
+npm run test:ui
+```
+
+O build usa Sass para CSS, esbuild para JavaScript e PurgeCSS para retirar
+seletores Bootstrap não utilizados. A leitura de templates, widgets e scripts,
+com uma lista explícita de estados dinâmicos preservados, determina o CSS final.
+Se um novo estado ou nome de classe for montado dinamicamente, confira sua
+presença na distribuição e ajuste a configuração em `frontend/build.mjs` quando
+necessário. O CSS próprio não passa por essa remoção.
+
+Os arquivos compilados e a licença ficam versionados em
+`static/ui/vendor/bootstrap/`. Edite as fontes e execute o build; não altere os
+arquivos minificados manualmente. `npm run check:ui` recompila em memória e falha
+se o conteúdo versionado estiver desatualizado. O CI executa essa conferência,
+Stylelint, a validação de sintaxe JavaScript e `npm run test:ui` em um job de
+frontend. A suíte DOM usa jsdom 30.0.1, fixado no mesmo `package-lock.json` das
+demais dependências. Os jobs específicos de notificações, regiões em tempo real
+e assistente de cotação também usam `npm ci` e executam seus testes direcionados,
+sem instalações temporárias ou `NODE_PATH`.
+
+Use `btn`, `form-control`, `form-select`, `form-check`, `table`, `badge`,
+`alert`, `row`, `col-*` e utilitários de espaço/alinhamento antes de criar novas
+primitivas. Em templates Django, carregue `ui_forms` e renderize campos com
+`{{ field|bootstrap_field }}` para preservar atributos e marcar erros por tipo
+de widget. Ajuda e erros precisam de IDs relacionados ao `aria-describedby`
+do campo, inclusive quando o JavaScript está desativado.
+
+Bootstrap e os demais recursos são servidos pela própria aplicação, sem CDN.
+Preserve a política CSP com scripts locais, estilos externos e comportamento
+progressivo: formulários e navegação devem continuar utilizáveis se o bundle
+não carregar. E-mails transacionais mantêm seu HTML e CSS inline próprios para
+compatibilidade com clientes de e-mail.
+
+A verificação visual deve cobrir desktop (1440 × 900), mobile (390 × 844),
+foco por teclado, menu aberto/fechado e estados de formulário com erro e envio.
 
 ## Banco de dados
 
@@ -65,6 +121,9 @@ ser usado quando for necessário recriá-lo do zero.
 ## Validação
 
 ```powershell
+npm run check:ui
+npm run lint:styles
+npm run test:ui
 python manage.py check
 python manage.py makemigrations --check --dry-run
 python manage.py test
@@ -111,13 +170,19 @@ conta não funciona e a senha de app nunca deve ser versionada.
 - `config/settings.py`: configuração única orientada por variáveis de ambiente.
 - `accounts/`: páginas públicas, autenticação, usuários e organizações.
 - `bidxchange/`: todo o domínio e as páginas disponíveis após o login.
-- `accounts/static/{css,js,images}/`: assets públicos e compartilhados.
-- `bidxchange/static/{css,js}/`: assets do produto autenticado.
+- `frontend/`: fontes e configuração da distribuição Bootstrap.
+- `static/ui/{css,js}/`: estilos e interações compartilhados.
+- `static/ui/vendor/bootstrap/`: distribuição Bootstrap local e licença.
+- `accounts/static/accounts/{css,js,images,vendor}/`: recursos públicos e de autenticação.
+- `bidxchange/static/bidxchange/{css,js,images}/`: recursos do produto autenticado.
 - `templates/accounts/`: templates públicos e de autenticação.
 - `templates/bidxchange/`: templates do produto autenticado.
 - `staticfiles/`: saída de `collectstatic`, ignorada pelo Git.
 - `media/`: uploads de usuários; exige armazenamento externo em produção.
 
-O Django encontra automaticamente os estáticos dentro dos dois apps instalados.
+O Django encontra automaticamente os estáticos dentro dos dois apps instalados
+e inclui `static/` pela configuração `STATICFILES_DIRS`. Referências em
+`{% static %}` usam os prefixos `ui/`, `accounts/` e `bidxchange/`, sem
+parâmetros manuais de versão.
 Um único `python manage.py collectstatic` reúne essas fontes em `staticfiles/`;
 nunca edite `staticfiles/` diretamente.

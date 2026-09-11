@@ -20,7 +20,7 @@ class HomeViewTests(TestCase):
         self.assertTemplateUsed(response, "accounts/home.html")
         self.assertTemplateUsed(response, "accounts/partials/header.html")
         self.assertContains(response, 'id="main-navigation"', count=1)
-        self.assertContains(response, "css/header.css")
+        self.assertContains(response, "ui/css/header.css")
 
     def test_home_page_has_security_headers(self):
         response = self.client.get(reverse("core:home"))
@@ -63,8 +63,10 @@ class ErrorPageTests(TestCase):
         self.assertContains(response, "editorial-error--not-found", status_code=404)
         self.assertContains(response, 'id="main-navigation"', status_code=404)
         self.assertContains(response, "site-footer--compact", status_code=404)
-        self.assertContains(response, "css/global.css", status_code=404)
-        self.assertContains(response, "images/404-error-rafiki.svg", status_code=404)
+        self.assertContains(response, "ui/css/global.css", status_code=404)
+        self.assertContains(
+            response, "accounts/images/404-error-rafiki.svg", status_code=404
+        )
         self.assertContains(
             response,
             "https://storyset.com/illustration/404-error/rafiki",
@@ -82,7 +84,7 @@ class ErrorPageTests(TestCase):
         )
 
     def test_404_compact_footer_css_contract(self):
-        stylesheet_path = finders.find("css/global.css")
+        stylesheet_path = finders.find("ui/css/global.css")
 
         self.assertIsNotNone(stylesheet_path)
         with open(stylesheet_path, encoding="utf-8") as stylesheet:
@@ -145,7 +147,7 @@ class PublicHelpPagesTests(TestCase):
         self.assertContains(support, "Como podemos ajudar?")
         self.assertTemplateUsed(support, "accounts/partials/header.html")
         self.assertContains(support, 'id="main-navigation"', count=1)
-        self.assertContains(support, "css/header.css")
+        self.assertContains(support, "ui/css/header.css")
 
     def test_public_pages_share_the_canonical_header(self):
         for route_name in ("core:home", "core:support", "core:terms", "core:privacy"):
@@ -158,7 +160,7 @@ class PublicHelpPagesTests(TestCase):
                     response,
                     f'href="{reverse("core:home")}#como-funciona"',
                 )
-                self.assertContains(response, 'class="menu-toggle"', count=1)
+                self.assertContains(response, 'class="navbar-toggler"', count=1)
 
     def test_private_support_requests_still_require_login(self):
         response = self.client.get(reverse("core:workspace-support"))
@@ -266,7 +268,7 @@ class NavigationAccessTests(TestCase):
         self.assertTemplateUsed(response, "accounts/partials/header.html")
         self.assertContains(response, 'class="password-reset-page"')
         self.assertContains(response, "site-footer--compact")
-        self.assertContains(response, "images/forgot-password-rafiki.svg")
+        self.assertContains(response, "accounts/images/forgot-password-rafiki.svg")
         self.assertContains(
             response,
             "https://storyset.com/illustration/forgot-password/rafiki",
@@ -274,6 +276,39 @@ class NavigationAccessTests(TestCase):
         self.assertContains(
             response,
             "Ilustração de recuperação de senha por Storyset",
+        )
+
+    def test_email_verification_sent_page_uses_mail_storyset_illustration(self):
+        response = self.client.get(reverse("accounts:email-verification-sent"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "accounts/email_verification_sent.html")
+        self.assertContains(response, 'class="email-verification-sent-page"')
+        self.assertContains(
+            response,
+            "bidxchange/images/quote-wizard/mail-rafiki.svg",
+        )
+        self.assertContains(
+            response,
+            "https://storyset.com/illustration/mail/rafiki",
+        )
+        self.assertContains(response, "Ilustração de e-mail por Storyset")
+
+    def test_invalid_email_confirmation_uses_problem_solving_illustration(self):
+        response = self.client.get(
+            reverse("accounts:email-confirm", kwargs={"token": "invalid-token"})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "accounts/email_confirmation.html")
+        self.assertContains(response, "accounts/images/problem-solving-rafiki.svg")
+        self.assertContains(
+            response,
+            "https://storyset.com/illustration/problem-solving/rafiki",
+        )
+        self.assertContains(
+            response,
+            "Ilustração de confirmação indisponível por Storyset",
         )
 
     def test_anonymous_users_are_redirected_from_private_pages(self):

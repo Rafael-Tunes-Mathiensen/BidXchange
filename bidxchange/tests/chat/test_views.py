@@ -142,4 +142,4 @@ class ChatViewTests(TestCase):
 
         response = self.client.get(reverse("supplier:chat-inbox"))
 
-        self.assertContains(response, "/static/css/chat.css")
+        self.assertContains(response, "/static/bidxchange/css/chat.css")

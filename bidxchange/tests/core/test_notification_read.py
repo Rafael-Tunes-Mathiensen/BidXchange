@@ -134,5 +134,9 @@ class NotificationReadTests(TestCase):
     def test_list_uses_post_form_instead_of_mutating_link(self):
         response = self.client.get(reverse("institution:notifications"))
         self.assertContains(response, f'method="post" action="{self.url}"')
-        self.assertContains(response, 'class="notification-item__open" type="submit"')
+        self.assertContains(
+            response,
+            'class="notification-item__open list-group-item list-group-item-action" '
+            'type="submit"',
+        )
         self.assertNotContains(response, f'href="{self.url}"')

@@ -69,7 +69,7 @@ acadêmico ou TCC na experiência voltada ao usuário.
 - Aplicação Django funcional com fluxos persistidos de contas, organizações,
   cotações, propostas, seleção, mensagens, notificações e auditoria.
 - Cenário inicial de uso orientado à Etec, sem afirmação de adoção oficial.
-- Identidade gráfica existente em `static/images/`, incluindo símbolo, nome e
+- Identidade gráfica existente em `accounts/static/accounts/images/`, incluindo símbolo, nome e
   variações claras e escuras em SVG.
 - Conteúdo funcional e explicações do produto presentes nas telas e no
   `README.md`.
