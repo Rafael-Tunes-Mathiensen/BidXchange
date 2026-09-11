@@ -185,13 +185,13 @@ def remove_team_member(
         membership_id=membership_id,
         organization=organization,
     )
-    membership_id = membership.pk
-    membership.delete()
+    membership.is_active = False
+    membership.save(update_fields=["is_active", "updated_at"])
     record_audit(
         actor=actor,
         action="team.member_removed",
         target_type="accounts.OrganizationMembership",
-        target_id=membership_id,
+        target_id=membership.pk,
         ip_address=ip_address,
     )
     return membership

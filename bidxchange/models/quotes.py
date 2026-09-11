@@ -278,7 +278,7 @@ class PollParticipant(UUIDTimeStampedModel):
     )
     membership = models.ForeignKey(
         "accounts.OrganizationMembership",
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="poll_participations",
     )
 
