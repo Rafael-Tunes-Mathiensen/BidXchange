@@ -1,8 +1,8 @@
 # Desenvolvimento
 
 O BidXchange usa Python 3.12, 3.13 ou 3.14, Django 6.0.7 e PostgreSQL 18 em
-todos os ambientes. O PostgreSQL local e executado em um conteiner para que o
-esquema testado durante o desenvolvimento seja equivalente ao de producao.
+todos os ambientes. O PostgreSQL local é executado em um contêiner para que o
+esquema testado durante o desenvolvimento seja equivalente ao de produção.
 
 ## Primeiro uso no Windows (PowerShell)
 
@@ -20,32 +20,32 @@ python manage.py runserver
 
 ## Fluxo de branches
 
-- `develop` e a branch de desenvolvimento: todo trabalho cotidiano deve ser
+- `develop` é a branch de desenvolvimento: todo trabalho cotidiano deve ser
   criado, testado e enviado para ela.
-- `main` representa uma versao oficial. Atualize-a somente por uma pull request
+- `main` representa uma versão oficial. Atualize-a somente por uma pull request
   aprovada de `develop`.
 
-Para iniciar o trabalho em uma maquina que acabou de clonar o repositorio:
+Para iniciar o trabalho em uma máquina que acabou de clonar o repositório:
 
 ```powershell
 git switch develop
 git pull --ff-only
 ```
 
-Quando uma versao estiver pronta, abra uma pull request de `develop` para
-`main`. Nao envie commits diretamente para `main`.
+Quando uma versão estiver pronta, abra uma pull request de `develop` para
+`main`. Não envie commits diretamente para `main`.
 
-O servidor de desenvolvimento estara em `http://127.0.0.1:8000/`. O comando
-`runserver` e exclusivamente local.
+O servidor de desenvolvimento estará em `http://127.0.0.1:8000/`. O comando
+`runserver` é exclusivamente local.
 
 ## Banco de dados
 
-`compose.yaml` cria o banco `bidxchange`, o usuario de aplicacao `bidxchange` e
+`compose.yaml` cria o banco `bidxchange`, o usuário de aplicação `bidxchange` e
 o Redis usado para distribuir eventos WebSocket.
-As credenciais sao exclusivas para desenvolvimento local e correspondem a
+As credenciais são exclusivas para desenvolvimento local e correspondem a
 `DATABASE_URL` de `.env.example`.
 
-As migrations do Django sao a fonte oficial do esquema:
+As migrations do Django são a fonte oficial do esquema:
 
 ```powershell
 python manage.py makemigrations
@@ -59,10 +59,10 @@ Para interromper o PostgreSQL sem apagar os dados:
 docker compose stop database redis
 ```
 
-`docker compose down --volumes` apaga definitivamente o banco local e so deve
-ser usado quando for necessario recria-lo do zero.
+`docker compose down --volumes` apaga definitivamente o banco local e só deve
+ser usado quando for necessário recriá-lo do zero.
 
-## Validacao
+## Validação
 
 ```powershell
 python manage.py check
@@ -72,13 +72,13 @@ ruff check .
 ruff format --check .
 ```
 
-Os testes tambem usam PostgreSQL. O usuario do conteiner possui permissao para
-criar e remover o banco temporario de testes.
+Os testes também usam PostgreSQL. O usuário do contêiner possui permissão para
+criar e remover o banco temporário de testes.
 
-## Producao
+## Produção
 
-Use `config.settings` com `DJANGO_ENV=production`, defina todas as variaveis obrigatorias e
-execute o checklist antes da implantacao:
+Use `config.settings` com `DJANGO_ENV=production`, defina todas as variáveis obrigatórias e
+execute o checklist antes da implantação:
 
 ```powershell
 $env:DJANGO_SETTINGS_MODULE = "config.settings"
@@ -101,12 +101,12 @@ na raiz e siga [VERCEL_DEPLOY.md](VERCEL_DEPLOY.md). A Vercel executa este
 projeto por WSGI; por isso, atualizações via WebSocket ficam desativadas na
 produção. Nunca versione `.env`, URLs privadas, chaves, senhas ou tokens.
 
-Em desenvolvimento, os e-mails sao exibidos no console. Em producao, eles sao
+Em desenvolvimento, os e-mails são exibidos no console. Em produção, eles são
 enviados pelo SMTP do Gmail com TLS na porta 587. Use a conta
 `app.bidxchange@gmail.com` e gere uma senha de app no Google; a senha normal da
-conta nao funciona e a senha de app nunca deve ser versionada.
+conta não funciona e a senha de app nunca deve ser versionada.
 
-## Organizacao
+## Organização
 
 - `config/settings.py`: configuração única orientada por variáveis de ambiente.
 - `accounts/`: páginas públicas, autenticação, usuários e organizações.
@@ -115,8 +115,8 @@ conta nao funciona e a senha de app nunca deve ser versionada.
 - `bidxchange/static/{css,js}/`: assets do produto autenticado.
 - `templates/accounts/`: templates públicos e de autenticação.
 - `templates/bidxchange/`: templates do produto autenticado.
-- `staticfiles/`: saida de `collectstatic`, ignorada pelo Git.
-- `media/`: uploads de usuarios; exige armazenamento externo em producao.
+- `staticfiles/`: saída de `collectstatic`, ignorada pelo Git.
+- `media/`: uploads de usuários; exige armazenamento externo em produção.
 
 O Django encontra automaticamente os estáticos dentro dos dois apps instalados.
 Um único `python manage.py collectstatic` reúne essas fontes em `staticfiles/`;
