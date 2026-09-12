@@ -1,5 +1,6 @@
 {% extends "accounts/base.html" %}
 {% load ui_forms %}
+{% load static %}
 
 {% block title %}Entrar | BidXchange{% endblock %}
 
@@ -13,31 +14,14 @@
         <h1>Feche o <em>melhor</em> negócio.</h1>
         <p class="auth-story__lead">Resolva demandas, encontre melhores propostas e controle cada decisão.</p>
 
-        <div class="auth-decision-flow" aria-label="Fluxo de cotação: demanda organizada, propostas comparadas e decisão registrada">
-          <ol>
-            <li>
-              <i aria-hidden="true"></i>
-              <span><strong>Demanda</strong><small>Organize</small></span>
-            </li>
-            <li>
-              <i aria-hidden="true"></i>
-              <span><strong>Propostas</strong><small>Compare</small></span>
-            </li>
-            <li>
-              <i aria-hidden="true"></i>
-              <span><strong>Solução</strong><small>Conclua</small></span>
-            </li>
-          </ol>
-        </div>
-
-        <section class="auth-story__benefits" aria-label="Recursos da plataforma">
-          <div>
-            <strong>Cotações no lugar certo</strong>
-            <p>Reúna cada proposta na demanda que a originou.</p>
-          </div>
-          <div>
-            <strong>Contexto para decidir</strong>
-            <p>Compare alternativas antes de registrar a escolha.</p>
+        <section class="auth-story__benefits auth-story__benefits--login" aria-hidden="true">
+          <div class="auth-story__login-visual">
+            <img
+              src="{% static 'accounts/images/Login-rafiki.svg' %}"
+              alt=""
+              width="500"
+              height="500"
+            >
           </div>
         </section>
       </div>
@@ -93,4 +77,5 @@
       </div>
     </section>
   </main>
+  {% include "accounts/partials/footer.html" with footer_variant="compact" storyset_credit=True storyset_url="https://storyset.com/illustration/login/rafiki" storyset_label="Ilustração de login por Storyset" %}
 {% endblock %}

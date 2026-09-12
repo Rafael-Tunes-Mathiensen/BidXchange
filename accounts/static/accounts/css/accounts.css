@@ -819,6 +819,10 @@
   padding: clamp(2rem, 4vw, 4.5rem) clamp(2rem, 6vw, 7rem);
 }
 
+.auth-shell--login .auth-story {
+  padding-inline: clamp(2rem, 4.5vw, 5.5rem);
+}
+
 .auth-brand {
   position: relative;
   z-index: 2;
@@ -876,6 +880,10 @@
 .auth-story h1 {
   max-width: 650px;
   margin-bottom: 1.45rem;
+}
+
+.auth-shell--login .auth-story h1 {
+  text-wrap: balance;
 }
 
 .auth-story h1 em {
@@ -1002,6 +1010,27 @@
   margin-top: clamp(2.25rem, 4vh, 3.5rem);
   padding-top: 1.25rem;
   border-top: 1px solid var(--border);
+}
+
+.auth-story__benefits--login {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  margin-top: clamp(0.75rem, 2vh, 1.5rem);
+  padding-top: 0;
+  border-top: 0;
+}
+
+.auth-story__login-visual {
+  display: grid;
+  place-items: center;
+}
+
+.auth-story__login-visual img {
+  display: block;
+  width: min(100%, 28rem);
+  height: auto;
+  max-height: min(38vh, 22rem);
+  object-fit: contain;
 }
 
 .auth-story__benefits div {
