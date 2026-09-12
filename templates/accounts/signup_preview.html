@@ -23,13 +23,21 @@
       {% include "accounts/partials/auth_brand.html" %}
       <div class="auth-story__content">
         <p class="auth-kicker"><span></span> Perfil {{ account_label|lower }}</p>
-        <h1>Sua organização pronta para <em>negociar melhor.</em></h1>
+        <h1>Sua organização pronta para <em>negociar.</em></h1>
         <p class="auth-story__lead">Complete os dados principais. As informações cadastrais ajudam a manter o ecossistema seguro e confiável.</p>
         <ul class="auth-checklist">
           <li><i>{% include "accounts/partials/icon.html" with icon="check" %}</i><span><strong>Validação institucional</strong><small>Dados da organização verificados.</small></span></li>
           <li><i>{% include "accounts/partials/icon.html" with icon="check" %}</i><span><strong>Acesso protegido</strong><small>Permissões separadas por usuário.</small></span></li>
           <li><i>{% include "accounts/partials/icon.html" with icon="check" %}</i><span><strong>Rastreabilidade</strong><small>Histórico completo das negociações.</small></span></li>
         </ul>
+        <div class="auth-story__illustration" aria-hidden="true">
+          <img
+            src="{% static 'accounts/images/desktop-computer-rafiki.svg' %}"
+            alt=""
+            width="750"
+            height="500"
+          >
+        </div>
       </div>
       <div class="auth-trust"><span><i>01</i> Tipo de conta</span><span class="is-current"><i>02</i> Dados da organização</span></div>
     </section>
@@ -39,7 +47,7 @@
       <div class="auth-form-card auth-form-card--wide">
         <a class="auth-back" href="{% url 'accounts:signup' %}">← Alterar tipo de conta</a>
         <header class="auth-form-card__header">
-          <span class="auth-step">Cadastro · Etapa 2 de 2</span>
+          <span class="auth-step">Cadastro</span>
           <h2 id="signup-preview-title">Dados da {{ organization_type_label }}</h2>
           <p>Use os dados oficiais da organização e defina o primeiro acesso administrativo.</p>
         </header>
@@ -102,7 +110,6 @@
 
           <fieldset class="auth-form-section">
             <legend>Acesso</legend>
-            <p>Crie uma senha exclusiva para proteger a conta.</p>
             <div class="form-field-row">
               <div class="auth-signup-grid form-field-row__fields row row-cols-1 row-cols-sm-2 g-3">
                 {% include "accounts/partials/signup_field.html" with field=form.password1 %}
@@ -110,18 +117,9 @@
               </div>
               <div class="form-field-row__feedback form-field-row__feedback--auth" aria-live="polite">
                 <div class="form-field-row__feedback-cell">
-                  <div id="{{ form.password1.auto_id }}_helptext" class="auth-password-guidance" data-password-guidance hidden>
-                  <p>Para deixar a senha válida, ainda falta:</p>
-                  <ul>
-                    <li data-password-rule="length">Usar pelo menos 12 caracteres.</li>
-                    <li data-password-rule="numeric">Não usar apenas números.</li>
-                    <li data-password-rule="personal">Evitar seu nome ou e-mail.</li>
-                  </ul>
-                </div>
                   {% include "accounts/partials/signup_field_feedback.html" with field=form.password1 %}
                 </div>
                 <div class="form-field-row__feedback-cell">
-                  <p class="auth-password-match" data-password-match hidden>As senhas ainda não coincidem.</p>
                   {% include "accounts/partials/signup_field_feedback.html" with field=form.password2 %}
                 </div>
               </div>
@@ -138,10 +136,10 @@
             <div id="{{ form.terms_accepted.auto_id }}_error" data-field-feedback-container="{{ form.terms_accepted.id_for_label }}">{% for error in form.terms_accepted.errors %}<p class="field-error" data-field-error-for="{{ form.terms_accepted.id_for_label }}">{{ error }}</p>{% endfor %}</div>
             </div>
           </div>
-          <p class="auth-form-note">Ao concluir, você será o administrador principal da organização.</p>
           <button class="btn btn-primary auth-submit d-flex align-items-center justify-content-between gap-3 w-100" type="submit">Criar conta <span aria-hidden="true">{% include "accounts/partials/icon.html" with icon="arrow" %}</span></button>
         </form>
       </div>
     </section>
   </main>
+  {% include "accounts/partials/footer.html" with footer_variant="compact" storyset_credit=True storyset_url="https://storyset.com/illustration/desktop-computer/rafiki" storyset_label="Ilustração de computador por Storyset" %}
 {% endblock %}

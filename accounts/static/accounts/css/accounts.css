@@ -807,7 +807,7 @@
 .auth-shell {
   display: grid;
   min-height: 100svh;
-  grid-template-columns: minmax(440px, 1.08fr) minmax(500px, 0.92fr);
+  grid-template-columns: minmax(400px, 0.9fr) minmax(500px, 1.1fr);
 }
 
 .auth-story {
@@ -838,6 +838,20 @@
 .auth-story--details .auth-story__content {
   margin: clamp(2.5rem, 6vh, 5rem) 0 auto;
   padding-block: clamp(2rem, 4vh, 3.5rem) 2rem;
+}
+
+.auth-story__illustration {
+  width: min(115%, 620px);
+  margin-top: clamp(0.75rem, 2vh, 1.5rem);
+  pointer-events: none;
+}
+
+.auth-story__illustration img {
+  width: 100%;
+  height: auto;
+  max-height: min(38vh, 23rem);
+  object-fit: contain;
+  object-position: left center;
 }
 
 .auth-kicker {
@@ -1287,43 +1301,6 @@ textarea).auth-character-limit-rejected,
   padding-left: 0.12rem;
 }
 
-.auth-password-guidance {
-  margin-top: 0.12rem;
-  padding: 0.7rem 0.85rem;
-  border: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 0.7rem;
-  line-height: 1.5;
-}
-
-.auth-password-guidance[hidden],
-.auth-password-match[hidden] {
-  display: none;
-}
-
-.auth-password-guidance p {
-  margin: 0 0 0.35rem;
-  color: var(--muted);
-  font-weight: 700;
-}
-
-.auth-password-guidance ul {
-  display: grid;
-  gap: 0.2rem;
-  margin: 0;
-  padding-left: 1.05rem;
-}
-
-.auth-password-guidance li::marker {
-  color: var(--primary-dark);
-}
-
-.auth-password-match {
-  margin: 0.05rem 0 0;
-  color: var(--warning);
-  font-size: 0.7rem;
-}
-
 .auth-field--password input:-webkit-autofill,
 .auth-field--password input:-webkit-autofill:hover,
 .auth-field--password input:-webkit-autofill:focus {
@@ -1478,7 +1455,7 @@ textarea).auth-character-limit-rejected,
 @media (max-width: 1050px) {
 
 .auth-shell {
-    grid-template-columns: minmax(380px, 0.85fr) minmax(480px, 1.15fr);
+    grid-template-columns: minmax(380px, 0.9fr) minmax(480px, 1.1fr);
   }
 
 .auth-story {
@@ -1724,12 +1701,6 @@ textarea).auth-character-limit-rejected,
 
 .auth-trust i {
   color: var(--primary-dark);
-}
-
-.auth-password-guidance {
-  border-color: var(--primary-dark);
-  border-radius: 0;
-  background: var(--primary-soft);
 }
 
 .auth-alert,

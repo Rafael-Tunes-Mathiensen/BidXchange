@@ -10,11 +10,10 @@
     <section class="auth-story" aria-label="Apresentação do BidXchange">
       {% include "accounts/partials/auth_brand.html" %}
       <div class="auth-story__content">
-        <h1>Compras mais <em>claras.</em></h1>
-        <p class="auth-story__lead">Organize demandas, compare propostas e registre cada decisão.</p>
+        <h1>Feche o <em>melhor</em> negócio.</h1>
+        <p class="auth-story__lead">Resolva demandas, encontre melhores propostas e controle cada decisão.</p>
 
         <div class="auth-decision-flow" aria-label="Fluxo de cotação: demanda organizada, propostas comparadas e decisão registrada">
-          <p class="auth-decision-flow__header">Da demanda à decisão</p>
           <ol>
             <li>
               <i aria-hidden="true"></i>
@@ -26,7 +25,7 @@
             </li>
             <li>
               <i aria-hidden="true"></i>
-              <span><strong>Decisão</strong><small>Registre</small></span>
+              <span><strong>Solução</strong><small>Conclua</small></span>
             </li>
           </ol>
         </div>
@@ -45,7 +44,7 @@
       <div class="auth-trust">
         <span><i>{% include "accounts/partials/icon.html" with icon="check" %}</i> Dados protegidos</span>
         <span><i>{% include "accounts/partials/icon.html" with icon="check" %}</i> Histórico auditável</span>
-        <span><i>{% include "accounts/partials/icon.html" with icon="check" %}</i> Acesso por perfil</span>
+        <span><i>{% include "accounts/partials/icon.html" with icon="check" %}</i> Fácilidade de uso</span>
       </div>
     </section>
 
@@ -89,7 +88,7 @@
           </button>
         </form>
 
-        <p class="auth-switch">Ainda não participa? <a href="{% url 'accounts:signup' %}">Criar conta gratuita</a></p>
+        <p class="auth-switch">Ainda não participa? <a href="{% url 'accounts:signup' %}">Criar conta</a></p>
         <p class="auth-support">Precisa de ajuda? <a href="{% url 'core:support' %}">Fale com o suporte</a></p>
       </div>
     </section>
