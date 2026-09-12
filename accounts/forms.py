@@ -158,6 +158,7 @@ class OrganizationSignupForm(UserCreationForm):
         )
         self.fields["password1"].widget.attrs.setdefault("autocomplete", "new-password")
         self.fields["password2"].widget.attrs.setdefault("autocomplete", "new-password")
+        self.fields["password2"].help_text = ""
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
