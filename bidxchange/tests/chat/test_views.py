@@ -1,7 +1,8 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.http import Http404
+from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -15,6 +16,7 @@ from bidxchange.models import (
     Proposal,
     Quote,
 )
+from bidxchange.views.chat import ThreadView
 
 
 class ChatViewTests(TestCase):
@@ -136,6 +138,17 @@ class ChatViewTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 403)
+
+    def test_thread_view_without_active_membership_returns_not_found(self):
+        request = RequestFactory().get("/")
+        request.user = self.outsider
+        request.session = {}
+        view = ThreadView()
+        view.request = request
+        view.kwargs = {"conversation_id": self.conversation.pk}
+
+        with self.assertRaises(Http404):
+            view.get_conversation()
 
     def test_chat_template_loads_namespaced_stylesheet(self):
         self.client.force_login(self.supplier_user)

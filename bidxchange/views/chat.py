@@ -83,7 +83,7 @@ class ThreadView(InboxView):
     def get_conversation(self):
         membership = get_active_membership(self.request)
         if membership is None:
-            return None
+            raise Http404
         conversation = find_conversation(
             organization=membership.organization,
             conversation_id=self.kwargs["conversation_id"],
