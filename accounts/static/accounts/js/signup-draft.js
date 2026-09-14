@@ -133,21 +133,6 @@
     personal: !passwordIsSimilarToUserData(value),
   });
 
-  const updatePasswordGuidance = () => {
-    const password = form.elements.namedItem("password1");
-    const guidance = form.querySelector("[data-password-guidance]");
-    if (!(password instanceof HTMLInputElement) || !guidance) return;
-
-    const rules = passwordRules(password.value);
-    guidance.hidden = !password.value || Object.values(rules).every(Boolean);
-    Object.entries(rules).forEach(([rule, isValid]) => {
-      guidance.querySelector(`[data-password-rule="${rule}"]`)?.classList.toggle(
-        "is-satisfied",
-        isValid,
-      );
-    });
-  };
-
   const validateField = (field) => {
     const value = field.value.trim();
     const errors = [];
@@ -201,7 +186,6 @@
         showFieldError(field, errors);
         return errors.length;
       });
-    updatePasswordGuidance();
     return invalidFields;
   };
 
@@ -359,14 +343,20 @@
   validationFields.forEach((field) => {
     const eventName = field.name === "terms_accepted" ? "change" : "input";
     field.addEventListener(eventName, () => {
-      updatePasswordGuidance();
-      if (hasAttemptedSubmit || field.classList.contains("is-invalid")) {
+      const isPasswordField = field.name === "password1" || field.name === "password2";
+      if (isPasswordField) {
+        showFieldError(field, field.value ? validateField(field) : []);
+      } else if (hasAttemptedSubmit || field.classList.contains("is-invalid")) {
         showFieldError(field, validateField(field));
-        if (field.name === "password1") {
-          const passwordConfirmation = form.elements.namedItem("password2");
-          if (passwordConfirmation instanceof HTMLInputElement) {
-            showFieldError(passwordConfirmation, validateField(passwordConfirmation));
-          }
+      }
+
+      if (field.name === "password1") {
+        const passwordConfirmation = form.elements.namedItem("password2");
+        if (passwordConfirmation instanceof HTMLInputElement) {
+          showFieldError(
+            passwordConfirmation,
+            passwordConfirmation.value ? validateField(passwordConfirmation) : [],
+          );
         }
       }
     });

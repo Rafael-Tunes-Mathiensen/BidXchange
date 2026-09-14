@@ -28,6 +28,16 @@ class SignupFlowTests(TestCase):
             self.assertTrue(form.fields["full_name"].widget.attrs["autofocus"])
             self.assertNotIn("autofocus", form.fields["email"].widget.attrs)
 
+    def test_signup_hides_redundant_password_confirmation_help(self):
+        response = self.client.get(reverse("accounts:signup-institution"))
+
+        self.assertEqual(response.context["form"].fields["password2"].help_text, "")
+        self.assertNotContains(response, 'id="id_password2_helptext"')
+        self.assertNotContains(
+            response,
+            "Informe a mesma senha informada anteriormente, para verificação.",
+        )
+
     def test_institution_signup_creates_inactive_owner_and_confirms_email(self):
         response = self.client.post(
             reverse("accounts:signup-institution"),
