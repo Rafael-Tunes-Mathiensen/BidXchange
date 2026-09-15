@@ -19,6 +19,9 @@
       {% empty %}
         {% include "accounts/partials/empty_state.html" with empty_icon="messages" empty_compact=True empty_title="Nenhuma conversa" empty_message="Os canais autorizados aparecerão aqui." %}
       {% endfor %}
+      {% if next_conversations_cursor %}
+        <a class="list-group-item" href="?cursor={{ next_conversations_cursor }}">Conversas anteriores</a>
+      {% endif %}
     </section>
     <section class="conversation d-flex flex-column" aria-label="Conversa selecionada">
       {% if selected_thread %}
@@ -27,7 +30,7 @@
           <span class="badge {% if selected_thread.closed %}status-badge--neutral{% else %}status-badge--success{% endif %}">{% if selected_thread.closed %}Encerrada{% else %}Canal autorizado{% endif %}</span>
         </header>
         <div class="message-stream d-flex flex-column gap-3" data-message-stream data-live-id="chat-history" data-live-resource="messages" aria-live="polite">
-          {% for message in selected_thread.messages %}
+          {% for message in selected_thread.messages reversed %}
             <article class="message {% if message.sender_id == user.id %}message--mine{% endif %}">
               <strong>{% if message.sender_id == user.id %}Você{% else %}{{ message.sender }}{% endif %}</strong>
               <p>{{ message.content|linebreaksbr }}</p>
@@ -36,6 +39,9 @@
           {% empty %}
             <div class="conversation-empty"><p>Envie a primeira mensagem desta negociação.</p></div>
           {% endfor %}
+          {% if selected_thread.next_messages_cursor %}
+            <a class="btn btn-secondary align-self-center" href="?history_cursor={{ selected_thread.next_messages_cursor }}">Mensagens anteriores</a>
+          {% endif %}
         </div>
         {% if not selected_thread.closed %}
           <form class="message-composer" data-message-composer method="post">
