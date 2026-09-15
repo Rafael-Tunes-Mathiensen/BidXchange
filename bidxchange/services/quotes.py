@@ -178,7 +178,7 @@ def create_poll(
         [
             PollOption(
                 poll=poll,
-                label=str(proposal.supplier),
+                label=(f"{proposal.supplier} · CNPJ {proposal.supplier.cnpj}"),
                 proposal=proposal,
             )
             for proposal in proposals
