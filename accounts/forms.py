@@ -67,6 +67,12 @@ def normalize_phone(value: str) -> str:
 class OrganizationSignupForm(UserCreationForm):
     """Valide os dados necessários para cadastrar uma organização."""
 
+    PENDING_EMAIL_ERROR_CODE = "pending_email_verification"
+    PENDING_EMAIL_MESSAGE = (
+        "Esta conta já foi criada, mas o e-mail ainda não foi verificado. "
+        "Confirme o endereço para continuar."
+    )
+
     full_name = forms.CharField(
         label="Nome completo",
         max_length=get_user_model()._meta.get_field("full_name").max_length,
@@ -162,9 +168,20 @@ class OrganizationSignupForm(UserCreationForm):
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
-        if get_user_model().objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("Este e-mail já está cadastrado.")
-        return email
+        existing_user = (
+            get_user_model()
+            .objects.filter(email__iexact=email)
+            .only("is_active", "email_verified_at")
+            .first()
+        )
+        if existing_user is None:
+            return email
+        if not existing_user.is_active and existing_user.email_verified_at is None:
+            raise forms.ValidationError(
+                self.PENDING_EMAIL_MESSAGE,
+                code=self.PENDING_EMAIL_ERROR_CODE,
+            )
+        raise forms.ValidationError("Este e-mail já está cadastrado.")
 
     def clean_cnpj(self):
         cnpj = validate_cnpj(self.cleaned_data["cnpj"])
