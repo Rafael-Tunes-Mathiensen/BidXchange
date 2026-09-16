@@ -61,11 +61,8 @@ def conversations_for(organization, *, cursor=None, limit=CONVERSATION_PAGE_SIZE
             Conversation.objects.filter(
                 Q(proposal__quote__institution=organization)
                 | Q(proposal__supplier=organization)
-            )
-            .annotate(
-                latest_message_content=Subquery(
-                    latest_message.values("content")[:1]
-                ),
+            ).annotate(
+                latest_message_content=Subquery(latest_message.values("content")[:1]),
                 latest_message_created_at=Subquery(
                     latest_message.values("created_at")[:1]
                 ),
@@ -99,9 +96,7 @@ def find_conversation(*, organization, conversation_id):
 
 def messages_for(conversation, *, cursor=None, limit=MESSAGE_PAGE_SIZE):
     queryset = _after_cursor(
-        conversation.messages.select_related("sender").order_by(
-            "-created_at", "-pk"
-        ),
+        conversation.messages.select_related("sender").order_by("-created_at", "-pk"),
         cursor,
     )
     return queryset[: limit + 1]
