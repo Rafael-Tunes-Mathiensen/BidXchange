@@ -1,0 +1,124 @@
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from django.test import SimpleTestCase
+
+BASE_DIR = Path(__file__).resolve().parents[2]
+SETTINGS_ENV_KEYS = {
+    "DATABASE_URL",
+    "DJANGO_ALLOWED_HOSTS",
+    "DJANGO_CSRF_TRUSTED_ORIGINS",
+    "DJANGO_ENV",
+    "DJANGO_SECRET_KEY",
+    "EMAIL_HOST_PASSWORD",
+    "EMAIL_HOST_USER",
+    "ENABLE_REALTIME",
+    "PYTHON_DOTENV_DISABLED",
+    "VERCEL",
+    "VERCEL_ENV",
+}
+SETTINGS_PROBE = """
+import json
+from config import settings
+
+print(json.dumps({
+    "allowed_hosts": settings.ALLOWED_HOSTS,
+    "debug": settings.DEBUG,
+    "enable_realtime": settings.ENABLE_REALTIME,
+    "environment": settings.ENVIRONMENT,
+    "is_deployment": settings.IS_DEPLOYMENT,
+}))
+"""
+
+
+class DeploymentSettingsTests(SimpleTestCase):
+    def run_settings(self, **overrides: str) -> subprocess.CompletedProcess[str]:
+        environment = os.environ.copy()
+        for key in SETTINGS_ENV_KEYS:
+            environment.pop(key, None)
+        environment["PYTHON_DOTENV_DISABLED"] = "1"
+        environment.update(overrides)
+        return subprocess.run(
+            [sys.executable, "-c", SETTINGS_PROBE],
+            cwd=BASE_DIR,
+            env=environment,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+    @staticmethod
+    def secure_environment(name: str) -> dict[str, str]:
+        return {
+            "DATABASE_URL": (
+                "postgresql://user:password@db.example.test/app?sslmode=require"
+            ),
+            "DJANGO_ALLOWED_HOSTS": f"{name}.example.test",
+            "DJANGO_CSRF_TRUSTED_ORIGINS": f"https://{name}.example.test",
+            "DJANGO_ENV": name,
+            "DJANGO_SECRET_KEY": "synthetic-secret-key-for-tests-only",
+            "EMAIL_HOST_PASSWORD": "synthetic-email-password",
+            "EMAIL_HOST_USER": "mailbox@example.test",
+            "VERCEL": "1",
+            "VERCEL_ENV": name,
+        }
+
+    def test_vercel_requires_explicit_django_environment(self):
+        result = self.run_settings(VERCEL="1", VERCEL_ENV="preview")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("DJANGO_ENV deve ser definida explicitamente", result.stderr)
+
+    def test_unknown_django_environment_is_rejected(self):
+        result = self.run_settings(DJANGO_ENV="staging")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("DJANGO_ENV possui um valor inválido", result.stderr)
+
+    def test_django_environment_must_match_vercel_environment(self):
+        environment = self.secure_environment("preview")
+        environment["DJANGO_ENV"] = "production"
+
+        result = self.run_settings(**environment)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("DJANGO_ENV deve corresponder", result.stderr)
+
+    def test_preview_and_production_use_secure_settings(self):
+        for name in ("preview", "production"):
+            with self.subTest(environment=name):
+                result = self.run_settings(**self.secure_environment(name))
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                settings_values = json.loads(result.stdout)
+                self.assertEqual(settings_values["environment"], name)
+                self.assertTrue(settings_values["is_deployment"])
+                self.assertFalse(settings_values["debug"])
+                self.assertFalse(settings_values["enable_realtime"])
+                self.assertEqual(
+                    settings_values["allowed_hosts"], [f"{name}.example.test"]
+                )
+
+    def test_preview_requires_its_own_secret_key(self):
+        environment = self.secure_environment("preview")
+        environment.pop("DJANGO_SECRET_KEY")
+
+        result = self.run_settings(**environment)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("DJANGO_SECRET_KEY não foi definida", result.stderr)
+
+    def test_local_development_remains_available_explicitly(self):
+        result = self.run_settings(DJANGO_ENV="development")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        settings_values = json.loads(result.stdout)
+        self.assertEqual(settings_values["environment"], "development")
+        self.assertFalse(settings_values["is_deployment"])
+        self.assertTrue(settings_values["debug"])
+        self.assertTrue(settings_values["enable_realtime"])

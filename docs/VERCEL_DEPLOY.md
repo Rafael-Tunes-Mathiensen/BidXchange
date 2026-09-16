@@ -12,8 +12,9 @@ produção. A URL precisa usar TLS com `sslmode=require` (ou mais restritivo).
 
 ## 2. Variáveis de ambiente
 
-Em **Settings > Environment Variables**, configure os valores abaixo somente
-para **Production**. Marque os valores secretos como *Sensitive*; eles ficam
+Em **Settings > Environment Variables**, configure os valores abaixo tanto para
+**Production** quanto para **Preview**, com credenciais e banco distintos em
+cada ambiente. Marque os valores secretos como *Sensitive*; eles ficam
 criptografados e não podem ser lidos novamente no painel.
 
 ```text
@@ -28,6 +29,12 @@ DEFAULT_FROM_EMAIL=BidXchange <app.bidxchange@gmail.com>
 DJANGO_TRUST_X_FORWARDED_PROTO=true
 ENABLE_REALTIME=false
 ```
+
+Em Preview, use `DJANGO_ENV=preview`; em Production, use
+`DJANGO_ENV=production`. O valor deve corresponder ao `VERCEL_ENV` definido
+automaticamente pela plataforma. A aplicação interrompe a inicialização quando
+`DJANGO_ENV` estiver ausente, contiver um valor desconhecido ou divergir de
+`VERCEL_ENV`, impedindo que um deployment use `DEBUG` ou a chave local.
 
 Não crie variáveis com prefixo `NEXT_PUBLIC_` nem salve esses valores em
 `vercel.json`, no Git ou em arquivos `.env` versionados. `EMAIL_HOST_PASSWORD`,
@@ -48,9 +55,9 @@ expostas em capturas de tela, logs ou código.
 
 As migrations são executadas no build de produção. Antes de publicar uma
 migration destrutiva, faça backup do PostgreSQL. Os deployments de Preview não
-devem receber as credenciais da produção. Caso um Preview precise ser testado
-com dados, configure para ele um `DATABASE_URL` separado e variáveis próprias;
-nunca reutilize o banco de produção.
+devem receber as credenciais da produção: configure para eles um
+`DATABASE_URL`, uma `DJANGO_SECRET_KEY`, hosts, origens CSRF e credenciais de
+e-mail próprios; nunca reutilize o banco ou os segredos de produção.
 
 ### Compatibilidade dos dados antes das migrations
 
