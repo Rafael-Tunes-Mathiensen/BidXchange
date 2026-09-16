@@ -19,6 +19,21 @@ from bidxchange.models import AuditEvent
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class SignupFlowTests(TestCase):
+    @staticmethod
+    def signup_data(*, email, cnpj="04.252.011/0001-10"):
+        return {
+            "full_name": "Ana Martins",
+            "email": email,
+            "legal_name": "Escola Cadastro Ltda",
+            "trade_name": "Escola Cadastro",
+            "cnpj": cnpj,
+            "phone": "+5511999999999",
+            "address": "Rua da Escola, 10",
+            "password1": "Senha-Segura-Cadastro-2026!",
+            "password2": "Senha-Segura-Cadastro-2026!",
+            "terms_accepted": "on",
+        }
+
     def test_signup_form_focuses_full_name_for_both_organization_types(self):
         for organization_kind in (
             Organization.Kind.INSTITUTION,
@@ -166,6 +181,93 @@ class SignupFlowTests(TestCase):
         self.assertTrue(
             get_user_model().objects.filter(email="beatriz.ajax@example.com").exists()
         )
+
+    def test_pending_email_signup_redirects_to_verification_page(self):
+        user = get_user_model().objects.create_user(
+            email="pendente@example.com",
+            full_name="Conta Pendente",
+            is_active=False,
+        )
+
+        response = self.client.post(
+            reverse("accounts:signup-institution"),
+            self.signup_data(email=user.email),
+            follow=True,
+        )
+
+        self.assertRedirects(response, reverse("accounts:email-verification-sent"))
+        self.assertContains(response, OrganizationSignupForm.PENDING_EMAIL_MESSAGE)
+        self.assertEqual(get_user_model().objects.filter(email=user.email).count(), 1)
+        self.assertFalse(Organization.objects.exists())
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_ajax_pending_email_signup_returns_verification_redirect(self):
+        user = get_user_model().objects.create_user(
+            email="pendente.ajax@example.com",
+            full_name="Conta Pendente AJAX",
+            is_active=False,
+        )
+
+        response = self.client.post(
+            reverse("accounts:signup-supplier"),
+            self.signup_data(email=user.email),
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["redirect_url"],
+            reverse("accounts:email-verification-sent"),
+        )
+        redirected = self.client.get(response.json()["redirect_url"])
+        self.assertContains(
+            redirected,
+            OrganizationSignupForm.PENDING_EMAIL_MESSAGE,
+        )
+        self.assertEqual(get_user_model().objects.filter(email=user.email).count(), 1)
+        self.assertFalse(Organization.objects.exists())
+
+    def test_confirmed_email_signup_keeps_existing_email_error(self):
+        user = get_user_model().objects.create_user(
+            email="confirmada@example.com",
+            full_name="Conta Confirmada",
+            email_verified_at=timezone.now(),
+        )
+
+        response = self.client.post(
+            reverse("accounts:signup-institution"),
+            self.signup_data(email=user.email),
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.json()["errors"]["email"],
+            ["Este e-mail já está cadastrado."],
+        )
+        self.assertNotIn("redirect_url", response.json())
+        self.assertEqual(get_user_model().objects.filter(email=user.email).count(), 1)
+        self.assertFalse(Organization.objects.exists())
+
+    def test_suspended_email_signup_does_not_redirect_or_reactivate(self):
+        user = get_user_model().objects.create_user(
+            email="suspensa-cadastro@example.com",
+            full_name="Conta Suspensa",
+            is_active=False,
+            email_verified_at=timezone.now(),
+        )
+
+        response = self.client.post(
+            reverse("accounts:signup-supplier"),
+            self.signup_data(email=user.email),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Este e-mail já está cadastrado.")
+        self.assertEqual(get_user_model().objects.filter(email=user.email).count(), 1)
+        self.assertFalse(Organization.objects.exists())
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
 
     def test_signup_page_groups_fields_and_links_legal_documents(self):
         response = self.client.get(reverse("accounts:signup-institution"))
