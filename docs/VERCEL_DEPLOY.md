@@ -12,8 +12,9 @@ produção. A URL precisa usar TLS com `sslmode=require` (ou mais restritivo).
 
 ## 2. Variáveis de ambiente
 
-Em **Settings > Environment Variables**, configure os valores abaixo somente
-para **Production**. Marque os valores secretos como *Sensitive*; eles ficam
+Em **Settings > Environment Variables**, configure os valores abaixo tanto para
+**Production** quanto para **Preview**, com credenciais e banco distintos em
+cada ambiente. Marque os valores secretos como *Sensitive*; eles ficam
 criptografados e não podem ser lidos novamente no painel.
 
 ```text
@@ -29,6 +30,17 @@ DJANGO_TRUST_X_FORWARDED_PROTO=true
 ENABLE_REALTIME=false
 ```
 
+Em Preview, use `DJANGO_ENV=preview`; em Production, use
+`DJANGO_ENV=production`. O valor deve corresponder ao `VERCEL_ENV` definido
+automaticamente pela plataforma. A aplicação interrompe a inicialização quando
+`DJANGO_ENV` estiver ausente, contiver um valor desconhecido ou divergir de
+`VERCEL_ENV`, impedindo que um deployment use `DEBUG` ou a chave local.
+
+Nos deployments de Preview, tanto o host único do deployment quanto o alias
+estável da branch são adicionados automaticamente a partir das variáveis de
+sistema `VERCEL_URL` e `VERCEL_BRANCH_URL`. Os valores explícitos de host e
+origem continuam obrigatórios e devem conter a URL estável da branch `develop`.
+
 Não crie variáveis com prefixo `NEXT_PUBLIC_` nem salve esses valores em
 `vercel.json`, no Git ou em arquivos `.env` versionados. `EMAIL_HOST_PASSWORD`,
 `DJANGO_SECRET_KEY` e `DATABASE_URL` são credenciais e jamais devem ser
@@ -39,8 +51,9 @@ expostas em capturas de tela, logs ou código.
 1. Em **Add New > Project**, importe `Rafael-Tunes-Mathiensen/BidXchange` do
    GitHub e selecione a branch `main` como Production Branch.
 2. Mantenha a detecção automática de Django da Vercel. O `vercel.json` do
-   repositório define o *Build Command*: as migrations rodam somente em
-   Production e a coleta de arquivos estáticos roda em todos os ambientes.
+   repositório define o *Build Command*: as migrations rodam em Production e
+   Preview, enquanto a coleta de arquivos estáticos roda em todos os ambientes.
+   O comando `check_release_data` permanece exclusivo de Production.
    Não sobrescreva esse comando no painel.
 
 3. Salve as variáveis, faça o primeiro deploy e valide
@@ -48,9 +61,9 @@ expostas em capturas de tela, logs ou código.
 
 As migrations são executadas no build de produção. Antes de publicar uma
 migration destrutiva, faça backup do PostgreSQL. Os deployments de Preview não
-devem receber as credenciais da produção. Caso um Preview precise ser testado
-com dados, configure para ele um `DATABASE_URL` separado e variáveis próprias;
-nunca reutilize o banco de produção.
+devem receber as credenciais da produção: configure para eles um
+`DATABASE_URL`, uma `DJANGO_SECRET_KEY`, hosts, origens CSRF e credenciais de
+e-mail próprios; nunca reutilize o banco ou os segredos de produção.
 
 ### Compatibilidade dos dados antes das migrations
 

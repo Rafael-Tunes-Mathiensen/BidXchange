@@ -14,8 +14,33 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-ENVIRONMENT = os.getenv("DJANGO_ENV", "development").strip().lower()
-IS_PRODUCTION = ENVIRONMENT == "production"
+VALID_ENVIRONMENTS = frozenset({"development", "preview", "production"})
+VERCEL_ENVIRONMENT = os.getenv("VERCEL_ENV", "").strip().lower()
+VERCEL_URL = os.getenv("VERCEL_URL", "").strip().lower()
+VERCEL_BRANCH_URL = os.getenv("VERCEL_BRANCH_URL", "").strip().lower()
+IS_VERCEL = os.getenv("VERCEL", "").strip() == "1"
+
+ENVIRONMENT = os.getenv("DJANGO_ENV", "").strip().lower()
+if not ENVIRONMENT:
+    if IS_VERCEL:
+        raise ImproperlyConfigured(
+            "DJANGO_ENV deve ser definida explicitamente nos deployments da Vercel."
+        )
+    ENVIRONMENT = "development"
+
+if ENVIRONMENT not in VALID_ENVIRONMENTS:
+    accepted_environments = ", ".join(sorted(VALID_ENVIRONMENTS))
+    raise ImproperlyConfigured(
+        "DJANGO_ENV possui um valor inválido. "
+        f"Use um destes ambientes: {accepted_environments}."
+    )
+
+if IS_VERCEL and VERCEL_ENVIRONMENT != ENVIRONMENT:
+    raise ImproperlyConfigured(
+        "DJANGO_ENV deve corresponder à variável VERCEL_ENV definida pela Vercel."
+    )
+
+IS_DEPLOYMENT = ENVIRONMENT in {"preview", "production"}
 
 
 def env_bool(name: str, default: bool = False) -> bool:
@@ -68,20 +93,24 @@ def required_env(name: str) -> str:
 
 SECRET_KEY = (
     required_env("DJANGO_SECRET_KEY")
-    if IS_PRODUCTION
+    if IS_DEPLOYMENT
     else os.getenv(
         "DJANGO_SECRET_KEY",
         "django-insecure-local-development-only-never-use-in-production",
     )
 )
 
-DEBUG = not IS_PRODUCTION
+DEBUG = not IS_DEPLOYMENT
 ALLOWED_HOSTS = (
     env_list("DJANGO_ALLOWED_HOSTS")
-    if IS_PRODUCTION
+    if IS_DEPLOYMENT
     else ["localhost", "127.0.0.1", "[::1]"]
 )
-if IS_PRODUCTION and (
+if ENVIRONMENT == "preview":
+    for vercel_host in (VERCEL_URL, VERCEL_BRANCH_URL):
+        if vercel_host and vercel_host not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(vercel_host)
+if IS_DEPLOYMENT and (
     not ALLOWED_HOSTS
     or "*" in ALLOWED_HOSTS
     or any("://" in host for host in ALLOWED_HOSTS)
@@ -134,7 +163,7 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-ENABLE_REALTIME = env_bool("ENABLE_REALTIME", not IS_PRODUCTION)
+ENABLE_REALTIME = env_bool("ENABLE_REALTIME", not IS_DEPLOYMENT)
 REDIS_URL = os.getenv("REDIS_URL", "").strip()
 CHANNEL_LAYERS = {
     "default": (
@@ -149,13 +178,13 @@ CHANNEL_LAYERS = {
 
 DATABASE_URL = (
     required_env("DATABASE_URL")
-    if IS_PRODUCTION
+    if IS_DEPLOYMENT
     else os.getenv(
         "DATABASE_URL",
         "postgresql://bidxchange:bidxchange-local@127.0.0.1:5432/bidxchange",
     )
 )
-if IS_PRODUCTION:
+if IS_DEPLOYMENT:
     database_sslmode = parse_qs(urlparse(DATABASE_URL).query).get("sslmode", [""])[-1]
     if database_sslmode not in {"require", "verify-ca", "verify-full"}:
         raise ImproperlyConfigured(
@@ -165,8 +194,8 @@ if IS_PRODUCTION:
 DATABASES = {
     "default": dj_database_url.parse(
         DATABASE_URL,
-        conn_max_age=600 if IS_PRODUCTION else 0,
-        conn_health_checks=IS_PRODUCTION,
+        conn_max_age=600 if IS_DEPLOYMENT else 0,
+        conn_health_checks=IS_DEPLOYMENT,
     )
 }
 
@@ -271,8 +300,13 @@ LOGGING = {
     },
 }
 
-if IS_PRODUCTION:
+if IS_DEPLOYMENT:
     CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
+    if ENVIRONMENT == "preview":
+        for vercel_host in (VERCEL_URL, VERCEL_BRANCH_URL):
+            vercel_origin = f"https://{vercel_host}" if vercel_host else ""
+            if vercel_origin and vercel_origin not in CSRF_TRUSTED_ORIGINS:
+                CSRF_TRUSTED_ORIGINS.append(vercel_origin)
     for origin in CSRF_TRUSTED_ORIGINS:
         parsed_origin = urlparse(origin)
         if parsed_origin.scheme != "https" or not parsed_origin.netloc:
