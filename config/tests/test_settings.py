@@ -20,6 +20,7 @@ SETTINGS_ENV_KEYS = {
     "ENABLE_REALTIME",
     "PYTHON_DOTENV_DISABLED",
     "VERCEL",
+    "VERCEL_BRANCH_URL",
     "VERCEL_ENV",
     "VERCEL_URL",
 }
@@ -118,6 +119,7 @@ class DeploymentSettingsTests(SimpleTestCase):
     def test_preview_accepts_the_current_vercel_url(self):
         environment = self.secure_environment("preview")
         environment["VERCEL_URL"] = "pull-request-preview.vercel.app"
+        environment["VERCEL_BRANCH_URL"] = "branch-preview.vercel.app"
 
         result = self.run_settings(**environment)
 
@@ -126,8 +128,13 @@ class DeploymentSettingsTests(SimpleTestCase):
         self.assertIn(
             "pull-request-preview.vercel.app", settings_values["allowed_hosts"]
         )
+        self.assertIn("branch-preview.vercel.app", settings_values["allowed_hosts"])
         self.assertIn(
             "https://pull-request-preview.vercel.app",
+            settings_values["csrf_trusted_origins"],
+        )
+        self.assertIn(
+            "https://branch-preview.vercel.app",
             settings_values["csrf_trusted_origins"],
         )
 
@@ -140,3 +147,10 @@ class DeploymentSettingsTests(SimpleTestCase):
         self.assertFalse(settings_values["is_deployment"])
         self.assertTrue(settings_values["debug"])
         self.assertTrue(settings_values["enable_realtime"])
+
+    def test_vercel_build_runs_migrations_for_preview(self):
+        vercel_config = json.loads((BASE_DIR / "vercel.json").read_text())
+        build_command = vercel_config["buildCommand"]
+
+        self.assertIn('"$VERCEL_ENV" = "preview"', build_command)
+        self.assertIn("python manage.py migrate --noinput", build_command)

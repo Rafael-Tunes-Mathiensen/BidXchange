@@ -17,6 +17,7 @@ load_dotenv(BASE_DIR / ".env")
 VALID_ENVIRONMENTS = frozenset({"development", "preview", "production"})
 VERCEL_ENVIRONMENT = os.getenv("VERCEL_ENV", "").strip().lower()
 VERCEL_URL = os.getenv("VERCEL_URL", "").strip().lower()
+VERCEL_BRANCH_URL = os.getenv("VERCEL_BRANCH_URL", "").strip().lower()
 IS_VERCEL = os.getenv("VERCEL", "").strip() == "1"
 
 ENVIRONMENT = os.getenv("DJANGO_ENV", "").strip().lower()
@@ -105,8 +106,10 @@ ALLOWED_HOSTS = (
     if IS_DEPLOYMENT
     else ["localhost", "127.0.0.1", "[::1]"]
 )
-if ENVIRONMENT == "preview" and VERCEL_URL and VERCEL_URL not in ALLOWED_HOSTS:
-    ALLOWED_HOSTS.append(VERCEL_URL)
+if ENVIRONMENT == "preview":
+    for vercel_host in (VERCEL_URL, VERCEL_BRANCH_URL):
+        if vercel_host and vercel_host not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(vercel_host)
 if IS_DEPLOYMENT and (
     not ALLOWED_HOSTS
     or "*" in ALLOWED_HOSTS
@@ -299,13 +302,11 @@ LOGGING = {
 
 if IS_DEPLOYMENT:
     CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
-    vercel_preview_origin = f"https://{VERCEL_URL}" if VERCEL_URL else ""
-    if (
-        ENVIRONMENT == "preview"
-        and vercel_preview_origin
-        and vercel_preview_origin not in CSRF_TRUSTED_ORIGINS
-    ):
-        CSRF_TRUSTED_ORIGINS.append(vercel_preview_origin)
+    if ENVIRONMENT == "preview":
+        for vercel_host in (VERCEL_URL, VERCEL_BRANCH_URL):
+            vercel_origin = f"https://{vercel_host}" if vercel_host else ""
+            if vercel_origin and vercel_origin not in CSRF_TRUSTED_ORIGINS:
+                CSRF_TRUSTED_ORIGINS.append(vercel_origin)
     for origin in CSRF_TRUSTED_ORIGINS:
         parsed_origin = urlparse(origin)
         if parsed_origin.scheme != "https" or not parsed_origin.netloc:
