@@ -35,6 +35,8 @@ def consolidate_linked_poll_options(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    atomic = False
+
     dependencies = [
         ("bidxchange", "0005_alter_pollparticipant_membership"),
     ]
@@ -50,7 +52,9 @@ class Migration(migrations.Migration):
             field=models.CharField(max_length=180),
         ),
         migrations.RunPython(
-            consolidate_linked_poll_options, migrations.RunPython.noop
+            consolidate_linked_poll_options,
+            migrations.RunPython.noop,
+            atomic=True,
         ),
         migrations.AddConstraint(
             model_name="polloption",
