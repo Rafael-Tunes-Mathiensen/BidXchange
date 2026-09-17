@@ -36,6 +36,11 @@ automaticamente pela plataforma. A aplicação interrompe a inicialização quan
 `DJANGO_ENV` estiver ausente, contiver um valor desconhecido ou divergir de
 `VERCEL_ENV`, impedindo que um deployment use `DEBUG` ou a chave local.
 
+Nos deployments de Preview, o host específico gerado para cada branch ou PR é
+adicionado automaticamente a partir da variável de sistema `VERCEL_URL`. Os
+valores explícitos de host e origem continuam obrigatórios e devem conter a URL
+estável da branch `develop`.
+
 Não crie variáveis com prefixo `NEXT_PUBLIC_` nem salve esses valores em
 `vercel.json`, no Git ou em arquivos `.env` versionados. `EMAIL_HOST_PASSWORD`,
 `DJANGO_SECRET_KEY` e `DATABASE_URL` são credenciais e jamais devem ser

@@ -21,6 +21,7 @@ SETTINGS_ENV_KEYS = {
     "PYTHON_DOTENV_DISABLED",
     "VERCEL",
     "VERCEL_ENV",
+    "VERCEL_URL",
 }
 SETTINGS_PROBE = """
 import json
@@ -28,6 +29,7 @@ from config import settings
 
 print(json.dumps({
     "allowed_hosts": settings.ALLOWED_HOSTS,
+    "csrf_trusted_origins": getattr(settings, "CSRF_TRUSTED_ORIGINS", []),
     "debug": settings.DEBUG,
     "enable_realtime": settings.ENABLE_REALTIME,
     "environment": settings.ENVIRONMENT,
@@ -112,6 +114,22 @@ class DeploymentSettingsTests(SimpleTestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("DJANGO_SECRET_KEY não foi definida", result.stderr)
+
+    def test_preview_accepts_the_current_vercel_url(self):
+        environment = self.secure_environment("preview")
+        environment["VERCEL_URL"] = "pull-request-preview.vercel.app"
+
+        result = self.run_settings(**environment)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        settings_values = json.loads(result.stdout)
+        self.assertIn(
+            "pull-request-preview.vercel.app", settings_values["allowed_hosts"]
+        )
+        self.assertIn(
+            "https://pull-request-preview.vercel.app",
+            settings_values["csrf_trusted_origins"],
+        )
 
     def test_local_development_remains_available_explicitly(self):
         result = self.run_settings(DJANGO_ENV="development")
