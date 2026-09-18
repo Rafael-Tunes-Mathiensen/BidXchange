@@ -240,7 +240,7 @@ class PollOption(UUIDTimeStampedModel):
         on_delete=models.CASCADE,
         related_name="options",
     )
-    label = models.CharField(max_length=150)
+    label = models.CharField(max_length=180)
     proposal = models.ForeignKey(
         "bidxchange.Proposal",
         on_delete=models.CASCADE,
@@ -254,9 +254,15 @@ class PollOption(UUIDTimeStampedModel):
         ordering = ["created_at"]
         constraints = [
             models.UniqueConstraint(
+                fields=["poll", "proposal"],
+                condition=Q(proposal__isnull=False),
+                name="quotes_poll_option_proposal_unique",
+            ),
+            models.UniqueConstraint(
                 fields=["poll", "label"],
-                name="quotes_poll_option_label_unique",
-            )
+                condition=Q(proposal__isnull=True),
+                name="quotes_poll_option_free_label_unique",
+            ),
         ]
 
     def clean(self) -> None:
