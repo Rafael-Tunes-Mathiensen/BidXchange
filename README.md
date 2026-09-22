@@ -1,298 +1,77 @@
 <div align="center">
 
-# 💼 BidXchange
+# BidXchange
 
-### Plataforma Inteligente de Cotação Reversa para Instituições de Ensino
+### Plataforma de Leilão Reverso para Instituições de Ensino
 
-Transformando processos de compras em negociações mais rápidas, transparentes e competitivas.
+Transformando compras institucionais em decisões mais rápidas, com economia de
+tempo e dinheiro.
 
-![Status](https://img.shields.io/badge/status-MVP%20em%20desenvolvimento-blue)
+![Status](https://img.shields.io/badge/status-MVP%20funcional-blue)
 ![Version](https://img.shields.io/badge/version-1.1.1-purple)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![TCC](https://img.shields.io/badge/Projeto-TCC-orange)
 
 </div>
 
----
-
-# 📖 Sobre o Projeto
+## Sobre
 
-O **BidXchange** é uma plataforma web desenvolvida como **Trabalho de Conclusão de Curso (TCC)** que moderniza o processo de compras realizado por instituições de ensino por meio do conceito de **Cotação Reversa (Reverse Auction)**.
+O BidXchange centraliza compras de instituições de ensino em um fluxo digital de
+leilão reverso. A instituição publica uma necessidade, fornecedores enviam e
+atualizam propostas e a equipe compara as condições antes de registrar sua
+escolha.
 
-Em vez de solicitar orçamentos manualmente por e-mail, telefone ou mensagens, as instituições publicam suas necessidades em uma plataforma centralizada, permitindo que fornecedores concorram oferecendo suas melhores propostas.
+O produto reduz tarefas dispersas em e-mails, ligações e planilhas, organiza o
+histórico da negociação e facilita a comparação de preço, prazo e condições.
 
-O resultado é um processo mais:
+## Fluxo principal
 
-- 🚀 Ágil
-- 🔒 Seguro
-- 📊 Transparente
-- 💰 Econômico
-- 🤝 Competitivo
+1. A instituição publica uma cotação.
+2. Fornecedores enviam suas propostas.
+3. A equipe compara as ofertas e pode realizar uma votação interna.
+4. A instituição seleciona a proposta e continua a negociação em um chat privado.
 
----
+## Funcionalidades
 
-# 🎯 Objetivo
+### Instituições
 
-O BidXchange busca reduzir o tempo gasto nos processos de aquisição de produtos e serviços, oferecendo uma plataforma onde:
+- Gestão de cotações, equipe e permissões.
+- Comparação e seleção de propostas.
+- Fornecedores favoritos, votações internas e avaliações.
 
-- Instituições criam cotações;
-- Empresas enviam propostas;
-- As melhores ofertas são comparadas em tempo real;
-- A instituição escolhe o fornecedor ideal;
-- Toda negociação ocorre de maneira organizada e documentada.
+### Fornecedores
 
----
+- Consulta de oportunidades abertas.
+- Envio e atualização de propostas.
+- Acompanhamento das negociações e resultados.
 
-# 🚀 Principais Funcionalidades
+### Recursos compartilhados
 
-## Para Instituições
+- Cadastro e autenticação por e-mail.
+- Notificações, histórico e auditoria das ações relevantes.
+- Chat privado liberado após a seleção da proposta.
+- Relatórios internos restritos a contas autorizadas.
 
-- Cadastro e autenticação
-- Gerenciamento de perfil
-- Publicação de cotações
-- Edição de cotações
-- Encerramento de cotações
-- Visualização das propostas recebidas
-- Aprovação do fornecedor vencedor
-- Sistema de favoritos
-- Chat privado com fornecedor aprovado
-- Histórico de compras
+## Tecnologias
 
----
+- Python 3.12–3.14 e Django 6.1.1.
+- PostgreSQL; versão 18 no ambiente local e no CI.
+- HTML, Sass, Bootstrap 5.3.8 e JavaScript.
+- Django Channels e Redis para atualizações em tempo real na produção.
 
-## Para Fornecedores
+## Documentação
 
-- Cadastro e autenticação
-- Perfil empresarial
-- Pesquisa de cotações abertas
-- Envio de propostas
-- Atualização de ofertas
-- Visualização da posição na cotação
-- Chat com instituição
-- Histórico de propostas
+- [Produto](PRODUCT.md)
+- [Design](DESIGN.md)
+- [Arquitetura](docs/ARCHITECTURE.md)
+- [Banco de dados](docs/DATABASE.md)
+- [Desenvolvimento](docs/DEVELOPMENT.md)
+- [Assistente de cotações](docs/QUOTE_WIZARD.md)
+- [Implantação na Vercel](docs/VERCEL_DEPLOY.md)
+- [Histórico de versões](CHANGELOG.md)
 
----
+## Projeto acadêmico
 
-## Administração
+Desenvolvido como Trabalho de Conclusão de Curso por Rafael Tunes Mathiensen e
+Matheus Henrique Vitalino.
 
-- Gestão de usuários
-- Gestão de instituições
-- Gestão de fornecedores
-- Validação de empresas
-- Controle de categorias
-- Relatórios gerenciais
-- Auditoria do sistema
-
----
-
-# 🏗️ Como Funciona
-
-```text
-Instituição
-      │
-      ▼
-Publica uma Cotação
-      │
-      ▼
-Fornecedores Enviam Propostas
-      │
-      ▼
-Instituição Analisa as Ofertas
-      │
-      ▼
-Fornecedor é Selecionado
-      │
-      ▼
-Chat Privado
-      │
-      ▼
-Fechamento da Negociação
-```
-
----
-
-# 💡 Diferenciais
-
-✔ Sistema de Cotação Reversa
-
-✔ Processo totalmente digital
-
-✔ Comunicação centralizada
-
-✔ Ambiente seguro
-
-✔ Transparência nas negociações
-
-✔ Histórico completo das compras
-
-✔ Interface moderna e intuitiva
-
-✔ Plataforma voltada inicialmente para instituições de ensino
-
----
-
-# 🛠️ Tecnologias
-
-O BidXchange está sendo desenvolvido utilizando as seguintes tecnologias:
-
-### Back-end
-
-- Python
-- Django
-
-### Front-end
-
-- HTML5
-- CSS3 e Sass
-- Bootstrap 5.3.8 com tema editorial e distribuição local
-- JavaScript
-
-### Banco de Dados
-
-- PostgreSQL 18
-
-### Ferramentas
-
-- Git
-- GitHub
-- Visual Studio Code
----
-
-## Desenvolvimento local
-
-As instruções para configurar o ambiente, iniciar o PostgreSQL e executar o
-servidor estão em [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
-A organização dos apps, serviços, templates e estáticos está descrita em
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
----
-
-## Implantação em produção
-
-A configuração de produção usa `config.settings` com `DJANGO_ENV=production`.
-Para publicar na Vercel, siga [docs/VERCEL_DEPLOY.md](docs/VERCEL_DEPLOY.md).
-Antes de publicar, configure as variáveis de ambiente exigidas e execute
-`python manage.py check --deploy`.
-
----
-
-# 📂 Estrutura do Projeto
-
-```text
-BidXchange/
-│
-├── accounts/
-├── bidxchange/
-├── config/
-├── docs/
-├── frontend/
-├── requirements/
-├── static/ui/
-├── templates/
-├── compose.yaml
-├── manage.py
-├── requirements.txt
-└── README.md
-```
-
-Os templates ficam em `templates/accounts/`, `templates/bidxchange/` e
-`templates/ui/`. Recursos compartilhados ficam em `static/ui/`; os recursos
-dos apps usam `accounts/static/accounts/` e `bidxchange/static/bidxchange/`.
-`collectstatic` reúne essas fontes para implantação.
-
-O Bootstrap é compilado localmente com `npm ci` e `npm run build:ui`.
-A distribuição versionada preserva a paleta e a tipografia do produto, sem CDN.
-Veja o fluxo de atualização e validação em
-[Desenvolvimento](docs/DEVELOPMENT.md#frontend-e-bootstrap).
-
----
-
-# 📌 Casos de Uso
-
-Entre os principais casos de uso do sistema estão:
-
-- Cadastro de usuários
-- Login
-- Recuperação de senha
-- Cadastro de instituições
-- Cadastro de fornecedores
-- Criação de cotações
-- Envio de propostas
-- Aprovação de propostas
-- Favoritar fornecedores
-- Chat privado
-- Administração do sistema
-
----
-
-# 📈 Status do Projeto
-
-O BidXchange está na fase de MVP funcional: cadastro, organizações, equipe,
-cotações, propostas, seleção, mensagens e fluxos transversais utilizam dados
-persistidos no PostgreSQL com permissões por organização.
-
-| Funcionalidade | Situação | Observação |
-|---|---|---|
-| Estrutura Django, PostgreSQL e produção | Implementado | Configurações locais e de produção documentadas. |
-| Autenticação, recuperação e troca de senha | Implementado | Fluxos nativos do Django disponíveis. |
-| Modelos e migrations do domínio | Implementado | Organizações, cotações, propostas, mensagens e auditoria. |
-| Navegação, painel e telas de trabalho | Implementado | Indicadores e listas refletem os dados da organização autenticada. |
-| Cadastro de organizações | Implementado | Cria usuário, organização e administrador em uma transação. |
-| Criação e gestão de cotações | Implementado | Publicação, rascunho, prazos e encerramento persistidos. |
-| Envio, comparação e seleção de propostas | Implementado | Histórico de ofertas, comparação e escolha transacional. |
-| Chat de negociação | Implementado | Liberado automaticamente apenas para a proposta vencedora. |
-| Testes automatizados e CI | Implementado | Cobertura dos modelos, permissões e fluxo principal do marketplace. |
-
----
-
-# 📚 Documentação
-
-A documentação do projeto inclui:
-
-- Documento de Requisitos
-- Casos de Uso
-- Diagramas UML
-- Modelo Entidade-Relacionamento
-- Protótipos
-- Manual Técnico
-- Manual do Usuário
-
----
-
-# 🎓 Trabalho de Conclusão de Curso
-
-Este projeto está sendo desenvolvido como Trabalho de Conclusão de Curso (TCC), aplicando conceitos de:
-
-- Engenharia de Software
-- Análise de Sistemas
-- Banco de Dados
-- Desenvolvimento Web
-- UX/UI
-- Arquitetura de Software
-- Gestão de Projetos
-
----
-
-# 👨‍💻 Desenvolvedores
-
-| Nome | Função |
-|------|---------|
-| **Rafael Tunes Mathiensen** | Desenvolvedor |
-| **Matheus Henrique Vitalino** | Desenvolvedor |
----
-
-# ⭐ Contribuições
-
-Este repositório possui finalidade acadêmica.
-
-Sugestões, melhorias e comentários são sempre bem-vindos.
-
----
-
-<div align="center">
-
-### ⭐ Se este projeto lhe interessou, deixe uma estrela no repositório!
-
-**BidXchange — Tornando compras institucionais mais inteligentes.**
-
-</div>
+Distribuído sob a [licença MIT](LICENSE).

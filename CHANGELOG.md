@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## Não publicado
+
+- Atualiza a base do projeto para Django 6.1.1.
+- Alinha a documentação ao estado atual do projeto, torna as instruções
+  compatíveis com qualquer agente de IA e vincula a autoria à pessoa real
+  responsável pela alteração.
+- Restringe o realtime à produção e exige Redis com TLS quando o recurso está
+  habilitado, mantendo desenvolvimento e Preview sem WebSocket.
+- Remove relatórios documentais e artefatos obsoletos.
+
 ## 1.1.1 — 2026-09-11
 
 - Guia a criação de cotações em etapas, com progresso persistido no navegador,
