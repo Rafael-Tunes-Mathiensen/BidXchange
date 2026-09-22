@@ -68,6 +68,7 @@ histórico da negociação e facilita a comparação de preço, prazo e condiç�
 - [Assistente de cotações](docs/QUOTE_WIZARD.md)
 - [Implantação na Vercel](docs/VERCEL_DEPLOY.md)
 - [Histórico de versões](CHANGELOG.md)
+- [Harness para agentes e validação](.agents/README.md)
 
 ## Projeto acadêmico
 

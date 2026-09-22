@@ -1,29 +1,46 @@
-# Instruções para agentes de IA no BidXchange
+# Instruções para agentes no BidXchange
 
-Estas instruções se aplicam a qualquer agente de IA que leia, altere ou valide
-este repositório, independentemente da ferramenta ou do provedor utilizado.
+Leia este arquivo antes de analisar, alterar ou validar o repositório. Estas
+instruções valem para qualquer agente, independentemente da ferramenta usada.
 
-## Fluxo obrigatório para alterações
+## Projeto em poucas linhas
 
-Antes de modificar qualquer arquivo, carregue e leia integralmente a skill
-`bidxchange-change-workflow`. Ela é a fonte normativa para escopo, arquitetura,
-testes, validação, Git e entrega das alterações do BidXchange.
+O BidXchange é uma plataforma de cotações para instituições de ensino. Uma
+instituição publica uma necessidade, fornecedores apresentam propostas e a equipe
+compara as condições antes de registrar a escolha. O produto usa Django 6 com
+páginas renderizadas no servidor. `accounts` cuida da experiência pública,
+identidade e organizações; `bidxchange` contém o produto autenticado. `config`
+configura o site. Leia [PRODUCT.md](PRODUCT.md) e
+[a arquitetura](docs/ARCHITECTURE.md) somente quando a tarefa precisar de mais
+detalhes.
 
-Se a skill não estiver disponível, obtenha-a pelo mecanismo de instalação ou
-carregamento de skills do ambiente a partir de:
+## Antes de editar
 
-```text
-https://github.com/Rafael-Tunes-Mathiensen/MISC/tree/main/skills-codex/Skill-BidXchange/bidxchange-change-workflow
-```
+1. Leia o [fluxo de trabalho](.agents/workflow.md) e consulte o
+   [mapa de contexto](.agents/context/map.md) para abrir apenas as referências
+   relacionadas ao pedido.
+2. Confira `git status --short --branch`, o código e os testes afetados. Preserve
+   alterações preexistentes e não deduza o comportamento apenas pelo nome de um
+   arquivo ou por memória.
+3. Defina o comportamento esperado e como verificá-lo. Se uma ambiguidade que
+   não pode ser resolvida pelo repositório puder mudar o resultado, pergunte ao
+   usuário **antes de editar**. Enquanto isso, faça somente investigação.
+4. Separe fatos observados, inferências e dúvidas. Ao relatar uma conclusão,
+   indique o arquivo, teste ou comando que a sustenta. Nunca afirme que um check
+   passou sem executá-lo.
 
-Se o ambiente não conseguir carregar a skill, não altere o projeto. Informe o
-impedimento ao usuário em vez de simular que o fluxo foi aplicado.
+## Limites permanentes
 
-## Autoria e acompanhamento
+- Preserve os dois apps Django, seus labels, migrations aplicadas, namespaces de
+  URL e nomes de tabelas. Não edite `staticfiles/` nem artefatos gerados à mão.
+- Regras de domínio ficam em models, forms, policies, selectors e services;
+  views adaptam HTTP. Autorização deve ser conferida no servidor e por organização.
+- Não exponha segredos nem use dados ou credenciais de produção em testes locais.
+- Use os checks de [.agents/check.py](.agents/check.py) e testes proporcionais à
+  mudança; execute `python .agents/check.py full` antes de entregar. Uma falha ou
+  etapa não executada deve ser descrita com sua causa e risco residual.
+- Não crie commit, push, PR, merge ou deploy sem autorização compatível com o
+  pedido. A `main` recebe apenas PR de promoção da `develop`. Ao criar branch,
+  identifique a pessoa real responsável, nunca o agente.
 
-Ao criar ou renomear uma branch, o segmento de autoria definido pela skill deve
-identificar a pessoa real e autenticada responsável pela alteração. Nunca use o
-nome do agente, da ferramenta ou do provedor como autoria.
-
-Quando houver um cartão do Trello associado, atribua-o à mesma pessoa real que
-consta na branch. Não presuma uma identidade fixa para trabalhos futuros.
+O [guia do harness](.agents/README.md) explica seus arquivos e comandos.

@@ -1,18 +1,23 @@
-## [CÓDIGO] - [TÍTULO SUCINTO DA DEMANDA]
+## Objetivo e resultado
 
-Use o padrão: `<tipo>: <descrição curta da alteração>`
-
-## Informações Gerais
-<!-- Explique em poucas linhas o que foi alterado e por quê. -->
-{*descrição geral das alterações solicitadas; apague esta chave e cole aqui*}
+<!-- Descreva o comportamento solicitado, o que mudou e os critérios de aceite. -->
 
 ## Evidências
-<!-- Adicione screenshots, vídeos, logs ou links quando a alteração tiver impacto visual ou operacional. -->
-{caso haja alterações visuais, adicione uma imagem que mostre o resultado}
+
+<!-- Cite arquivos, testes e comandos executados com os resultados reais. Inclua
+imagens para alterações visuais. Separe verificações pendentes das aprovadas. -->
+
+## Impacto e reversão
+
+<!-- Informe migrations, configuração, compatibilidade, deploy, riscos e como
+reverter a mudança, quando aplicável. -->
 
 ## Checklist
-- [ ] Não possui erros no CI
-- [ ] Estou comparando a minha branch com a Develop
-- [ ] O título e o commit seguem o padrão Conventional Commits
+
+- [ ] A base é `develop` ou, para uma promoção autorizada, a head é `develop` e a base é `main`
+- [ ] O título e os commits seguem Conventional Commits
+- [ ] Revisei o diff e não incluí segredos, artefatos ou mudanças alheias
+- [ ] Executei os testes relevantes e registrei seus resultados acima
+- [ ] O CI obrigatório terminou sem erros
 - [ ] A branch não contém conflitos e está atualizada
 
