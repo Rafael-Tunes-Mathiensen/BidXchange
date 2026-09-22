@@ -1,9 +1,12 @@
 import re
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.db.models.deletion import ProtectedError
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import (
     Organization,
@@ -11,7 +14,16 @@ from accounts.models import (
     OrganizationMembership,
     TeamInvitation,
 )
-from bidxchange.models import AuditEvent, Notification
+from bidxchange.models import (
+    AuditEvent,
+    Category,
+    InternalPoll,
+    Notification,
+    PollOption,
+    PollParticipant,
+    PollVote,
+    Quote,
+)
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
@@ -424,9 +436,8 @@ class TeamManagementTests(TestCase):
         )
 
         self.assertEqual(remove_response.status_code, 302)
-        self.assertFalse(
-            OrganizationMembership.objects.filter(pk=membership_id).exists()
-        )
+        self.member_membership.refresh_from_db()
+        self.assertFalse(self.member_membership.is_active)
         self.member.refresh_from_db()
         self.assertTrue(self.member.is_active)
         self.assertEqual(mail.outbox[2].to, [self.member.email])
@@ -442,6 +453,60 @@ class TeamManagementTests(TestCase):
                 target_id=str(membership_id),
             ).exists()
         )
+
+    def test_removing_member_preserves_closed_poll_vote(self):
+        now = timezone.now()
+        category = Category.objects.get(slug="material-escolar")
+        quote = Quote.objects.create(
+            institution=self.organization,
+            category=category,
+            created_by=self.owner,
+            title="Cotação encerrada",
+            description="Itens escolhidos por votação.",
+            quantity=10,
+            unit="unidade",
+            opens_at=now - timedelta(days=2),
+            closes_at=now - timedelta(days=1),
+            delivery_deadline=(now + timedelta(days=5)).date(),
+            status=Quote.Status.CLOSED_WITHOUT_WINNER,
+            closed_at=now - timedelta(days=1),
+        )
+        poll = InternalPoll.objects.create(
+            quote=quote,
+            created_by=self.owner,
+            title="Escolha final",
+            description="Votação encerrada.",
+            closes_at=now - timedelta(hours=1),
+            status=InternalPoll.Status.CLOSED,
+            closed_at=now - timedelta(hours=1),
+        )
+        option = PollOption.objects.create(poll=poll, label="Fornecedor escolhido")
+        participant = PollParticipant.objects.create(
+            poll=poll,
+            membership=self.member_membership,
+        )
+        vote = PollVote.objects.create(participant=participant, option=option)
+
+        with self.assertRaises(ProtectedError):
+            self.member_membership.delete()
+
+        votes_before = PollVote.objects.filter(option=option).count()
+        self.client.force_login(self.owner)
+        response = self.client.post(
+            self.url,
+            {
+                "action": "remove",
+                "organization": str(self.organization.id),
+                "membership": str(self.member_membership.id),
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.member_membership.refresh_from_db()
+        self.assertFalse(self.member_membership.is_active)
+        self.assertEqual(PollVote.objects.filter(option=option).count(), votes_before)
+        self.assertTrue(PollParticipant.objects.filter(pk=participant.pk).exists())
+        self.assertTrue(PollVote.objects.filter(pk=vote.pk).exists())
 
     def test_invitation_creates_verified_account_for_new_member(self):
         self.client.force_login(self.owner)

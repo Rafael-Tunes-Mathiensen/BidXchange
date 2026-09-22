@@ -108,10 +108,11 @@ As URLs históricas `/painel/`, `/cotacoes/`, `/propostas/` e `/mensagens/`
 continuam disponíveis somente como redirecionadores de compatibilidade. Os
 atalhos `/login/` e `/cadastro/` encaminham para as páginas públicas em
 `/conta/`. Contas autenticadas sem organização ativa recebem uma página de
-estado explícita e continuam podendo abrir os formulários de cadastro. Contas
-com `is_staff=True` são encaminhadas ao Django Admin antes da seleção do espaço
-de trabalho; esse atributo nunca é usado para escolher entre instituição e
-fornecedor.
+estado explícita e continuam podendo abrir os formulários de cadastro. O atributo
+`is_staff` libera relatórios internos, mas não altera a seleção entre instituição
+e fornecedor nem expõe o Django Admin por HTTP. Usuários staff com organização
+ativa entram no workspace correspondente; sem organização ativa, recebem o mesmo
+estado explicativo das demais contas.
 
 ## Atualizações em tempo real
 
@@ -119,8 +120,11 @@ O endpoint ASGI `/ws/atualizacoes/` usa Django Channels com a autenticação da
 sessão. Cada conexão participa somente dos grupos do usuário, da organização
 ativa e do tipo autorizado de organização. Serviços de domínio publicam eventos
 com `transaction.on_commit()`, evitando anunciar alterações que ainda possam ser
-revertidas. Desenvolvimento e testes podem usar a camada em memória; produção
-exige `channels_redis` e `REDIS_URL` com TLS.
+revertidas. A rota WebSocket é montada somente em `production` quando
+`ENABLE_REALTIME=true`; `development` e `preview` mantêm o recurso desativado e
+rejeitam essa flag. A produção exige `channels-redis` e `REDIS_URL` com TLS no
+esquema `rediss://`; uma configuração incompleta interrompe a inicialização em
+vez de usar memória silenciosamente.
 
 O JavaScript atua como melhoria progressiva: notificações, contadores e regiões
 de listas são atualizados sem recarregar a página. Regiões que contêm formulário

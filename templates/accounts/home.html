@@ -22,8 +22,8 @@
           oportunidade para quem fornece.</p>
         <div class="hero-actions d-flex flex-wrap align-items-center gap-4">
           {% if user.is_authenticated %}
-            <a class="btn btn-primary landing-action d-inline-flex align-items-center gap-3" href="{% url 'core:workspace-entry' %}">{% if user.is_staff %}Acessar o Admin{% else %}Acessar o painel{% endif %} <span>{% include "accounts/partials/icon.html" with icon="arrow" %}</span></a>
-            {% if not user.is_staff %}<a class="btn btn-link landing-secondary" href="{% url 'core:workspace-quotes' %}">Ver cotações</a>{% endif %}
+            <a class="btn btn-primary landing-action d-inline-flex align-items-center gap-3" href="{% url 'core:workspace-entry' %}">Acessar o painel <span>{% include "accounts/partials/icon.html" with icon="arrow" %}</span></a>
+            <a class="btn btn-link landing-secondary" href="{% url 'core:workspace-quotes' %}">Ver cotações</a>
           {% else %}
             <a class="btn btn-primary landing-action d-inline-flex align-items-center gap-3" href="{% url 'accounts:signup' %}">Começar uma cotação <span>{% include "accounts/partials/icon.html" with icon="arrow" %}</span></a>
             <a class="btn btn-link landing-secondary" href="{% url 'accounts:login' %}">Já tenho uma conta</a>
@@ -52,7 +52,7 @@
         </article>
         <article class="paper paper-front" role="button" tabindex="0" aria-pressed="false"
           aria-label="Demanda organizada">
-          <div class="paper-header"><span>BX / COTAÇÃO</span></div>
+          <div class="paper-header"><span>COTAÇÃO</span></div>
           <div class="paper-content">
             <p class="paper-kicker">Desde o início</p>
             <h2 class="paper-title">Demanda organizada.</h2>
@@ -66,7 +66,7 @@
 
   <section class="statement" data-reveal aria-labelledby="statement-title">
     <div class="statement-inner">
-      <h2 id="statement-title">Uma única mesa para acompanhar <span>todo o processo.</span></h2>
+      <h2 id="statement-title">Uma única plataforma para acompanhar <span>todo o processo.</span></h2>
       <div class="statement-line" aria-hidden="true"></div>
     </div>
   </section>
@@ -74,8 +74,8 @@
   <section class="process" id="como-funciona" aria-labelledby="process-title">
     <div class="process-inner">
       <header class="process-intro" data-reveal>
-        <h2 id="process-title">Da demanda à decisão.</h2>
-        <p>O contexto permanece junto, do início da cotação até a escolha final.</p>
+        <h2 id="process-title">Solicitação até a decisão.</h2>
+        <p>Acompanhe como o processo funciona, desde a necessidade até a decisão final.</p>
       </header>
       <div class="steps">
         <article class="step" data-reveal>
@@ -127,7 +127,7 @@
   <section class="closing" data-reveal aria-labelledby="closing-title">
     <div class="closing-inner">
       <p class="eyebrow">Sua próxima cotação</p>
-      <h2 id="closing-title">Comece com <em>clareza.</em></h2><a class="btn btn-primary landing-action d-inline-flex align-items-center gap-3" href="{% url 'accounts:signup' %}">Criar
+      <h2 id="closing-title">Comece <br> <em>agora.</em></h2><a class="btn btn-primary landing-action d-inline-flex align-items-center gap-3" href="{% url 'accounts:signup' %}">Criar
         uma conta <span>{% include "accounts/partials/icon.html" with icon="arrow" %}</span></a>
     </div>
   </section>

@@ -120,6 +120,19 @@ class SignupView(FormView):
         return self.request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
     def form_invalid(self, form):
+        if form.has_error(
+            "email",
+            OrganizationSignupForm.PENDING_EMAIL_ERROR_CODE,
+        ):
+            messages.warning(
+                self.request,
+                OrganizationSignupForm.PENDING_EMAIL_MESSAGE,
+            )
+            redirect_url = reverse("accounts:email-verification-sent")
+            if self.expects_json():
+                return JsonResponse({"redirect_url": redirect_url})
+            return redirect(redirect_url)
+
         if self.expects_json():
             return JsonResponse(
                 {

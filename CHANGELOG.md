@@ -1,5 +1,36 @@
 # Histórico de versões
 
+## Não publicado
+
+## 1.2.0 — 2026-09-22
+
+- Guia a criação de cotações em etapas, com progresso persistido no navegador,
+  validação por etapa e retomada segura de rascunhos.
+- Padroniza a interface pública e autenticada com Bootstrap 5.3.8 local e
+  reorganiza os arquivos estáticos por namespace.
+- Impede acesso cruzado a rascunhos, preserva votos ao remover membros e aceita
+  fornecedores com nomes iguais nas votações sem confundir as propostas.
+- Limita o carregamento do histórico do chat e remove a rota pública do Django
+  Admin.
+- Melhora os fluxos de cadastro e confirmação de e-mail, inclusive o
+  redirecionamento de contas pendentes e o bloqueio de contas suspensas.
+- Atualiza a base do projeto para Django 6.1.1.
+- Alinha a documentação ao estado atual do projeto, torna as instruções
+  compatíveis com qualquer agente de IA e vincula a autoria à pessoa real
+  responsável pela alteração.
+- Restringe o realtime à produção e exige Redis com TLS quando o recurso está
+  habilitado, mantendo desenvolvimento e Preview sem WebSocket.
+- Remove relatórios documentais e artefatos obsoletos.
+
+### Atualização
+
+A versão inclui as migrations `bidxchange` 0005 e 0006. Antes de publicar,
+confirme que os participantes das votações pertencem à organização correta e
+que cada proposta aparece no máximo uma vez por votação. O deploy também exige
+configuração segura de produção e Redis com TLS quando o realtime estiver
+habilitado. Siga o fluxo documentado em
+[docs/VERCEL_DEPLOY.md](docs/VERCEL_DEPLOY.md).
+
 ## 1.1.1 — 2026-09-11
 
 - Guia a criação de cotações em etapas, com progresso persistido no navegador,

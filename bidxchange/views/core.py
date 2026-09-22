@@ -142,8 +142,6 @@ class ReportsView(StaffWorkspaceView):
         context.update(
             {
                 "eyebrow": "Administração",
-                "primary_label": "Abrir Django Admin",
-                "primary_url": reverse("admin:index"),
                 "columns": ("Indicador", "Valor", "Atualização", "Fonte"),
                 "rows": core_selectors.get_report_rows(),
                 "is_demonstrative": False,

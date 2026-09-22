@@ -1,44 +1,29 @@
-# Instruções para alterações no BidXchange
+# Instruções para agentes de IA no BidXchange
 
-Estas instruções se aplicam a qualquer alteração feita pelo Codex neste
-repositório.
+Estas instruções se aplicam a qualquer agente de IA que leia, altere ou valide
+este repositório, independentemente da ferramenta ou do provedor utilizado.
 
-## Skill obrigatória antes de editar
+## Fluxo obrigatório para alterações
 
-Antes de alterar qualquer arquivo — especialmente no primeiro contato com o
-projeto — o Codex deve:
+Antes de modificar qualquer arquivo, carregue e leia integralmente a skill
+`bidxchange-change-workflow`. Ela é a fonte normativa para escopo, arquitetura,
+testes, validação, Git e entrega das alterações do BidXchange.
 
-1. Verificar se a skill `bidxchange-change-workflow` está instalada no ambiente
-   do Codex, conferindo a existência de
-   `<CODEX_HOME>/skills/bidxchange-change-workflow/SKILL.md` (por padrão,
-   `~/.codex/skills/bidxchange-change-workflow/SKILL.md`).
-2. Se a skill não estiver instalada, interromper a alteração do projeto,
-   informar o usuário sobre a ausência e sobre a instalação que será realizada
-   e instalá-la diretamente deste repositório usando o instalador de skills:
+Se a skill não estiver disponível, obtenha-a pelo mecanismo de instalação ou
+carregamento de skills do ambiente a partir de:
 
-   ```powershell
-   python "<skill-installer-directory>/scripts/install-skill-from-github.py" --url "https://github.com/Rafael-Tunes-Mathiensen/MISC/tree/main/skills-codex/Skill-BidXchange/bidxchange-change-workflow"
-   ```
+```text
+https://github.com/Rafael-Tunes-Mathiensen/MISC/tree/main/skills-codex/Skill-BidXchange/bidxchange-change-workflow
+```
 
-3. Confirmar que a instalação terminou com sucesso, ler integralmente a
-   `SKILL.md` instalada e só então iniciar qualquer alteração no projeto.
-4. Informar o usuário, de forma explícita, sobre o resultado da verificação:
-   dizer que a skill já estava instalada ou que foi instalada antes da
-   alteração. Se a instalação falhar, não editar o projeto e comunicar o erro.
+Se o ambiente não conseguir carregar a skill, não altere o projeto. Informe o
+impedimento ao usuário em vez de simular que o fluxo foi aplicado.
 
-A skill deve ser aplicada em conjunto com as instruções deste arquivo em todo
-trabalho de implementação, correção, refatoração, teste ou documentação que
-altere o repositório.
+## Autoria e acompanhamento
 
-## Preservação do projeto
+Ao criar ou renomear uma branch, o segmento de autoria definido pela skill deve
+identificar a pessoa real e autenticada responsável pela alteração. Nunca use o
+nome do agente, da ferramenta ou do provedor como autoria.
 
-Antes de editar, verificar o estado do Git e preservar mudanças preexistentes.
-Manter o escopo mínimo solicitado, consultar a documentação relevante e
-executar as validações proporcionais indicadas pela skill. Não incluir segredos,
-arquivos `.env`, artefatos gerados ou alterações não relacionadas.
-
-## Autoria das branches
-
-Ao criar ou renomear uma branch para alterações feitas pelo Codex neste
-repositório, usar sempre `rafael` no segmento `nome` do padrão
-`tipo/nome/descricao-breve`. Não usar `codex` nesse segmento.
+Quando houver um cartão do Trello associado, atribua-o à mesma pessoa real que
+consta na branch. Não presuma uma identidade fixa para trabalhos futuros.

@@ -1,10 +1,10 @@
 # Desenvolvimento
 
-O BidXchange usa Python 3.12, 3.13 ou 3.14, Django 6.0.7 e PostgreSQL 18 em
-todos os ambientes. O PostgreSQL local é executado em um contêiner para que o
-esquema testado durante o desenvolvimento seja equivalente ao de produção.
-O frontend usa Node.js 24 e npm para compilar a distribuição local de
-Bootstrap 5.3.8; as versões das dependências estão fixadas em `package-lock.json`.
+O BidXchange usa Python 3.12, 3.13 ou 3.14 e Django 6.1.1. O desenvolvimento
+local e o CI usam PostgreSQL 18; a produção exige um PostgreSQL compatível e
+aplica o mesmo esquema por meio das migrations. O frontend é validado com
+Node.js 24 e usa npm para compilar a distribuição local de Bootstrap 5.3.8; as
+versões das dependências estão fixadas em `package-lock.json`.
 
 ## Primeiro uso no Windows (PowerShell)
 
@@ -97,9 +97,10 @@ foco por teclado, menu aberto/fechado e estados de formulário com erro e envio.
 ## Banco de dados
 
 `compose.yaml` cria o banco `bidxchange`, o usuário de aplicação `bidxchange` e
-o Redis usado para distribuir eventos WebSocket.
-As credenciais são exclusivas para desenvolvimento local e correspondem a
-`DATABASE_URL` de `.env.example`.
+também oferece um contêiner Redis para diagnósticos isolados. O realtime fica
+desativado em desenvolvimento (`ENABLE_REALTIME=false`), portanto o fluxo local
+normal inicia somente o PostgreSQL. As credenciais são exclusivas para
+desenvolvimento local e correspondem a `DATABASE_URL` de `.env.example`.
 
 As migrations do Django são a fonte oficial do esquema:
 
@@ -112,7 +113,7 @@ python manage.py showmigrations
 Para interromper o PostgreSQL sem apagar os dados:
 
 ```powershell
-docker compose stop database redis
+docker compose stop database
 ```
 
 `docker compose down --volumes` apaga definitivamente o banco local e só deve
@@ -149,21 +150,38 @@ $env:DATABASE_URL = "postgresql://usuario:senha@host:5432/banco?sslmode=require"
 $env:EMAIL_HOST_USER = "app.bidxchange@gmail.com"
 $env:EMAIL_HOST_PASSWORD = "senha-de-app-do-gmail"
 $env:DEFAULT_FROM_EMAIL = "BidXchange <app.bidxchange@gmail.com>"
-$env:ENABLE_REALTIME = "false"
+$env:ENABLE_REALTIME = "true"
+$env:REDIS_URL = "rediss://usuario:senha@host-redis:6380/0"
 python manage.py check --deploy
 python manage.py collectstatic --noinput
 python manage.py migrate --noinput
 ```
 
-Na Vercel, instale `requirements/production.txt` por meio do `requirements.txt`
-na raiz e siga [VERCEL_DEPLOY.md](VERCEL_DEPLOY.md). A Vercel executa este
-projeto por WSGI; por isso, atualizações via WebSocket ficam desativadas na
-produção. Nunca versione `.env`, URLs privadas, chaves, senhas ou tokens.
+Na Vercel, as dependências de produção estão repetidas no `requirements.txt` da
+raiz porque o runtime não processa inclusões `-r` nesse arquivo. Siga
+[VERCEL_DEPLOY.md](VERCEL_DEPLOY.md) e confirme que o deployment de produção
+expõe `config.asgi.application`; o entrypoint WSGI não atende WebSocket. Nunca
+versione `.env`, URLs privadas, chaves, senhas ou tokens.
 
 Em desenvolvimento, os e-mails são exibidos no console. Em produção, eles são
 enviados pelo SMTP do Gmail com TLS na porta 587. Use a conta
 `app.bidxchange@gmail.com` e gere uma senha de app no Google; a senha normal da
 conta não funciona e a senha de app nunca deve ser versionada.
+
+### Operações administrativas
+
+O Django Admin permanece instalado para os registros internos dos modelos, mas
+não possui rota HTTP no URLconf do projeto. Contas com `is_staff=True` usam os
+relatórios e os fluxos autorizados do próprio workspace; o endereço `/admin/`
+responde com 404 em todos os ambientes e para qualquer sessão.
+
+Tarefas operacionais de banco, usuários e deploy devem ser executadas com comandos
+de gestão versionados e revisáveis, como `migrate`, `check_release_data` e
+`ensure_superuser`, somente em um ambiente restrito com as credenciais corretas.
+Uma manutenção recorrente que ainda não tenha comando próprio deve ganhar um
+`management command` dedicado com validação e testes. Uso excepcional de
+`manage.py shell` exige backup, registro da demanda e revisão prévia da operação;
+ele nunca deve ser exposto como substituto web do Admin.
 
 ## Organização
 

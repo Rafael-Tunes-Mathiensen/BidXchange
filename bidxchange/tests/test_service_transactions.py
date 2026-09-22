@@ -133,6 +133,44 @@ class ServiceTransactionTests(TransactionTestCase):
         self.assertEqual(Proposal.objects.count(), 1)
         self.assertFalse(AuditEvent.objects.exists())
 
+    def test_submission_revalidates_locked_quote_state(self):
+        Quote.objects.filter(pk=self.quote.pk).update(status=Quote.Status.DRAFT)
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "A cotação não está recebendo propostas.",
+        ):
+            submit_proposal(
+                validated_data={**self.proposal_data, "amount": Decimal("90.00")},
+                quote=self.quote,
+                supplier=self.supplier,
+                actor=self.supplier_user,
+            )
+
+        self.proposal.refresh_from_db()
+        self.assertEqual(self.proposal.status, Proposal.Status.ACTIVE)
+        self.assertEqual(Proposal.objects.count(), 1)
+        self.assertFalse(AuditEvent.objects.exists())
+
+    def test_submission_revalidates_institution_activity(self):
+        Organization.objects.filter(pk=self.institution.pk).update(is_active=False)
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "A cotação não está recebendo propostas.",
+        ):
+            submit_proposal(
+                validated_data={**self.proposal_data, "amount": Decimal("90.00")},
+                quote=self.quote,
+                supplier=self.supplier,
+                actor=self.supplier_user,
+            )
+
+        self.proposal.refresh_from_db()
+        self.assertEqual(self.proposal.status, Proposal.Status.ACTIVE)
+        self.assertEqual(Proposal.objects.count(), 1)
+        self.assertFalse(AuditEvent.objects.exists())
+
     def test_message_failure_rolls_back_notifications_and_discards_publication(self):
         self.proposal.status = Proposal.Status.SELECTED
         self.proposal.save(update_fields=["status"])

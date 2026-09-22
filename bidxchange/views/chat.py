@@ -6,7 +6,14 @@ from django.shortcuts import redirect
 
 from accounts.membership import get_active_membership
 from bidxchange.forms.chat import MessageForm
-from bidxchange.selectors.chat import conversations_for, find_conversation
+from bidxchange.selectors.chat import (
+    CONVERSATION_PAGE_SIZE,
+    MESSAGE_PAGE_SIZE,
+    conversations_for,
+    cursor_for,
+    find_conversation,
+    messages_for,
+)
 from bidxchange.services import chat as chat_service
 from bidxchange.views.workspace import WorkspaceView
 
@@ -18,19 +25,24 @@ class InboxView(WorkspaceView):
     page_description = "Conversas liberadas após a seleção de uma proposta."
 
     def get_conversations(self):
-        if hasattr(self, "_conversation_queryset"):
-            return self._conversation_queryset
         membership = get_active_membership(self.request)
-        self._conversation_queryset = (
-            conversations_for(membership.organization) if membership else ()
+        if membership is None:
+            return []
+        return list(
+            conversations_for(
+                membership.organization,
+                cursor=self.request.GET.get("cursor"),
+            )
         )
-        return self._conversation_queryset
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         membership = get_active_membership(self.request)
         organization = membership.organization if membership else None
         conversations = self.get_conversations()
+        has_more_conversations = len(conversations) > CONVERSATION_PAGE_SIZE
+        if has_more_conversations:
+            conversations.pop()
         threads = []
         for conversation in conversations:
             proposal = conversation.proposal
@@ -39,24 +51,16 @@ class InboxView(WorkspaceView):
                 if proposal.quote.institution_id == getattr(organization, "id", None)
                 else proposal.quote.institution
             )
-            last_message = (
-                conversation.prefetched_messages[-1]
-                if conversation.prefetched_messages
-                else None
-            )
             threads.append(
                 {
                     "id": conversation.pk,
                     "name": str(counterpart),
                     "subject": f"{proposal.quote.code} · {proposal.quote.title}",
-                    "preview": (
-                        last_message.content[:90]
-                        if last_message
-                        else "Conversa liberada. Envie a primeira mensagem."
-                    ),
-                    "time": last_message.created_at
-                    if last_message
-                    else conversation.created_at,
+                    "preview": conversation.latest_message_content[:90]
+                    if conversation.latest_message_content
+                    else "Conversa liberada. Envie a primeira mensagem.",
+                    "time": conversation.latest_message_created_at
+                    or conversation.created_at,
                     "url": self.workspace_reverse(
                         "chat-thread", kwargs={"conversation_id": conversation.pk}
                     ),
@@ -65,6 +69,9 @@ class InboxView(WorkspaceView):
         context.update(
             {
                 "threads": threads,
+                "next_conversations_cursor": (
+                    cursor_for(conversations[-1]) if has_more_conversations else None
+                ),
                 "selected_thread": None,
                 "message_form": MessageForm(),
             }
@@ -74,8 +81,11 @@ class InboxView(WorkspaceView):
 
 class ThreadView(InboxView):
     def get_conversation(self):
+        membership = get_active_membership(self.request)
+        if membership is None:
+            raise Http404
         conversation = find_conversation(
-            conversations=self.get_conversations(),
+            organization=membership.organization,
             conversation_id=self.kwargs["conversation_id"],
         )
         if conversation is None:
@@ -95,13 +105,25 @@ class ThreadView(InboxView):
             if proposal.quote.institution_id == organization.id
             else proposal.quote.institution
         )
+        message_rows = list(
+            messages_for(
+                conversation,
+                cursor=self.request.GET.get("history_cursor"),
+            )
+        )
+        has_more_messages = len(message_rows) > MESSAGE_PAGE_SIZE
+        if has_more_messages:
+            message_rows.pop()
         context.update(
             {
                 "selected_thread": {
                     "id": conversation.pk,
                     "name": str(counterpart),
                     "subject": f"{proposal.quote.code} · {proposal.quote.title}",
-                    "messages": conversation.prefetched_messages,
+                    "messages": message_rows,
+                    "next_messages_cursor": (
+                        cursor_for(message_rows[-1]) if has_more_messages else None
+                    ),
                     "closed": bool(conversation.closed_at),
                 },
                 "message_form": getattr(self, "message_form", MessageForm()),

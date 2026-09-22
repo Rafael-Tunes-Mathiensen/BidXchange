@@ -23,7 +23,7 @@
               <small>{% if user.is_staff %}Administrador{% else %}Conta ativa{% endif %}</small>
             </span>
           </span>
-          <a class="btn btn-outline-secondary" href="{% url 'core:workspace-entry' %}">{% if user.is_staff %}Abrir Admin{% else %}Abrir painel{% endif %}</a>
+          <a class="btn btn-outline-secondary" href="{% url 'core:workspace-entry' %}">Abrir painel</a>
           <form class="nav-logout m-0" action="{% url 'accounts:logout' %}" method="post">
             {% csrf_token %}
             <button class="nav-link" type="submit">Sair</button>
