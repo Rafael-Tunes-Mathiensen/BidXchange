@@ -1,8 +1,10 @@
 # Implantação na Vercel
 
-O BidXchange é publicado na **Vercel** usando Django por WSGI. Arquivos
-estáticos são entregues pela CDN da Vercel. Não use `startup.txt`, Docker ou
-configurações de outro provedor para a produção.
+O BidXchange é publicado na **Vercel** com o runtime Python. A produção com
+realtime precisa expor a aplicação ASGI `config.asgi.application`; WSGI atende
+somente HTTP. O build executa `collectstatic`, e o deployment serve os arquivos
+gerados com WhiteNoise por trás da infraestrutura da Vercel. Não use
+`startup.txt`, Docker ou configurações de outro provedor para a produção.
 
 ## 1. Banco de dados
 
@@ -12,13 +14,11 @@ produção. A URL precisa usar TLS com `sslmode=require` (ou mais restritivo).
 
 ## 2. Variáveis de ambiente
 
-Em **Settings > Environment Variables**, configure os valores abaixo tanto para
-**Production** quanto para **Preview**, com credenciais e banco distintos em
-cada ambiente. Marque os valores secretos como *Sensitive*; eles ficam
-criptografados e não podem ser lidos novamente no painel.
+Em **Settings > Environment Variables**, configure credenciais e banco distintos
+para **Production** e **Preview**. Marque os valores secretos como *Sensitive*;
+eles ficam criptografados e não podem ser lidos novamente no painel.
 
 ```text
-DJANGO_ENV=production
 DJANGO_SECRET_KEY=<chave-aleatoria-longa-e-exclusiva>                 # Sensitive
 DJANGO_ALLOWED_HOSTS=<nome-do-projeto>.vercel.app
 DJANGO_CSRF_TRUSTED_ORIGINS=https://<nome-do-projeto>.vercel.app
@@ -27,14 +27,27 @@ EMAIL_HOST_USER=app.bidxchange@gmail.com
 EMAIL_HOST_PASSWORD=<senha-de-app-do-gmail>                           # Sensitive
 DEFAULT_FROM_EMAIL=BidXchange <app.bidxchange@gmail.com>
 DJANGO_TRUST_X_FORWARDED_PROTO=true
-ENABLE_REALTIME=false
 ```
 
-Em Preview, use `DJANGO_ENV=preview`; em Production, use
-`DJANGO_ENV=production`. O valor deve corresponder ao `VERCEL_ENV` definido
-automaticamente pela plataforma. A aplicação interrompe a inicialização quando
-`DJANGO_ENV` estiver ausente, contiver um valor desconhecido ou divergir de
-`VERCEL_ENV`, impedindo que um deployment use `DEBUG` ou a chave local.
+Acrescente os valores específicos de cada ambiente:
+
+```text
+# Preview
+DJANGO_ENV=preview
+ENABLE_REALTIME=false
+
+# Production
+DJANGO_ENV=production
+ENABLE_REALTIME=true
+REDIS_URL=<url-do-redis-com-rediss>                                   # Sensitive
+```
+
+`DJANGO_ENV` deve corresponder ao `VERCEL_ENV` definido automaticamente pela
+plataforma. A aplicação interrompe a inicialização quando o valor estiver
+ausente, for desconhecido ou divergir de `VERCEL_ENV`, impedindo que um
+deployment use `DEBUG` ou a chave local. Ela também rejeita realtime em Preview
+e rejeita a produção com realtime quando `REDIS_URL` estiver ausente ou não usar
+`rediss://`.
 
 Nos deployments de Preview, tanto o host único do deployment quanto o alias
 estável da branch são adicionados automaticamente a partir das variáveis de
@@ -50,11 +63,12 @@ expostas em capturas de tela, logs ou código.
 
 1. Em **Add New > Project**, importe `Rafael-Tunes-Mathiensen/BidXchange` do
    GitHub e selecione a branch `main` como Production Branch.
-2. Mantenha a detecção automática de Django da Vercel. O `vercel.json` do
-   repositório define o *Build Command*: as migrations rodam em Production e
-   Preview, enquanto a coleta de arquivos estáticos roda em todos os ambientes.
-   O comando `check_release_data` permanece exclusivo de Production.
-   Não sobrescreva esse comando no painel.
+2. Confirme que o runtime usa `config.asgi.application` em Production. A
+   detecção Django que selecionar `config.wsgi.application` não habilita o
+   endpoint WebSocket. O `vercel.json` do repositório define o *Build Command*:
+   as migrations rodam em Production e Preview, enquanto a coleta de arquivos
+   estáticos roda em todos os ambientes. O comando `check_release_data`
+   permanece exclusivo de Production. Não sobrescreva esse comando no painel.
 
 3. Salve as variáveis, faça o primeiro deploy e valide
    `https://<nome-do-projeto>.vercel.app/health/`.
@@ -96,13 +110,18 @@ prévia não bloqueia alterações concorrentes e não torna todas as migrations
 deploy uma única transação. Falhas posteriores de infraestrutura ou build ainda
 exigem avaliação do estado do banco antes de tentar novamente ou reverter código.
 
-## Limitação de tempo real
+## Tempo real em produção
 
-A Vercel executa este projeto em funções WSGI sem conexão WebSocket persistente.
-Por isso `ENABLE_REALTIME=false` é obrigatório em produção: cotações, propostas,
-autenticação e e-mails continuam funcionando, mas notificações em tempo real
-não são abertas no navegador. Para reativá-las futuramente, será necessário
-adotar uma infraestrutura ASGI persistente ou um serviço de eventos compatível.
+O realtime é exclusivo de Production. `ENABLE_REALTIME=true` monta a rota
+`/ws/atualizacoes/` e exige `channels-redis` com `REDIS_URL` em TLS para que as
+instâncias compartilhem eventos. Preview e desenvolvimento permanecem com
+`ENABLE_REALTIME=false` e não montam a rota WebSocket.
+
+Conexões WebSocket em Vercel Functions estão sujeitas à duração máxima da
+função. O cliente implementa reconexão com espera progressiva, mas o deploy deve
+ser validado por uma conexão autenticada e pela entrega de um evento entre duas
+sessões. Uma flag ativa sem entrypoint ASGI não comprova que o canal está
+operacional.
 
 ## Segurança operacional
 
@@ -114,4 +133,6 @@ deployments já existentes.
 ## Referências
 
 - [Django na Vercel](https://vercel.com/changelog/zero-configuration-django-support)
+- [Runtime Python e aplicações ASGI](https://vercel.com/docs/functions/runtimes/python)
+- [WebSockets nas Vercel Functions](https://vercel.com/kb/guide/do-vercel-serverless-functions-support-websocket-connections)
 - [Variáveis de ambiente na Vercel](https://vercel.com/docs/environment-variables/manage-across-environments)

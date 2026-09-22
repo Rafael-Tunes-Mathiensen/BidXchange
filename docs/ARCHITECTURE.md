@@ -120,8 +120,11 @@ O endpoint ASGI `/ws/atualizacoes/` usa Django Channels com a autenticação da
 sessão. Cada conexão participa somente dos grupos do usuário, da organização
 ativa e do tipo autorizado de organização. Serviços de domínio publicam eventos
 com `transaction.on_commit()`, evitando anunciar alterações que ainda possam ser
-revertidas. Desenvolvimento e testes podem usar a camada em memória; produção
-exige `channels_redis` e `REDIS_URL` com TLS.
+revertidas. A rota WebSocket é montada somente em `production` quando
+`ENABLE_REALTIME=true`; `development` e `preview` mantêm o recurso desativado e
+rejeitam essa flag. A produção exige `channels-redis` e `REDIS_URL` com TLS no
+esquema `rediss://`; uma configuração incompleta interrompe a inicialização em
+vez de usar memória silenciosamente.
 
 O JavaScript atua como melhoria progressiva: notificações, contadores e regiões
 de listas são atualizados sem recarregar a página. Regiões que contêm formulário

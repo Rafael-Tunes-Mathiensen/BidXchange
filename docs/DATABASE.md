@@ -1,7 +1,8 @@
 # Banco de dados PostgreSQL
 
-O BidXchange usa PostgreSQL 18. As migrations do Django são a fonte oficial e
-executável do esquema.
+O BidXchange usa PostgreSQL. O ambiente local e o CI estão padronizados na
+versão 18; em produção, use uma versão compatível oferecida pelo provedor. As
+migrations do Django são a fonte oficial e executável do esquema.
 
 ## Modelo de domínio
 
@@ -15,6 +16,9 @@ executável do esquema.
 - `chat`: conversa privada vinculada a proposta selecionada e suas mensagens.
 - `core`: notificações, solicitações de suporte, eventos de auditoria, visão
   geral e relatórios calculados a partir dos domínios persistidos.
+
+Esses nomes identificam áreas do domínio e prefixos de tabelas preservados
+dentro do app Django `bidxchange`; eles não são apps Django independentes.
 
 Todas as entidades de domínio usam UUID. Restrições de unicidade, verificações
 de valores, chaves estrangeiras e índices para consultas por status, prazo e

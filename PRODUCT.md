@@ -8,10 +8,8 @@ web
 
 ## Users
 
-O público principal são equipes de instituições de ensino que precisam obter,
-comparar e decidir orçamentos para produtos e serviços. O contexto inicial é a
-Etec, sem limitar o produto a ela ou a um tipo específico de instituição de
-ensino.
+O público principal são diretores e gestores de instituições de ensino responsáveis
+por comprar produtos ou contratar serviços para as escolas.
 
 Fornecedores são o segundo público essencial: encontram demandas compatíveis,
 enviam e atualizam propostas e, quando escolhidos, continuam a negociação com a
@@ -28,7 +26,7 @@ resultado financeiro.
 ## Positioning
 
 O produto transforma pedidos de orçamento de instituições de ensino em um fluxo
-digital de cotação reversa: uma demanda organizada recebe propostas concorrentes,
+digital de leilão reverso: uma demanda organizada recebe propostas concorrentes,
 que podem ser comparadas sob os mesmos critérios antes de uma decisão registrada.
 Seu foco inicial no contexto educacional orienta os fluxos sem restringir a
 plataforma a uma única escola.
@@ -55,8 +53,8 @@ avaliação do fornecedor preservam o contexto da operação.
 - Conversa privada liberada somente para a negociação selecionada.
 - Produto atualmente em fase de MVP funcional.
 - Interface e terminologia atuais em português do Brasil.
-- A origem como TCC é contexto interno do projeto e não deve aparecer na
-  apresentação pública do site ou do serviço.
+- A origem como TCC pode constar na documentação acadêmica do repositório, mas
+  não deve aparecer na apresentação pública do site ou do serviço.
 
 ## Brand Commitments
 
