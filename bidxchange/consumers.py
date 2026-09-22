@@ -56,5 +56,9 @@ class WorkspaceConsumer(AsyncJsonWebsocketConsumer):
         for group in getattr(self, "groups", ()):
             await self.channel_layer.group_discard(group, self.channel_name)
 
+    async def receive_json(self, content, **kwargs):
+        if content.get("type") == "heartbeat":
+            await self.send_json({"type": "heartbeat"})
+
     async def realtime_event(self, event):
         await self.send_json(event["payload"])

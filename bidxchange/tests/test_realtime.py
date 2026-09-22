@@ -37,6 +37,9 @@ class WorkspaceConsumerTests(TransactionTestCase):
     def test_authenticated_member_receives_private_event(self):
         async_to_sync(self._assert_private_event)()
 
+    def test_authenticated_member_receives_heartbeat(self):
+        async_to_sync(self._assert_heartbeat)()
+
     async def _assert_private_event(self):
         communicator = WebsocketCommunicator(WorkspaceConsumer.as_asgi(), "/")
         communicator.scope["user"] = self.user
@@ -60,5 +63,22 @@ class WorkspaceConsumerTests(TransactionTestCase):
         self.assertEqual(
             await communicator.receive_json_from(),
             {"type": "notification.created", "title": "Nova oferta"},
+        )
+        await communicator.disconnect()
+
+    async def _assert_heartbeat(self):
+        communicator = WebsocketCommunicator(WorkspaceConsumer.as_asgi(), "/")
+        communicator.scope["user"] = self.user
+        communicator.scope["session"] = {
+            ACTIVE_ORGANIZATION_SESSION_KEY: str(self.organization.pk)
+        }
+
+        connected, _ = await communicator.connect()
+        self.assertTrue(connected)
+        await communicator.receive_json_from()
+        await communicator.send_json_to({"type": "heartbeat"})
+        self.assertEqual(
+            await communicator.receive_json_from(),
+            {"type": "heartbeat"},
         )
         await communicator.disconnect()
