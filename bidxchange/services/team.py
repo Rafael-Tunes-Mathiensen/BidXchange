@@ -11,6 +11,7 @@ from accounts.emails import send_templated_email
 from accounts.models import OrganizationMembership
 from accounts.services.invitations import send_team_invitation
 from bidxchange.models import Notification
+from bidxchange.realtime import revoke_workspace_access
 from bidxchange.routing import workspace_reverse
 from bidxchange.services.audit import record_audit
 
@@ -166,6 +167,11 @@ def set_member_active(
     )
     membership.is_active = is_active
     membership.save(update_fields=["is_active", "updated_at"])
+    if not is_active:
+        revoke_workspace_access(
+            user_id=membership.user_id,
+            organization_id=membership.organization_id,
+        )
     action = "reactivated" if is_active else "deactivated"
     record_audit(
         actor=actor,
@@ -187,6 +193,10 @@ def remove_team_member(
     )
     membership.is_active = False
     membership.save(update_fields=["is_active", "updated_at"])
+    revoke_workspace_access(
+        user_id=membership.user_id,
+        organization_id=membership.organization_id,
+    )
     record_audit(
         actor=actor,
         action="team.member_removed",

@@ -43,6 +43,27 @@ def publish_event(*, groups, payload: dict) -> None:
     transaction.on_commit(send_after_commit)
 
 
+def revoke_workspace_access(*, user_id, organization_id) -> None:
+    """Encerre conexões de uma organização depois de revogar o acesso."""
+
+    if not settings.ENABLE_REALTIME:
+        return
+
+    def send_after_commit():
+        channel_layer = get_channel_layer()
+        if channel_layer is None:
+            return
+        async_to_sync(channel_layer.group_send)(
+            user_group(user_id),
+            {
+                "type": "workspace.access_revoked",
+                "organization_id": str(organization_id),
+            },
+        )
+
+    transaction.on_commit(send_after_commit)
+
+
 def publish_resource_change(
     *,
     resource: str,
