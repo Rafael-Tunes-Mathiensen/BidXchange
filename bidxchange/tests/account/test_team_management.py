@@ -1,5 +1,6 @@
 import re
 from datetime import timedelta
+from unittest.mock import call, patch
 
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -373,6 +374,49 @@ class TeamManagementTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.member_membership.refresh_from_db()
         self.assertFalse(self.member_membership.is_active)
+
+    def test_deactivation_and_removal_revoke_workspace_access(self):
+        self.client.force_login(self.owner)
+
+        with patch("bidxchange.services.team.revoke_workspace_access") as revoke:
+            self.client.post(
+                self.url,
+                {
+                    "action": "deactivate",
+                    "organization": str(self.organization.id),
+                    "membership": str(self.member_membership.id),
+                },
+            )
+            self.client.post(
+                self.url,
+                {
+                    "action": "reactivate",
+                    "organization": str(self.organization.id),
+                    "membership": str(self.member_membership.id),
+                },
+            )
+            self.client.post(
+                self.url,
+                {
+                    "action": "remove",
+                    "organization": str(self.organization.id),
+                    "membership": str(self.member_membership.id),
+                },
+            )
+
+        revoke.assert_has_calls(
+            [
+                call(
+                    user_id=self.member.pk,
+                    organization_id=self.organization.pk,
+                ),
+                call(
+                    user_id=self.member.pk,
+                    organization_id=self.organization.pk,
+                ),
+            ]
+        )
+        self.assertEqual(revoke.call_count, 2)
 
     def test_owner_can_reactivate_or_remove_member_and_member_is_notified(self):
         self.client.force_login(self.owner)

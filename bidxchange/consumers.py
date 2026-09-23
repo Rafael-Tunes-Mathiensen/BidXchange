@@ -12,6 +12,7 @@ from bidxchange.realtime import audience_group, organization_group, user_group
 def active_organization_for(user, selected_organization_id):
     memberships = OrganizationMembership.objects.filter(
         user=user,
+        user__is_active=True,
         is_active=True,
         organization__is_active=True,
     ).select_related("organization")
@@ -24,6 +25,17 @@ def active_organization_for(user, selected_organization_id):
     if membership is None:
         return None
     return membership.organization_id, membership.organization.kind
+
+
+@database_sync_to_async
+def has_active_membership(user_id, organization_id) -> bool:
+    return OrganizationMembership.objects.filter(
+        user_id=user_id,
+        user__is_active=True,
+        organization_id=organization_id,
+        is_active=True,
+        organization__is_active=True,
+    ).exists()
 
 
 class WorkspaceConsumer(AsyncJsonWebsocketConsumer):
@@ -42,6 +54,7 @@ class WorkspaceConsumer(AsyncJsonWebsocketConsumer):
             return
 
         organization_id, organization_kind = organization
+        self.organization_id = str(organization_id)
         self.groups = (
             user_group(user.pk),
             organization_group(organization_id),
@@ -52,13 +65,29 @@ class WorkspaceConsumer(AsyncJsonWebsocketConsumer):
         await self.accept()
         await self.send_json({"type": "connection.ready"})
 
+    async def has_current_access(self) -> bool:
+        return await has_active_membership(
+            self.scope["user"].pk,
+            self.organization_id,
+        )
+
     async def disconnect(self, close_code):
         for group in getattr(self, "groups", ()):
             await self.channel_layer.group_discard(group, self.channel_name)
 
     async def receive_json(self, content, **kwargs):
         if content.get("type") == "heartbeat":
+            if not await self.has_current_access():
+                await self.close(code=4403)
+                return
             await self.send_json({"type": "heartbeat"})
 
     async def realtime_event(self, event):
+        if not await self.has_current_access():
+            await self.close(code=4403)
+            return
         await self.send_json(event["payload"])
+
+    async def workspace_access_revoked(self, event):
+        if event["organization_id"] == self.organization_id:
+            await self.close(code=4403)
