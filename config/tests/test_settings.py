@@ -20,6 +20,7 @@ SETTINGS_ENV_KEYS = {
     "EMAIL_HOST_USER",
     "ENABLE_REALTIME",
     "PYTHON_DOTENV_DISABLED",
+    "REDIS_URL",
     "VERCEL",
     "VERCEL_BRANCH_URL",
     "VERCEL_ENV",
@@ -35,6 +36,10 @@ print(json.dumps({
     "debug": settings.DEBUG,
     "enable_realtime": settings.ENABLE_REALTIME,
     "environment": settings.ENVIRONMENT,
+    "rate_limit_namespace": settings.AUTH_RATE_LIMIT_NAMESPACE,
+    "rate_limit_uses_realtime_store": (
+        settings.AUTH_RATE_LIMIT_REDIS_URL == settings.REDIS_URL
+    ),
     "is_deployment": settings.IS_DEPLOYMENT,
 }))
 """
@@ -125,7 +130,28 @@ class DeploymentSettingsTests(SimpleTestCase):
         result = self.run_settings(**environment)
 
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("AUTH_RATE_LIMIT_REDIS_URL não foi definida", result.stderr)
+        self.assertIn("AUTH_RATE_LIMIT_REDIS_URL ou REDIS_URL", result.stderr)
+
+    def test_production_can_share_the_existing_tls_redis(self):
+        environment = self.secure_environment("production")
+        environment.pop("AUTH_RATE_LIMIT_REDIS_URL")
+        environment["REDIS_URL"] = "rediss://redis.example.test:6380/0"
+
+        result = self.run_settings(**environment)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        settings_values = json.loads(result.stdout)
+        self.assertTrue(settings_values["rate_limit_uses_realtime_store"])
+
+    def test_shared_redis_still_requires_tls(self):
+        environment = self.secure_environment("production")
+        environment.pop("AUTH_RATE_LIMIT_REDIS_URL")
+        environment["REDIS_URL"] = "redis://redis.example.test:6379/0"
+
+        result = self.run_settings(**environment)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Redis do limitador deve usar rediss://", result.stderr)
 
     def test_preview_accepts_the_current_vercel_url(self):
         environment = self.secure_environment("preview")
@@ -147,6 +173,10 @@ class DeploymentSettingsTests(SimpleTestCase):
         self.assertIn(
             "https://branch-preview.vercel.app",
             settings_values["csrf_trusted_origins"],
+        )
+        self.assertEqual(
+            settings_values["rate_limit_namespace"],
+            "preview:branch-preview.vercel.app",
         )
 
     def test_local_development_remains_available_explicitly(self):

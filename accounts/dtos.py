@@ -47,7 +47,8 @@ class LoginAttemptDTO:
 
 
 def rate_limit_key(scope: str, value: str) -> str:
-    digest = hashlib.sha256(value.encode("utf-8")).hexdigest()
+    namespaced_value = f"{settings.AUTH_RATE_LIMIT_NAMESPACE}|{value}"
+    digest = hashlib.sha256(namespaced_value.encode("utf-8")).hexdigest()
     return f"auth-rate:{scope}:{digest}"
 
 
