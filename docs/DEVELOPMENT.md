@@ -183,6 +183,11 @@ Uma manutenção recorrente que ainda não tenha comando próprio deve ganhar um
 `manage.py shell` exige backup, registro da demanda e revisão prévia da operação;
 ele nunca deve ser exposto como substituto web do Admin.
 
+O comando `python manage.py delete_expired_pending_accounts` remove cadastros
+sem confirmação de e-mail após três dias, junto com a organização criada no
+cadastro quando ela não possui outros vínculos ou dados operacionais. Em
+produção, a Vercel o aciona diariamente pelo endpoint protegido por `CRON_SECRET`.
+
 ## Organização
 
 - `config/settings.py`: configuração única orientada por variáveis de ambiente.

@@ -26,6 +26,7 @@ DATABASE_URL=<url-do-postgresql-com-sslmode-require>                  # Sensitiv
 EMAIL_HOST_USER=app.bidxchange@gmail.com
 EMAIL_HOST_PASSWORD=<senha-de-app-do-gmail>                           # Sensitive
 DEFAULT_FROM_EMAIL=BidXchange <app.bidxchange@gmail.com>
+CRON_SECRET=<segredo-aleatorio-de-pelo-menos-16-caracteres>           # Sensitive
 DJANGO_TRUST_X_FORWARDED_PROTO=true
 ```
 
@@ -109,6 +110,22 @@ os deploys e suspenda as escritas administrativas nos dados afetados: a consulta
 prévia não bloqueia alterações concorrentes e não torna todas as migrations e o
 deploy uma única transação. Falhas posteriores de infraestrutura ou build ainda
 exigem avaliação do estado do banco antes de tentar novamente ou reverter código.
+
+## Limpeza de cadastros pendentes
+
+O `vercel.json` agenda diariamente, às 03:00 UTC, a remoção dos cadastros cuja
+conta continua inativa e sem e-mail confirmado há pelo menos três dias. O cron
+é executado apenas em Production e envia `CRON_SECRET` no cabeçalho
+`Authorization`. Configure essa variável como *Sensitive* em Production; sem
+ela, o endpoint responde 401 e nenhuma conta é removida. Confira a execução
+em **Settings > Cron Jobs** após o deploy. A execução diária pode ocorrer depois
+do horário nominal, de acordo com a precisão do plano da Vercel.
+
+A limpeza remove usuário, vínculo, tokens e organização apenas quando o usuário
+é o único proprietário e não há outros vínculos ou dados operacionais associados.
+Contas verificadas que foram desativadas, usuários administrativos e cadastros
+com outros dados são preservados. Para executar manualmente em ambiente restrito,
+use `python manage.py delete_expired_pending_accounts`.
 
 ## Tempo real em produção
 
