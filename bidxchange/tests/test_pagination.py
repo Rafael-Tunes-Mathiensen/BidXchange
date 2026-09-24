@@ -148,7 +148,10 @@ class WorkspacePaginationTests(TestCase):
     def test_many_notifications_include_only_personal_and_active_organization(self):
         url = reverse("institution:notifications")
         for number in range(26):
-            self.make_notification(number, organization=self.institution)
+            notification = self.make_notification(number, organization=self.institution)
+            if number == 0:
+                notification.read_at = timezone.now()
+                notification.save(update_fields=["read_at"])
         self.make_notification(90, recipient=self.owner)
         self.make_notification(99, organization=self.other_institution)
         self.make_notification(98, recipient=self.other)
@@ -157,6 +160,17 @@ class WorkspacePaginationTests(TestCase):
         self.assertEqual(len(first.context["notifications"]), 25)
         self.assertEqual(len(second.context["notifications"]), 2)
         self.assertEqual(first.context["page_obj"].paginator.count, 27)
+        self.assertEqual(first.context["page_unread_count"], 25)
+        self.assertEqual(second.context["page_unread_count"], 1)
+        self.assertEqual(second.context["unread_count"], 26)
+        self.assertContains(second, "Nesta página")
+        self.assertContains(second, 'aria-label="Filtrar notificações nesta página"')
+        self.assertContains(
+            second, 'Todas <span class="badge status-badge--neutral">2</span>'
+        )
+        self.assertContains(
+            second, 'Não lidas <span class="badge status-badge--neutral">1</span>'
+        )
         self.assertNotContains(first, "Aviso 099")
         self.assertNotContains(second, "Aviso 099")
         self.assertNotContains(first, "Aviso 098")
