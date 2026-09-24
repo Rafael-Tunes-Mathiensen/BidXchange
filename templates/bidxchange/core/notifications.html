@@ -14,7 +14,7 @@
   {% if notifications %}
     <div class="notification-toolbar btn-group mb-3" data-notification-filters role="group" aria-label="Filtrar notificações">
       <button class="btn btn-outline-secondary is-active" type="button" data-notification-filter="all" aria-pressed="true">Todas <span class="badge status-badge--neutral">{{ notifications|length }}</span></button>
-      <button class="btn btn-outline-secondary" type="button" data-notification-filter="unread" aria-pressed="false">Não lidas <span class="badge status-badge--neutral">{{ unread_count }}</span></button>
+      <button class="btn btn-outline-secondary" type="button" data-notification-filter="unread" aria-pressed="false">Não lidas <span class="badge status-badge--neutral">{{ page_unread_count }}</span></button>
     </div>
   {% endif %}
   <section class="notification-list list-group list-group-flush" aria-label="Notificações">
@@ -33,4 +33,5 @@
     {% endfor %}
     <p class="notification-filter-empty" data-notification-filter-empty role="status" aria-live="polite" hidden>Não há notificações não lidas. Você está em dia.</p>
   </section>
+  {% include "bidxchange/workspace/pagination.html" %}
 {% endblock %}
