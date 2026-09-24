@@ -72,6 +72,7 @@
           <div class="field-group col-md-6">
             <label class="form-label" for="{{ form.closes_at.id_for_label }}">{{ form.closes_at.label }}</label>
             {{ form.closes_at|bootstrap_field }}
+            {% if form.closes_at.help_text %}<small class="form-text" id="{{ form.closes_at.auto_id }}_helptext">{{ form.closes_at.help_text }}</small>{% endif %}
           </div>
         </div>
         <div class="form-field-row__feedback form-field-row__feedback--quote" aria-live="polite">
@@ -85,7 +86,6 @@
         <div class="field-feedback" id="{{ form.delivery_deadline.auto_id }}_error" aria-live="polite">{% for error in form.delivery_deadline.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
       </div>
     </fieldset>
-    <p class="form-note">Cotações podem permanecer abertas por no máximo 30 dias.</p>
     <div class="d-flex flex-wrap align-items-center gap-2">
       <button class="btn btn-outline-secondary" type="submit" name="action" value="draft">{% if quote %}Atualizar rascunho{% else %}Salvar rascunho{% endif %}</button>
       <button class="btn btn-primary" type="submit" name="action" value="publish">Publicar cotação</button>

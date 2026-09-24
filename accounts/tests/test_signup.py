@@ -310,6 +310,10 @@ class SignupFlowTests(TestCase):
         self.assertContains(response, 'data-country-phone="true"')
         self.assertContains(response, "intlTelInput.min.css")
         self.assertContains(response, "intlTelInputWithUtils.min.js")
+        self.assertContains(response, 'aria-describedby="id_password1_helptext"')
+        self.assertEqual(
+            response.content.decode().count('id="id_password1_helptext"'), 1
+        )
 
     def test_signup_validation_feedback_is_rendered_below_its_field_row(self):
         response = self.client.post(
@@ -333,6 +337,10 @@ class SignupFlowTests(TestCase):
         self.assertContains(response, 'class="form-field-row__feedback-cell"')
         self.assertContains(response, 'data-field-error-for="id_cnpj"')
         self.assertContains(response, 'data-field-error-for="id_password2"')
+        self.assertContains(
+            response,
+            'aria-describedby="id_password2_error"',
+        )
 
     def test_verification_resend_does_not_reveal_unknown_email(self):
         response = self.client.post(
