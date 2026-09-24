@@ -1,19 +1,30 @@
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from accounts.services import authentication
 
-@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+TEST_REDIS_URL = "redis://127.0.0.1:6379/15"
+
+
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    AUTH_RATE_LIMIT_REDIS_URL=TEST_REDIS_URL,
+)
 class PasswordResetEmailTests(TestCase):
     def setUp(self):
-        cache.clear()
+        authentication._client.cache_clear()
+        authentication._client().flushdb()
         self.user = get_user_model().objects.create_user(
             email="recuperacao@example.com",
             full_name="Conta Recuperação",
             password="Senha-Antiga-Segura-2026!",
         )
+
+    def tearDown(self):
+        authentication._client().flushdb()
+        authentication._client.cache_clear()
 
     def test_password_reset_sends_text_and_branded_html(self):
         response = self.client.post(
@@ -60,3 +71,10 @@ class PasswordResetEmailTests(TestCase):
             self.assertRedirects(response, reverse("accounts:password-reset-done"))
 
         self.assertEqual(len(mail.outbox), 2)
+
+    @override_settings(PASSWORD_RESET_RATE_LIMIT=20, PASSWORD_RESET_ORIGIN_RATE_LIMIT=2)
+    def test_password_reset_limits_different_emails_from_same_origin(self):
+        for email in ("one@example.com", "two@example.com", self.user.email):
+            self.client.post(reverse("accounts:password-reset"), {"email": email})
+
+        self.assertEqual(len(mail.outbox), 0)

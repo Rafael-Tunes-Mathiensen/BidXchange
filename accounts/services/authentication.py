@@ -1,48 +1,63 @@
-"""Regras de limitação de tentativas de autenticação."""
+"""Limites compartilhados de tentativas de autenticação."""
 
 from __future__ import annotations
 
-import hashlib
+from functools import lru_cache
 
+import redis
 from django.conf import settings
-from django.core.cache import cache
 
-from accounts.dtos import LoginAttemptDTO
+from accounts.dtos import LoginAttemptDTO, rate_limit_key
+
+# Uma única operação no Redis mantém incremento e expiração indivisíveis.
+_CONSUME_SCRIPT = """
+local account = redis.call('INCR', KEYS[1])
+if account == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+local origin = redis.call('INCR', KEYS[2])
+if origin == 1 then redis.call('EXPIRE', KEYS[2], ARGV[1]) end
+return {account, origin}
+"""
 
 
-def login_is_rate_limited(attempt: LoginAttemptDTO) -> bool:
-    """Informe se a origem já excedeu o limite de autenticação."""
+@lru_cache(maxsize=1)
+def _client():
+    return redis.Redis.from_url(settings.AUTH_RATE_LIMIT_REDIS_URL)
 
-    return cache.get(attempt.rate_limit_key, 0) >= settings.LOGIN_RATE_LIMIT
+
+def _consume(account_key: str, origin_key: str, *, window: int) -> tuple[int, int]:
+    account_count, origin_count = _client().eval(
+        _CONSUME_SCRIPT, 2, account_key, origin_key, window
+    )
+    return int(account_count), int(origin_count)
 
 
-def register_login_failure(attempt: LoginAttemptDTO) -> None:
-    """Acumule uma falha pelo período configurado."""
+def consume_login_attempt(attempt: LoginAttemptDTO) -> bool:
+    """Conte cada envio antes da autenticação e sinalize limites excedidos."""
 
-    attempts = cache.get(attempt.rate_limit_key, 0)
-    cache.set(
-        attempt.rate_limit_key,
-        attempts + 1,
-        timeout=settings.LOGIN_RATE_WINDOW,
+    account_count, origin_count = _consume(
+        attempt.account_key, attempt.origin_key, window=settings.LOGIN_RATE_WINDOW
+    )
+    return (
+        account_count > settings.LOGIN_RATE_LIMIT
+        or origin_count > settings.LOGIN_ORIGIN_RATE_LIMIT
     )
 
 
 def clear_login_failures(attempt: LoginAttemptDTO) -> None:
-    cache.delete(attempt.rate_limit_key)
+    """Limpe a conta após sucesso e preserve o limite da origem."""
+
+    _client().delete(attempt.account_key)
 
 
-def consume_password_reset_attempt(email: str) -> bool:
-    """Registre a solicitação e informe se o envio deve ser omitido."""
+def consume_password_reset_attempt(email: str, remote_address: str) -> bool:
+    """Limite solicitações por conta e origem sem revelar contas existentes."""
 
-    normalized_email = email.strip().lower()
-    email_digest = hashlib.sha256(normalized_email.encode("utf-8")).hexdigest()
-    cache_key = f"password-reset-rate:{email_digest}"
-    attempts = cache.get(cache_key, 0)
-    if attempts >= settings.PASSWORD_RESET_RATE_LIMIT:
-        return True
-    cache.set(
-        cache_key,
-        attempts + 1,
-        timeout=settings.PASSWORD_RESET_RATE_WINDOW,
+    account_count, origin_count = _consume(
+        rate_limit_key("password-reset:account", email.strip().lower()),
+        rate_limit_key("password-reset:origin", remote_address),
+        window=settings.PASSWORD_RESET_RATE_WINDOW,
     )
-    return False
+    return (
+        account_count > settings.PASSWORD_RESET_RATE_LIMIT
+        or origin_count > settings.PASSWORD_RESET_ORIGIN_RATE_LIMIT
+    )

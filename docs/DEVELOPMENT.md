@@ -152,6 +152,7 @@ $env:EMAIL_HOST_PASSWORD = "senha-de-app-do-gmail"
 $env:DEFAULT_FROM_EMAIL = "BidXchange <app.bidxchange@gmail.com>"
 $env:ENABLE_REALTIME = "true"
 $env:REDIS_URL = "rediss://usuario:senha@host-redis:6380/0"
+$env:AUTH_RATE_LIMIT_REDIS_URL = "rediss://usuario:senha@host-redis:6380/1"
 python manage.py check --deploy
 python manage.py collectstatic --noinput
 python manage.py migrate --noinput

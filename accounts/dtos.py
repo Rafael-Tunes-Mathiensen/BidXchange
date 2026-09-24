@@ -9,10 +9,13 @@ senha, tokens ou outros campos internos do ORM.
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 from uuid import UUID
+
+from django.conf import settings
 
 from .models import OrganizationMembership
 
@@ -31,15 +34,35 @@ class LoginAttemptDTO:
     def from_request(cls, request) -> LoginAttemptDTO:
         return cls(
             email=request.POST.get("username", "").strip().lower(),
-            remote_address=request.META.get("REMOTE_ADDR", "unknown"),
+            remote_address=client_ip_from_request(request),
         )
 
     @property
-    def rate_limit_key(self) -> str:
-        digest = hashlib.sha256(
-            f"{self.remote_address}|{self.email}".encode()
-        ).hexdigest()
-        return f"login-rate:{digest}"
+    def account_key(self) -> str:
+        return rate_limit_key("login:account", self.email)
+
+    @property
+    def origin_key(self) -> str:
+        return rate_limit_key("login:origin", self.remote_address)
+
+
+def rate_limit_key(scope: str, value: str) -> str:
+    digest = hashlib.sha256(value.encode("utf-8")).hexdigest()
+    return f"auth-rate:{scope}:{digest}"
+
+
+def client_ip_from_request(request) -> str:
+    """Leia apenas o endereço fornecido pelo proxy controlado ou pelo servidor."""
+
+    address = (
+        request.META.get("HTTP_X_VERCEL_FORWARDED_FOR")
+        if settings.IS_VERCEL
+        else request.META.get("REMOTE_ADDR")
+    )
+    try:
+        return str(ipaddress.ip_address(address))
+    except (ValueError, TypeError):
+        return "unknown"
 
 
 @dataclass(frozen=True, slots=True)
