@@ -10,6 +10,7 @@ from django.test import SimpleTestCase
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 SETTINGS_ENV_KEYS = {
+    "AUTH_RATE_LIMIT_REDIS_URL",
     "DATABASE_URL",
     "DJANGO_ALLOWED_HOSTS",
     "DJANGO_CSRF_TRUSTED_ORIGINS",
@@ -58,6 +59,7 @@ class DeploymentSettingsTests(SimpleTestCase):
     @staticmethod
     def secure_environment(name: str) -> dict[str, str]:
         return {
+            "AUTH_RATE_LIMIT_REDIS_URL": "rediss://redis.example.test:6380/1",
             "DATABASE_URL": (
                 "postgresql://user:password@db.example.test/app?sslmode=require"
             ),
@@ -115,6 +117,15 @@ class DeploymentSettingsTests(SimpleTestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("DJANGO_SECRET_KEY não foi definida", result.stderr)
+
+    def test_deployment_requires_shared_rate_limit_store(self):
+        environment = self.secure_environment("production")
+        environment.pop("AUTH_RATE_LIMIT_REDIS_URL")
+
+        result = self.run_settings(**environment)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("AUTH_RATE_LIMIT_REDIS_URL não foi definida", result.stderr)
 
     def test_preview_accepts_the_current_vercel_url(self):
         environment = self.secure_environment("preview")

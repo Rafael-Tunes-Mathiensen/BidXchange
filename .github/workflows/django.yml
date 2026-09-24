@@ -57,6 +57,15 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
 
     steps:
       - uses: actions/checkout@v4
@@ -84,4 +93,9 @@ jobs:
       - name: Run tests
         env:
           DATABASE_URL: postgresql://bidxchange:bidxchange-local@127.0.0.1:5432/bidxchange
+          AUTH_RATE_LIMIT_REDIS_URL: redis://127.0.0.1:6379/14
+          LOGIN_RATE_LIMIT: 1000
+          LOGIN_ORIGIN_RATE_LIMIT: 1000
+          PASSWORD_RESET_RATE_LIMIT: 1000
+          PASSWORD_RESET_ORIGIN_RATE_LIMIT: 1000
         run: python manage.py test

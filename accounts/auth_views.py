@@ -25,7 +25,11 @@ from bidxchange.routing import (
     workspace_entry_url,
 )
 
-from .dtos import LoginAttemptDTO, OrganizationRegistrationDTO
+from .dtos import (
+    LoginAttemptDTO,
+    OrganizationRegistrationDTO,
+    client_ip_from_request,
+)
 from .forms import (
     EmailAuthenticationForm,
     EmailVerificationResendForm,
@@ -52,8 +56,7 @@ class RateLimitedLoginView(auth_views.LoginView):
 
     def dispatch(self, request, *args, **kwargs):
         if request.method == "POST":
-            if authentication_service.login_is_rate_limited(self.get_login_attempt()):
-                self.rate_limited = True
+            if authentication_service.consume_login_attempt(self.get_login_attempt()):
                 form = self.get_form()
                 form.add_error(
                     None,
@@ -61,11 +64,6 @@ class RateLimitedLoginView(auth_views.LoginView):
                 )
                 return self.form_invalid(form)
         return super().dispatch(request, *args, **kwargs)
-
-    def form_invalid(self, form):
-        if not getattr(self, "rate_limited", False):
-            authentication_service.register_login_failure(self.get_login_attempt())
-        return super().form_invalid(form)
 
     def form_valid(self, form):
         authentication_service.clear_login_failures(self.get_login_attempt())
@@ -209,7 +207,9 @@ class SecurePasswordResetView(auth_views.PasswordResetView):
 
     def form_valid(self, form):
         email = form.cleaned_data["email"]
-        if authentication_service.consume_password_reset_attempt(email):
+        if authentication_service.consume_password_reset_attempt(
+            email, client_ip_from_request(self.request)
+        ):
             return HttpResponseRedirect(self.get_success_url())
         return super().form_valid(form)
 
