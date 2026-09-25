@@ -5,12 +5,18 @@ from django.urls import include, path
 from django.views.generic import RedirectView
 
 from accounts import public_views
+from accounts.cron_views import delete_expired_pending_accounts_cron
 
 handler404 = "accounts.public_views.page_not_found"
 handler403 = "accounts.public_views.permission_denied"
 handler500 = "accounts.public_views.server_error"
 
 urlpatterns = [
+    path(
+        "api/cron/delete-expired-pending-accounts/",
+        delete_expired_pending_accounts_cron,
+        name="delete-expired-pending-accounts-cron",
+    ),
     path(
         "login/",
         RedirectView.as_view(pattern_name="accounts:login", permanent=False),
