@@ -166,12 +166,21 @@ ASGI_APPLICATION = "config.asgi.application"
 ENABLE_REALTIME = env_bool("ENABLE_REALTIME", not IS_DEPLOYMENT)
 REDIS_URL = os.getenv("REDIS_URL", "").strip()
 AUTH_RATE_LIMIT_REDIS_URL = (
-    required_env("AUTH_RATE_LIMIT_REDIS_URL")
-    if IS_DEPLOYMENT
-    else os.getenv("AUTH_RATE_LIMIT_REDIS_URL", "redis://127.0.0.1:6379/1")
+    os.getenv("AUTH_RATE_LIMIT_REDIS_URL", "").strip()
+    or REDIS_URL
+    or ("redis://127.0.0.1:6379/1" if not IS_DEPLOYMENT else "")
 )
+if IS_DEPLOYMENT and not AUTH_RATE_LIMIT_REDIS_URL:
+    raise ImproperlyConfigured(
+        "AUTH_RATE_LIMIT_REDIS_URL ou REDIS_URL deve ser definida no deploy."
+    )
 if IS_DEPLOYMENT and not AUTH_RATE_LIMIT_REDIS_URL.startswith("rediss://"):
-    raise ImproperlyConfigured("AUTH_RATE_LIMIT_REDIS_URL deve usar rediss://.")
+    raise ImproperlyConfigured("O Redis do limitador deve usar rediss://.")
+AUTH_RATE_LIMIT_NAMESPACE = (
+    f"preview:{VERCEL_BRANCH_URL or VERCEL_URL or 'default'}"
+    if ENVIRONMENT == "preview"
+    else ENVIRONMENT
+)
 CHANNEL_LAYERS = {
     "default": (
         {

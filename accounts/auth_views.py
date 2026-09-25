@@ -50,6 +50,7 @@ class RateLimitedLoginView(auth_views.LoginView):
     template_name = "accounts/registration/login.html"
     redirect_authenticated_user = True
     authentication_form = EmailAuthenticationForm
+    rate_limited = False
 
     def get_login_attempt(self):
         return LoginAttemptDTO.from_request(self.request)
@@ -57,6 +58,7 @@ class RateLimitedLoginView(auth_views.LoginView):
     def dispatch(self, request, *args, **kwargs):
         if request.method == "POST":
             if authentication_service.consume_login_attempt(self.get_login_attempt()):
+                self.rate_limited = True
                 form = self.get_form()
                 form.add_error(
                     None,

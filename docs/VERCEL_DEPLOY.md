@@ -6,6 +6,10 @@ somente HTTP. O build executa `collectstatic`, e o deployment serve os arquivos
 gerados com WhiteNoise por trás da infraestrutura da Vercel. Não use
 `startup.txt`, Docker ou configurações de outro provedor para a produção.
 
+O `requirements.txt` da raiz deve incluir `channels-redis`, usado pelo channel
+layer quando `ENABLE_REALTIME=true`. Sem essa dependência, a publicação de
+eventos após o commit pode retornar HTTP 500 mesmo depois de salvar a cotação.
+
 ## 1. Banco de dados
 
 No projeto da Vercel, abra **Storage** e conecte um PostgreSQL pelo Marketplace
@@ -50,9 +54,16 @@ deployment use `DEBUG` ou a chave local. Ela também rejeita realtime em Preview
 e rejeita a produção com realtime quando `REDIS_URL` estiver ausente ou não usar
 `rediss://`.
 
-O limitador de login e recuperação de senha exige `AUTH_RATE_LIMIT_REDIS_URL`
-em Production e Preview. Configure um Redis compartilhado por todas as instâncias,
-com TLS (`rediss://`), e não reutilize a mesma base de Preview em Production.
+O limitador de login e recuperação de senha usa `AUTH_RATE_LIMIT_REDIS_URL`
+quando definida; caso contrário, usa `REDIS_URL`. Em Production, a integração
+Redis existente pode servir tanto ao realtime quanto ao limitador. As chaves
+do limitador têm prefixo próprio e são isoladas por ambiente; em Preview, o
+alias da branch separa os contadores de cada Preview e de Production. Cada
+deployment ativo exige uma URL Redis compartilhada por suas instâncias e com
+TLS (`rediss://`). Se quiser bancos físicos separados, defina
+`AUTH_RATE_LIMIT_REDIS_URL` no ambiente correspondente.
+ Ao compartilhar a instância com o realtime, monitore a cota de comandos
+ e a disponibilidade do Redis para ambos os recursos.
 Se esse Redis ficar indisponível, as tentativas não são autenticadas nem enviam
 e-mail de recuperação; monitore a conexão e a disponibilidade do serviço.
 As tentativas são contadas por e-mail e por IP em janelas fixas de cinco minutos

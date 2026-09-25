@@ -6,13 +6,24 @@ from concurrent.futures import ThreadPoolExecutor
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
-from accounts.dtos import LoginAttemptDTO
+from accounts.dtos import LoginAttemptDTO, rate_limit_key
 from accounts.services import authentication
 
 TEST_REDIS_URL = "redis://127.0.0.1:6379/15"
+
+
+class RateLimitNamespaceTests(SimpleTestCase):
+    def test_preview_and_production_do_not_share_counters(self):
+        with override_settings(AUTH_RATE_LIMIT_NAMESPACE="preview:branch.example.test"):
+            preview_key = rate_limit_key("login:origin", "192.0.2.1")
+
+        with override_settings(AUTH_RATE_LIMIT_NAMESPACE="production"):
+            production_key = rate_limit_key("login:origin", "192.0.2.1")
+
+        self.assertNotEqual(preview_key, production_key)
 
 
 @override_settings(

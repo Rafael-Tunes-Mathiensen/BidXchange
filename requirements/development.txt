@@ -1,5 +1,4 @@
 -r base.txt
 
-channels-redis==4.3.0
 daphne==4.2.3
 ruff==0.15.21
