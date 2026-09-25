@@ -2,6 +2,19 @@
 
 ## Não publicado
 
+## 1.3.0 — 2026-09-24
+
+- Pagina cotações, propostas e notificações, preservando a navegação entre páginas.
+- Revoga conexões WebSocket de usuários removidos da equipe.
+- Corrige falhas ao criar e encerrar cotações em produção e inclui `channels-redis` nas dependências de produção.
+- Padroniza os bloqueios transacionais ao atualizar propostas.
+- Corrige o alinhamento do convite de membros e associa instruções e erros aos campos dos formulários.
+
+### Atualização
+
+Não há novas migrations. O deploy deve instalar `channels-redis==4.3.0` a partir de `requirements.txt`. Em produção, mantenha Redis com TLS quando `ENABLE_REALTIME=true`; Preview e desenvolvimento permanecem sem WebSocket. Siga [docs/VERCEL_DEPLOY.md](docs/VERCEL_DEPLOY.md).
+
+
 ## 1.2.0 — 2026-09-22
 
 - Guia a criação de cotações em etapas, com progresso persistido no navegador,
