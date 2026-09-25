@@ -23,6 +23,7 @@ from bidxchange.quote_presentation import format_quantity
 from bidxchange.routing import workspace_reverse
 from bidxchange.selectors import quotes as quote_selector
 from bidxchange.services import quotes as quote_service
+from bidxchange.views.pagination import paginate
 from bidxchange.views.workspace import WorkspaceView
 
 QUOTE_WIZARD_SIGNING_SALT = "bidxchange.quote-wizard"
@@ -47,7 +48,9 @@ class QuoteListView(WorkspaceView):
             }:
                 primary_label = "Nova cotação"
                 primary_url = self.workspace_reverse("quote-create")
-        quotes = quote_selector.list_quotes_for_membership(membership)
+        page, page_query_prefix = paginate(
+            self.request, quote_selector.list_quotes_for_membership(membership)
+        )
         rows = tuple(
             {
                 "cells": (
@@ -62,7 +65,7 @@ class QuoteListView(WorkspaceView):
                     "quote-detail", kwargs={"quote_id": quote.pk}
                 ),
             }
-            for quote in quotes
+            for quote in page.object_list
         )
         context.update(
             {
@@ -71,6 +74,8 @@ class QuoteListView(WorkspaceView):
                 "primary_url": primary_url,
                 "columns": ("Cotação", "Categoria", "Encerramento", "Melhor oferta"),
                 "rows": rows,
+                "page_obj": page,
+                "page_query_prefix": page_query_prefix,
                 "empty_message": (
                     "Nenhuma cotação disponível para esta organização."
                     if membership

@@ -1,0 +1,11 @@
+{% if page_obj.paginator.num_pages > 1 %}
+  <nav class="d-flex gap-2 align-items-center justify-content-center mt-3" aria-label="Páginas de {{ page_title|lower }}">
+    {% if page_obj.has_previous %}
+      <a class="btn btn-outline-secondary btn-sm" href="?{{ page_query_prefix }}page={{ page_obj.previous_page_number }}" rel="prev">Anterior</a>
+    {% endif %}
+    <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a class="btn btn-outline-secondary btn-sm" href="?{{ page_query_prefix }}page={{ page_obj.next_page_number }}" rel="next">Próxima</a>
+    {% endif %}
+  </nav>
+{% endif %}

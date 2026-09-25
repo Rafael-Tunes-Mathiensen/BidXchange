@@ -224,12 +224,14 @@ def submit_proposal(
     *, validated_data, quote, supplier, actor, ip_address: str | None = None
 ):
     locked_quote = (
-        Quote.objects.select_for_update().select_related("institution").get(pk=quote.pk)
+        Quote.objects.select_related("institution")
+        .select_for_update(of=("self",))
+        .get(pk=quote.pk)
     )
     if not locked_quote.is_accepting_proposals:
         raise ValueError("A cotação não está recebendo propostas.")
     previous = (
-        Proposal.objects.select_for_update()
+        Proposal.objects.select_for_update(of=("self",))
         .filter(
             quote=locked_quote,
             supplier=supplier,
@@ -286,25 +288,38 @@ def select_winning_proposal(
     decision_context=None,
     ip_address: str | None = None,
 ):
-    proposal = (
-        Proposal.objects.select_for_update()
-        .select_related("quote", "supplier")
-        .get(
-            pk=proposal_id,
+    # A leitura inicial só localiza a cotação. O estado da proposta é confirmado
+    # depois de bloquear a cotação, na mesma ordem usada pelo envio de propostas.
+    quote_id = (
+        Proposal.objects.filter(
             quote__institution=institution,
             status=Proposal.Status.ACTIVE,
         )
+        .values_list("quote_id", flat=True)
+        .get(pk=proposal_id)
     )
-    quote = Quote.objects.select_for_update().get(
-        pk=proposal.quote_id,
+    quote = Quote.objects.select_for_update(of=("self",)).get(
+        pk=quote_id,
+        institution=institution,
         status=Quote.Status.OPEN,
     )
     compared_proposals = list(
-        Proposal.objects.select_for_update()
+        Proposal.objects.select_for_update(of=("self",))
         .filter(quote=quote, status=Proposal.Status.ACTIVE)
         .select_related("supplier")
-        .order_by("created_at", "pk")
+        .order_by("pk")
     )
+    proposal = next(
+        (
+            candidate
+            for candidate in compared_proposals
+            if str(candidate.pk) == str(proposal_id)
+        ),
+        None,
+    )
+    if proposal is None:
+        raise Proposal.DoesNotExist("A proposta não está ativa nesta cotação.")
+    compared_proposals.sort(key=lambda candidate: (candidate.created_at, candidate.pk))
     decision_snapshot = build_decision_snapshot(
         proposals=compared_proposals,
         preferences=decision_context,

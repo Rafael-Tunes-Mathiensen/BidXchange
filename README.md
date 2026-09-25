@@ -8,7 +8,7 @@ Transformando compras institucionais em decisões mais rápidas, com economia de
 tempo e dinheiro.
 
 ![Status](https://img.shields.io/badge/status-MVP%20funcional-blue)
-![Version](https://img.shields.io/badge/version-1.2.0-purple)
+![Version](https://img.shields.io/badge/version-1.3.0-purple)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 </div>

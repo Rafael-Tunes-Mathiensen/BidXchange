@@ -1,12 +1,13 @@
 """Rollback e publicação após commit nos workflows extraídos das views."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from django.contrib.auth import get_user_model
-from django.db import transaction
+from django.db import connections, transaction
 from django.test import TransactionTestCase, override_settings
 from django.utils import timezone
 
@@ -22,7 +23,7 @@ from bidxchange.models import (
 )
 from bidxchange.realtime import audience_group, organization_group
 from bidxchange.services.chat import send_message
-from bidxchange.services.proposals import submit_proposal
+from bidxchange.services.proposals import select_winning_proposal, submit_proposal
 from bidxchange.services.quotes import create_quote
 
 
@@ -96,6 +97,106 @@ class ServiceTransactionTests(TransactionTestCase):
             submitted_by=self.supplier_user,
             status=Proposal.Status.ACTIVE,
         )
+
+    def _submit_in_other_connection(self, quote):
+        try:
+            return submit_proposal(
+                validated_data={**self.proposal_data, "amount": Decimal("90.00")},
+                quote=quote,
+                supplier=self.supplier,
+                actor=self.supplier_user,
+            )
+        finally:
+            connections.close_all()
+
+    def _select_in_other_connection(self, proposal_id=None):
+        try:
+            return select_winning_proposal(
+                proposal_id=proposal_id or self.proposal.pk,
+                institution=self.institution,
+                actor=self.actor,
+            )
+        finally:
+            connections.close_all()
+
+    def test_quote_lock_serializes_same_quote_without_blocking_another_quote(self):
+        other_quote = Quote.objects.create(
+            **self.quote_data,
+            institution=self.institution,
+            created_by=self.actor,
+            opens_at=timezone.now() - timedelta(hours=1),
+            status=Quote.Status.OPEN,
+        )
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            with transaction.atomic():
+                Quote.objects.select_for_update().get(pk=self.quote.pk)
+                same_quote = pool.submit(self._submit_in_other_connection, self.quote)
+                other_business = pool.submit(
+                    self._submit_in_other_connection, other_quote
+                )
+
+                other_business.result(timeout=10)
+                self.assertFalse(same_quote.done())
+                Quote.objects.filter(pk=self.quote.pk).update(
+                    status=Quote.Status.CLOSED_WITHOUT_WINNER
+                )
+
+            with self.assertRaisesMessage(
+                ValueError, "A cotação não está recebendo propostas."
+            ):
+                same_quote.result(timeout=10)
+
+        self.assertEqual(
+            Proposal.objects.filter(
+                quote=other_quote, status=Proposal.Status.ACTIVE
+            ).count(),
+            1,
+        )
+        self.proposal.refresh_from_db()
+        self.assertEqual(self.proposal.status, Proposal.Status.ACTIVE)
+
+    def test_selection_rechecks_proposal_after_waiting_for_quote_lock(self):
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with transaction.atomic():
+                Quote.objects.select_for_update().get(pk=self.quote.pk)
+                selecting = pool.submit(self._select_in_other_connection)
+                Proposal.objects.filter(pk=self.proposal.pk).update(
+                    status=Proposal.Status.SUPERSEDED
+                )
+
+            with self.assertRaises(Proposal.DoesNotExist):
+                selecting.result(timeout=10)
+
+        self.quote.refresh_from_db()
+        self.assertEqual(self.quote.status, Quote.Status.OPEN)
+        self.assertIsNone(self.quote.winning_proposal_id)
+
+    def test_organization_lock_does_not_block_proposal_workflows(self):
+        # A notificação grava uma FK para a organização; isolamos esse efeito
+        # para medir apenas os locks explícitos dos serviços de propostas.
+        with patch("bidxchange.services.proposals.notify_organization"):
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                with transaction.atomic():
+                    Organization.objects.select_for_update().get(pk=self.institution.pk)
+                    submitted = pool.submit(
+                        self._submit_in_other_connection, self.quote
+                    )
+                    replacement, previous = submitted.result(timeout=10)
+
+                self.assertEqual(previous.pk, self.proposal.pk)
+                self.assertEqual(replacement.status, Proposal.Status.ACTIVE)
+
+                with transaction.atomic():
+                    Organization.objects.select_for_update().get(pk=self.supplier.pk)
+                    selected = pool.submit(
+                        self._select_in_other_connection, replacement.pk
+                    )
+                    winner, _ = selected.result(timeout=10)
+
+        self.assertEqual(winner.pk, replacement.pk)
+        self.quote.refresh_from_db()
+        self.assertEqual(self.quote.status, Quote.Status.CLOSED_WITH_WINNER)
 
     def test_quote_is_rolled_back_when_audit_fails(self):
         with (

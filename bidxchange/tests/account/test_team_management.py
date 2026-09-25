@@ -245,6 +245,9 @@ class TeamManagementTests(TestCase):
                 for field in response.context["profile_form"].fields.values()
             )
         )
+        self.assertContains(response, 'aria-describedby="id_email_helptext"')
+        self.assertContains(response, 'id="id_email_helptext"', count=1)
+        self.assertContains(response, 'aria-describedby="profile-cnpj-helptext"')
 
     def test_email_change_requires_confirmation_before_it_is_applied(self):
         self.organization.is_verified = True
