@@ -34,6 +34,6 @@ screenshots/imagens que mostrem uma alteração visual:
   quando ambos forem aplicáveis, usando uma ferramenta disponível; se não houver
   ambiente apropriado, peça ao usuário para anexar as imagens manualmente;
 - use nomes ou descrições que identifiquem a tela, estado e viewport;
-- não invente links, anexos ou imagens. Testes, logs e comandos ficam em
-  **Validação**, e uma ausência de evidência visual pode ser registrada ali como
-  “não aplicável”, sem transformar o teste em screenshot.
+- não invente links, anexos ou imagens. Testes, logs e comandos não pertencem a
+  **Evidências**; registre-os na descrição da PR quando houver espaço apropriado,
+  mesmo quando a validação for a razão para afirmar que não há evidência visual.

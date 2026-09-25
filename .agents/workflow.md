@@ -20,8 +20,9 @@ alterações visuais. Se não houver mudança visual, mantenha-a em branco. Quan
 houver, capture desktop (1440 × 900) e mobile (390 × 844) quando aplicável,
 descrevendo tela, estado e viewport. Se não houver ferramenta ou ambiente para
 captura, solicite ao usuário anexos manuais. Nunca invente links, anexos ou
-imagens. Comandos, testes e logs são registrados em **Validação**, mesmo quando
-a validação for a razão para afirmar que não há evidência visual.
+imagens. Comandos, testes e logs não pertencem a **Evidências**; registre-os na
+descrição da PR quando houver espaço apropriado, mesmo quando a validação for a
+razão para afirmar que não há evidência visual.
 
 ## Verificação e entrega
 

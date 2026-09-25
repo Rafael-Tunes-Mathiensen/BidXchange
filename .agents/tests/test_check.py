@@ -79,12 +79,20 @@ class HarnessTests(unittest.TestCase):
         template = (ROOT / ".github/pull_request_template.md").read_text(
             encoding="utf-8"
         )
-        section = template.split("## Evidências", 1)[1].split("## Validação", 1)[0]
+        headings = list(re.finditer(r"^## .+$", template, re.MULTILINE))
+        evidence_heading = next(
+            heading for heading in headings if "Evid" in heading.group()
+        )
+        next_heading = next(
+            heading
+            for heading in headings
+            if heading.start() > evidence_heading.start()
+        )
+        section = template[evidence_heading.end() : next_heading.start()]
         self.assertNotRegex(
             section, r"(?:adicione|inclua|cite).*(?:logs?|testes?|comandos?|links?)"
         )
         self.assertIn("screenshots", section.lower())
-        self.assertIn("## Validação", template)
 
 
 if __name__ == "__main__":
