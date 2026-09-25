@@ -2,7 +2,7 @@
 
 ## Não publicado
 
-## 1.3.0 — 2026-09-24
+## 1.3.0 — 2026-09-25
 
 - Pagina cotações, propostas e notificações, preservando a navegação entre páginas.
 - Revoga conexões WebSocket de usuários removidos da equipe.
