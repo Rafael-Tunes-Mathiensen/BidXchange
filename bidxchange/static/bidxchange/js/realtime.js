@@ -3,6 +3,8 @@
 (() => {
   const workspace = document.querySelector(".workspace-shell");
   const asyncForms = [...document.querySelectorAll("[data-async-form]")];
+  const HEARTBEAT_INTERVAL = 25000;
+  const HEARTBEAT_TIMEOUT = 10000;
 
   const markFormsAsDirty = () => {
     ["input", "change"].forEach((eventName) => {
@@ -329,16 +331,51 @@
     let retries = 0;
     let socket;
     let retryTimer;
+    let heartbeatTimer;
+    let heartbeatTimeout;
+    let lastActivityAt = 0;
+    let pageClosing = false;
+
+    const isSocketOpen = () => socket?.readyState === WebSocket.OPEN;
+    const clearHeartbeat = () => {
+      window.clearTimeout(heartbeatTimer);
+      window.clearTimeout(heartbeatTimeout);
+      heartbeatTimer = undefined;
+      heartbeatTimeout = undefined;
+    };
+    const scheduleHeartbeat = () => {
+      window.clearTimeout(heartbeatTimer);
+      heartbeatTimer = window.setTimeout(() => {
+        if (!isSocketOpen()) return;
+        socket.send(JSON.stringify({ type: "heartbeat" }));
+        heartbeatTimeout = window.setTimeout(() => {
+          if (isSocketOpen() && Date.now() - lastActivityAt >= HEARTBEAT_TIMEOUT) {
+            socket.close(4000, "Heartbeat timeout");
+          }
+        }, HEARTBEAT_TIMEOUT);
+      }, HEARTBEAT_INTERVAL);
+    };
 
     const connect = () => {
+      if (pageClosing || isSocketOpen() || socket?.readyState === WebSocket.CONNECTING) {
+        return;
+      }
       const protocol = window.location.protocol === "https:" ? "wss" : "ws";
       socket = new WebSocket(`${protocol}://${window.location.host}/ws/atualizacoes/`);
       socket.addEventListener("open", () => {
         retries = 0;
+        lastActivityAt = Date.now();
+        clearHeartbeat();
+        scheduleHeartbeat();
         document.documentElement.dataset.realtime = "connected";
       });
       socket.addEventListener("message", (message) => {
+        lastActivityAt = Date.now();
+        window.clearTimeout(heartbeatTimeout);
+        heartbeatTimeout = undefined;
+        scheduleHeartbeat();
         const event = JSON.parse(message.data);
+        if (event.type === "heartbeat") return;
         if (event.type === "notification.created") {
           updateNotificationBadge();
           prependNotification(event);
@@ -350,8 +387,9 @@
         }
       });
       socket.addEventListener("close", (event) => {
+        clearHeartbeat();
         document.documentElement.dataset.realtime = "disconnected";
-        if (event.code === 4403) return;
+        if (pageClosing || event.code === 4403) return;
         retries += 1;
         retryTimer = window.setTimeout(connect, Math.min(1000 * 2 ** retries, 30000));
       });
@@ -359,8 +397,21 @@
 
     connect();
     window.addEventListener("pagehide", () => {
+      pageClosing = true;
       window.clearTimeout(retryTimer);
+      clearHeartbeat();
       socket?.close(1000);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible" || pageClosing) return;
+      if (!isSocketOpen()) {
+        window.clearTimeout(retryTimer);
+        connect();
+        return;
+      }
+      if (Date.now() - lastActivityAt > HEARTBEAT_INTERVAL + HEARTBEAT_TIMEOUT) {
+        socket.close(4000, "Stale connection");
+      }
     });
   };
 

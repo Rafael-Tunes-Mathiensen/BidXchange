@@ -154,3 +154,12 @@ class DeploymentSettingsTests(SimpleTestCase):
 
         self.assertIn('"$VERCEL_ENV" = "preview"', build_command)
         self.assertIn("python manage.py migrate --noinput", build_command)
+
+    def test_production_requirements_include_redis_channel_layer(self):
+        for requirements_file in (
+            BASE_DIR / "requirements.txt",
+            BASE_DIR / "requirements" / "base.txt",
+        ):
+            with self.subTest(requirements_file=requirements_file):
+                requirements = requirements_file.read_text().splitlines()
+                self.assertIn("channels-redis==4.3.0", requirements)

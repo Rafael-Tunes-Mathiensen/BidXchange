@@ -126,6 +126,12 @@ rejeitam essa flag. A produção exige `channels-redis` e `REDIS_URL` com TLS no
 esquema `rediss://`; uma configuração incompleta interrompe a inicialização em
 vez de usar memória silenciosamente.
 
+Ao desativar ou remover um vínculo, o serviço publica uma revogação privada após
+o commit para encerrar as conexões abertas daquela organização. O consumidor
+também confirma que o vínculo continua ativo antes de responder a heartbeats ou
+entregar eventos, para que uma falha de entrega dessa revogação não preserve o
+acesso.
+
 O JavaScript atua como melhoria progressiva: notificações, contadores e regiões
 de listas são atualizados sem recarregar a página. Regiões que contêm formulário
 alterado não são substituídas, preservando o trabalho em andamento. A validação

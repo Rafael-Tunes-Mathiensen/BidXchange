@@ -617,7 +617,7 @@
   grid-column: 3;
   grid-row: 1;
   align-self: start;
-  margin-top: 1.31rem;
+  margin-top: 1.44rem;
   white-space: nowrap;
 }
 
@@ -1315,7 +1315,7 @@ textarea).auth-character-limit-rejected,
 .auth-field--password .auth-form-note {
   margin: 0.1rem 0 0;
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: var(--text-small, 0.875rem);
   line-height: 1.55;
 }
 
@@ -1379,7 +1379,7 @@ textarea).auth-character-limit-rejected,
 .auth-form-note {
   margin: -0.2rem 0 0;
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: var(--text-small, 0.875rem);
 }
 
 .auth-mobile-brand {

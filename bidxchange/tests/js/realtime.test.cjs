@@ -21,28 +21,47 @@ const history = (text) => `
   </div>`;
 const composer = '<form><textarea name="content"></textarea></form>';
 
-async function browser(t, markup) {
+async function browser(t, markup, { fastHeartbeat = false, openSocket = false } = {}) {
   const dom = new JSDOM(`
     <body data-realtime-enabled="true"><main class="workspace-shell">${markup}</main></body>
   `, { url: "https://bidxchange.example/conversa/", runScripts: "outside-only" });
-  t.after(() => dom.window.close());
+  t.after(() => {
+    dom.window.dispatchEvent(new dom.window.Event("pagehide"));
+    dom.window.close();
+  });
   const { window } = dom;
   const sockets = [];
   window.WebSocket = class extends window.EventTarget {
     constructor() {
       super();
+      this.readyState = window.WebSocket.CONNECTING;
+      this.sent = [];
       sockets.push(this);
     }
-    close() {}
+    send(payload) { this.sent.push(payload); }
+    close() {
+      this.readyState = window.WebSocket.CLOSED;
+      this.dispatchEvent(new window.CloseEvent("close", { code: 1000 }));
+    }
   };
+  window.WebSocket.CONNECTING = 0;
+  window.WebSocket.OPEN = 1;
+  window.WebSocket.CLOSED = 3;
   // jsdom executa o DOM, mas não faz layout. Simule somente as medidas de rolagem.
   Object.defineProperties(window.HTMLElement.prototype, {
     scrollHeight: { get() { return Number(this.dataset.testHeight || 0); } },
     clientHeight: { get() { return Number(this.dataset.testViewport || 0); } },
   });
-  window.eval(source);
+  const evaluatedSource = fastHeartbeat
+    ? source.replace("const HEARTBEAT_INTERVAL = 25000;", "const HEARTBEAT_INTERVAL = 1;")
+    : source;
+  window.eval(evaluatedSource);
   await settle();
   assert.equal(sockets.length, 1);
+  if (openSocket) {
+    sockets[0].readyState = window.WebSocket.OPEN;
+    sockets[0].dispatchEvent(new window.Event("open"));
+  }
 
   const emit = (resource) => sockets[0].dispatchEvent(new window.MessageEvent("message", {
     data: JSON.stringify({ type: "resource.changed", resource, message: "Atualizado" }),
@@ -52,8 +71,18 @@ async function browser(t, markup) {
     emit(resource);
     await settle();
   };
-  return { window, document: window.document, emit, refresh };
+  return { window, document: window.document, emit, refresh, sockets };
 }
+
+test("envia heartbeat e aceita o retorno do servidor", async (t) => {
+  const { window, sockets } = await browser(t, "", { fastHeartbeat: true, openSocket: true });
+  const socket = sockets[0];
+  await new Promise((resolve) => window.setTimeout(resolve, 10));
+  assert.deepEqual(JSON.parse(socket.sent.at(-1)), { type: "heartbeat" });
+  socket.dispatchEvent(new window.MessageEvent("message", {
+    data: JSON.stringify({ type: "heartbeat" }),
+  }));
+});
 
 test("o template associa lista e histórico a IDs distintos do mesmo recurso", () => {
   const dom = new JSDOM(inbox);

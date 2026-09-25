@@ -19,6 +19,7 @@ from bidxchange.presentation import format_brl, format_proposal_count
 from bidxchange.routing import workspace_reverse
 from bidxchange.selectors import proposals as proposal_selector
 from bidxchange.services import proposals as proposal_service
+from bidxchange.views.pagination import paginate
 from bidxchange.views.workspace import WorkspaceView
 
 
@@ -31,7 +32,9 @@ class ProposalListView(WorkspaceView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         membership = get_active_membership(self.request)
-        proposals = proposal_selector.list_proposals_for_membership(membership)
+        page, page_query_prefix = paginate(
+            self.request, proposal_selector.list_proposals_for_membership(membership)
+        )
         rows = tuple(
             {
                 "cells": (
@@ -52,13 +55,15 @@ class ProposalListView(WorkspaceView):
                     "proposal-detail", kwargs={"proposal_id": proposal.pk}
                 ),
             }
-            for proposal in proposals
+            for proposal in page.object_list
         )
         context.update(
             {
                 "eyebrow": "Negociação",
                 "columns": ("Fornecedor", "Cotação", "Valor", "Entrega"),
                 "rows": rows,
+                "page_obj": page,
+                "page_query_prefix": page_query_prefix,
                 "empty_message": "Nenhuma proposta registrada para esta organização.",
                 "is_demonstrative": False,
                 "section_base_template": "bidxchange/proposals/base.html",

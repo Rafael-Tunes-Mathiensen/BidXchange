@@ -6,6 +6,10 @@ somente HTTP. O build executa `collectstatic`, e o deployment serve os arquivos
 gerados com WhiteNoise por trás da infraestrutura da Vercel. Não use
 `startup.txt`, Docker ou configurações de outro provedor para a produção.
 
+O `requirements.txt` da raiz deve incluir `channels-redis`, usado pelo channel
+layer quando `ENABLE_REALTIME=true`. Sem essa dependência, a publicação de
+eventos após o commit pode retornar HTTP 500 mesmo depois de salvar a cotação.
+
 ## 1. Banco de dados
 
 No projeto da Vercel, abra **Storage** e conecte um PostgreSQL pelo Marketplace

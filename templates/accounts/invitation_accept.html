@@ -38,7 +38,7 @@
               <div class="field-group">
                 <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
                 {{ field|bootstrap_field }}
-                {% if field.help_text %}<small id="{{ field.auto_id }}_helptext" class="form-text">{{ field.help_text|safe }}</small>{% endif %}
+                {% if field.help_text %}<div id="{{ field.auto_id }}_helptext" class="form-text">{{ field.help_text|safe }}</div>{% endif %}
                 <div id="{{ field.auto_id }}_error" class="field-feedback" aria-live="polite">{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
               </div>
             {% endfor %}

@@ -1,12 +1,101 @@
+from html.parser import HTMLParser
+
 from django import forms
 from django.contrib.messages import constants as message_levels
 from django.contrib.messages.storage.base import Message
+from django.template.loader import render_to_string
 from django.test import SimpleTestCase
 
 from accounts.templatetags.ui_forms import bootstrap_field, bootstrap_message_tone
 
 
+class FieldDescriptionParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids = []
+        self.descriptions = []
+        self.tags = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        self.tags.append(tag)
+        if attrs.get("id"):
+            self.ids.append(attrs["id"])
+        if attrs.get("aria-describedby"):
+            self.descriptions.extend(attrs["aria-describedby"].split())
+
+
+def assert_descriptions_resolve(test_case, html):
+    parsed = FieldDescriptionParser()
+    parsed.feed(html)
+    for description_id in parsed.descriptions:
+        test_case.assertEqual(parsed.ids.count(description_id), 1, description_id)
+    return parsed
+
+
 class BootstrapFieldTests(SimpleTestCase):
+    def test_help_and_error_ids_resolve_with_and_without_validation_errors(self):
+        class ExampleForm(forms.Form):
+            title = forms.CharField(help_text="Dê um título curto.")
+
+        for data in (None, {"title": ""}):
+            with self.subTest(data=data):
+                form = ExampleForm(data)
+                html = render_to_string(
+                    "bidxchange/workspace/form_field.html", {"field": form["title"]}
+                )
+                parsed = assert_descriptions_resolve(self, html)
+                self.assertIn("id_title_helptext", parsed.descriptions)
+                self.assertEqual(
+                    "id_title_error" in parsed.descriptions, data is not None
+                )
+
+    def test_choice_group_has_legend_and_resolvable_feedback(self):
+        class ExampleForm(forms.Form):
+            participants = forms.MultipleChoiceField(
+                choices=[("1", "Ana"), ("2", "João")],
+                widget=forms.CheckboxSelectMultiple,
+                help_text="Selecione participantes.",
+            )
+
+        for data in (None, {"participants": []}):
+            with self.subTest(data=data):
+                form = ExampleForm(data)
+                html = render_to_string(
+                    "bidxchange/workspace/form_field.html",
+                    {"field": form["participants"]},
+                )
+                parsed = assert_descriptions_resolve(self, html)
+                self.assertIn("fieldset", parsed.tags)
+                self.assertIn("legend", parsed.tags)
+                self.assertEqual(html.count("<legend"), 1)
+                self.assertEqual(
+                    "id_participants_error" in parsed.descriptions, data is not None
+                )
+
+    def test_signup_password_guidance_is_present_and_associated(self):
+        class ExampleForm(forms.Form):
+            password1 = forms.CharField(help_text="Use uma senha forte.")
+
+        for data in (None, {"password1": ""}):
+            with self.subTest(data=data):
+                form = ExampleForm(data)
+                field_html = render_to_string(
+                    "accounts/partials/signup_field.html", {"field": form["password1"]}
+                )
+                feedback_html = render_to_string(
+                    "accounts/partials/signup_field_feedback.html",
+                    {"field": form["password1"]},
+                )
+                html = field_html + feedback_html
+                parsed = assert_descriptions_resolve(self, html)
+                self.assertIn("id_password1_helptext", parsed.descriptions)
+                self.assertIn('id="id_password1_helptext"', field_html)
+                self.assertNotIn('id="id_password1_helptext"', feedback_html)
+                self.assertEqual(
+                    "id_password1_error" in parsed.descriptions, data is not None
+                )
+
     def test_invalid_field_preserves_value_constraints_and_accessible_error(self):
         class ExampleForm(forms.Form):
             quantity = forms.IntegerField(

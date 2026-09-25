@@ -84,6 +84,9 @@ class QuoteForm(forms.ModelForm):
                 "max": (now + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M"),
             }
         )
+        self.fields[
+            "closes_at"
+        ].help_text = "Cotações podem permanecer abertas por no máximo 30 dias."
         self.fields["category"].queryset = Category.objects.filter(is_active=True)
         selected_unit = self.initial.get("unit")
         known_units = {value for value, _label in UNIT_CHOICES}
@@ -200,6 +203,7 @@ class PollForm(forms.ModelForm):
         label="Participantes",
         queryset=OrganizationMembership.objects.none(),
         widget=forms.CheckboxSelectMultiple,
+        help_text="Selecione as pessoas da equipe que poderão votar.",
     )
 
     class Meta:

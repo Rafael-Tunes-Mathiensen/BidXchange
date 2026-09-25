@@ -22,9 +22,16 @@ async function workspace({ token = "masked-csrf-token" } = {}) {
   await new Promise((resolve) => window.addEventListener("DOMContentLoaded", resolve));
   let socket;
   window.WebSocket = class extends window.EventTarget {
-    constructor() { super(); socket = this; }
-    close() {}
+    constructor() {
+      super();
+      this.readyState = window.WebSocket.CONNECTING;
+      socket = this;
+    }
+    close() { this.readyState = window.WebSocket.CLOSED; }
   };
+  window.WebSocket.CONNECTING = 0;
+  window.WebSocket.OPEN = 1;
+  window.WebSocket.CLOSED = 3;
   window.eval(bootstrap);
   window.eval(source);
   window.document.dispatchEvent(new window.Event("DOMContentLoaded"));

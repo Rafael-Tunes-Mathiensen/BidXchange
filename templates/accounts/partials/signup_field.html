@@ -2,4 +2,5 @@
 <div class="auth-field col d-grid gap-2{% if field.name == 'password1' or field.name == 'password2' %} auth-field--password{% endif %}">
   <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
   {{ field|bootstrap_field }}
+  {% if field.name == "password1" and field.help_text %}<div id="{{ field.auto_id }}_helptext" class="auth-form-note">{{ field.help_text|safe }}</div>{% endif %}
 </div>

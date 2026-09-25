@@ -15,6 +15,7 @@ from bidxchange.forms.core import SupportRequestForm
 from bidxchange.routing import workspace_reverse
 from bidxchange.selectors import core as core_selectors
 from bidxchange.services import core as core_service
+from bidxchange.views.pagination import paginate
 from bidxchange.views.workspace import StaffWorkspaceView, WorkspaceView
 
 
@@ -43,11 +44,19 @@ class NotificationsView(WorkspaceView):
         context = super().get_context_data(**kwargs)
         membership = get_active_membership(self.request)
         organization = membership.organization if membership else None
-        notifications = core_selectors.list_notifications(
-            user=self.request.user,
-            organization=organization,
+        page, page_query_prefix = paginate(
+            self.request,
+            core_selectors.list_notifications(
+                user=self.request.user,
+                organization=organization,
+            ).order_by("-created_at", "-pk"),
         )
-        context["notifications"] = notifications
+        context["notifications"] = page.object_list
+        context["page_obj"] = page
+        context["page_query_prefix"] = page_query_prefix
+        context["page_unread_count"] = sum(
+            notification.read_at is None for notification in page.object_list
+        )
         return context
 
 
