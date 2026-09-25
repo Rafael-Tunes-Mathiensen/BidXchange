@@ -47,7 +47,7 @@ class LoginRateLimitTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "aguarde alguns minutos")
+        self.assertContains(response, "Aguarde alguns minutos")
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_successful_login_clears_account_but_not_origin_limit(self):
@@ -79,7 +79,7 @@ class LoginRateLimitTests(TestCase):
             {"username": self.user.email, "password": "correct-password"},
             REMOTE_ADDR="192.0.2.3",
         )
-        self.assertContains(response, "aguarde alguns minutos")
+        self.assertContains(response, "Aguarde alguns minutos")
 
     @override_settings(LOGIN_RATE_LIMIT=20, LOGIN_ORIGIN_RATE_LIMIT=2)
     def test_different_accounts_share_the_origin_limit(self):
@@ -89,7 +89,7 @@ class LoginRateLimitTests(TestCase):
             self.url,
             {"username": self.user.email, "password": "correct-password"},
         )
-        self.assertContains(response, "aguarde alguns minutos")
+        self.assertContains(response, "Aguarde alguns minutos")
 
     def test_block_ends_after_expiration(self):
         credentials = {"username": self.user.email, "password": "wrong-password"}
