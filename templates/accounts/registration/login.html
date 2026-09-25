@@ -42,7 +42,7 @@
         </header>
 
         {% if form.non_field_errors %}
-          <div class="alert alert-danger auth-alert" role="alert">Não foi possível entrar. Revise seus dados; após tentativas repetidas, aguarde alguns minutos.</div>
+          <div class="alert alert-danger auth-alert" role="alert">{% if view.rate_limited %}Muitas tentativas. Aguarde alguns minutos e tente novamente.{% else %}Não foi possível entrar. Revise seus dados; após tentativas repetidas, aguarde alguns minutos.{% endif %}</div>
         {% endif %}
 
         <form class="auth-form d-grid gap-3" method="post" novalidate>
