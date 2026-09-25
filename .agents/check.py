@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Run the BidXchange development checks from a repository checkout."""
+"""Run repository-owned checks without exposing local secrets."""
 
 from __future__ import annotations
 
@@ -38,9 +38,8 @@ def executable(name: str) -> str:
 
 
 def validate_root() -> None:
-    if not all(
-        (ROOT / path).exists() for path in ("manage.py", "package.json", "AGENTS.md")
-    ):
+    required = ("manage.py", "package.json", "AGENTS.md", ".agents/check.py")
+    if not all((ROOT / path).exists() for path in required):
         raise RuntimeError("Estrutura do BidXchange incompleta.")
     if Path.cwd().resolve() != ROOT:
         raise RuntimeError("Execute o harness na raiz do repositório BidXchange.")
@@ -80,83 +79,65 @@ def redact_secrets(output: str) -> str:
 
 
 def ensure_local_environment() -> None:
-    django_environment = configuration_value("DJANGO_ENV").lower()
-    if (
-        django_environment not in {"", "development"}
-        or configuration_value("VERCEL_ENV")
-        or configuration_value("VERCEL") == "1"
-    ):
+    if configuration_value("DJANGO_ENV").lower() not in {"", "development"}:
+        raise RuntimeError(
+            "Não execute checks de desenvolvimento com ambiente de deploy ativo."
+        )
+    if configuration_value("VERCEL_ENV") or configuration_value("VERCEL") == "1":
         raise RuntimeError(
             "Não execute checks de desenvolvimento com ambiente de deploy ativo."
         )
     database_url = configuration_value("DATABASE_URL")
     try:
-        database_host = urlparse(database_url).hostname if database_url else None
+        host = urlparse(database_url).hostname if database_url else None
     except ValueError:
-        database_host = None
-    if database_url and database_host not in {
-        "localhost",
-        "127.0.0.1",
-        "::1",
-    }:
+        host = None
+    if database_url and host not in {"localhost", "127.0.0.1", "::1"}:
         raise RuntimeError("Os checks de desenvolvimento exigem banco local.")
 
 
 def diff_step() -> Step:
     base = os.getenv("HARNESS_DIFF_BASE", "").strip()
-    if base:
-        if not re.fullmatch(r"[0-9a-fA-F]{40}", base):
-            raise RuntimeError(
-                "HARNESS_DIFF_BASE deve ser um SHA Git de 40 caracteres."
-            )
-        if base != "0" * 40:
-            return Step(
-                "Integridade do diff",
-                (executable("git"), "diff", "--check", base, "HEAD"),
-            )
-    return Step("Integridade do diff local", (executable("git"), "diff", "--check"))
+    if base and (base == "0" * 40 or not re.fullmatch(r"[0-9a-fA-F]{40}", base)):
+        raise RuntimeError("HARNESS_DIFF_BASE deve ser um SHA Git de 40 caracteres.")
+    return Step(
+        "Integridade do diff",
+        (
+            executable("git"),
+            "diff",
+            "--check",
+            *(("--",) if not base else (base, "HEAD")),
+        ),
+    )
 
 
-def backend_quality(*, collectstatic: bool) -> list[Step]:
+def backend_quality() -> list[Step]:
     python = sys.executable
-    steps = [
+    return [
         Step("Django system check", (python, "manage.py", "check")),
         Step(
             "Migrations pendentes",
             (python, "manage.py", "makemigrations", "--check", "--dry-run"),
         ),
+        Step(
+            "Collectstatic em dry-run",
+            (
+                python,
+                "manage.py",
+                "collectstatic",
+                "--dry-run",
+                "--noinput",
+                "--verbosity",
+                "0",
+            ),
+        ),
+        Step("Ruff lint", (python, "-m", "ruff", "check", ".")),
+        Step("Ruff format", (python, "-m", "ruff", "format", "--check", ".")),
     ]
-    if collectstatic:
-        steps.append(
-            Step(
-                "Collectstatic em dry-run",
-                (
-                    python,
-                    "manage.py",
-                    "collectstatic",
-                    "--dry-run",
-                    "--noinput",
-                    "--verbosity",
-                    "0",
-                ),
-            )
-        )
-    steps.extend(
-        (
-            Step("Ruff lint", (python, "-m", "ruff", "check", ".")),
-            Step("Ruff format", (python, "-m", "ruff", "format", "--check", ".")),
-        )
-    )
-    return steps
 
 
 def frontend_quality() -> list[Step]:
-    npm = executable("npm")
-    node = executable("node")
-    steps = [
-        Step("Distribuição Bootstrap", (npm, "run", "check:ui")),
-        Step("Stylelint", (npm, "run", "lint:styles")),
-    ]
+    npm, node = executable("npm"), executable("node")
     scripts = sorted(
         path for directory in STATIC_JS_DIRS for path in (ROOT / directory).glob("*.js")
     )
@@ -164,32 +145,32 @@ def frontend_quality() -> list[Step]:
         raise RuntimeError(
             "Nenhum JavaScript de aplicação foi encontrado para validação."
         )
-    steps.extend(
-        Step("Sintaxe JavaScript", (node, "--check", str(path.relative_to(ROOT))))
-        for path in scripts
-    )
-    return steps
+    return [
+        Step("Distribuição Bootstrap", (npm, "run", "check:ui")),
+        Step("Stylelint", (npm, "run", "lint:styles")),
+        *(
+            Step("Sintaxe JavaScript", (node, "--check", str(path.relative_to(ROOT))))
+            for path in scripts
+        ),
+    ]
 
 
 def plan(profile: str) -> list[Step]:
-    if profile == "frontend":
-        return frontend_quality() + [
-            Step("Testes JavaScript", (executable("npm"), "run", "test:ui"))
-        ]
-
-    steps = [diff_step()]
-    steps.extend(backend_quality(collectstatic=profile in {"backend", "full"}))
-    steps.append(
-        Step(
-            "Testes do harness",
-            (sys.executable, "-m", "unittest", "discover", "-s", ".agents/tests"),
+    steps: list[Step] = [diff_step()]
+    if profile in {"quick", "backend", "full"}:
+        steps.extend(backend_quality())
+    if profile in {"quick", "backend", "full"}:
+        steps.append(
+            Step(
+                "Testes do harness",
+                (sys.executable, "-m", "unittest", "discover", "-s", ".agents/tests"),
+            )
         )
-    )
-    if profile in {"quick", "full"}:
+    if profile in {"quick", "frontend", "full"}:
         steps.extend(frontend_quality())
     if profile in {"backend", "full"}:
         steps.append(Step("Testes Django", (sys.executable, "manage.py", "test")))
-    if profile == "full":
+    if profile in {"frontend", "full"}:
         steps.append(Step("Testes JavaScript", (executable("npm"), "run", "test:ui")))
     return steps
 
@@ -205,9 +186,8 @@ def doctor() -> bool:
                 check=True,
                 capture_output=True,
                 text=True,
-                errors="replace",
-            ).stdout.strip()
-            node_24 = version.startswith("v24.")
+            ).stdout
+            node_24 = version.strip().startswith("v24.")
         except (OSError, subprocess.CalledProcessError):
             pass
     checks = {
@@ -215,19 +195,18 @@ def doctor() -> bool:
         "Git": shutil.which("git") is not None,
         "Node.js 24": node_24,
         "npm": shutil.which("npm") is not None,
-        "Ruff no Python ativo": importlib.util.find_spec("ruff") is not None,
-        "Dependências npm instaladas": (ROOT / "node_modules").is_dir(),
+        "Ruff": importlib.util.find_spec("ruff") is not None,
+        "Dependências npm": (ROOT / "node_modules").is_dir(),
     }
     for label, passed in checks.items():
         print(f"{'OK' if passed else 'FALTA'}: {label}")
-    print("O backend verifica a conexão com o banco ao executar a suíte Django.")
     return all(checks.values())
 
 
 def run(steps: list[Step]) -> None:
     for step in steps:
         print(f"\n[{step.name}] > {shlex.join(step.command)}", flush=True)
-        subprocess.run(
+        result = subprocess.run(
             step.command,
             cwd=ROOT,
             check=True,
@@ -236,6 +215,8 @@ def run(steps: list[Step]) -> None:
             text=True,
             errors="replace",
         )
+        if result.stdout:
+            print(redact_secrets(result.stdout), end="")
         print(f"OK: {step.name}", flush=True)
 
 

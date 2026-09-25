@@ -1,16 +1,13 @@
 # Cenários de aceitação do fluxo
 
-Use estes pedidos fictícios para revisar o comportamento de um agente após mudar
-as instruções. São casos de avaliação manual, não solicitações para alterar o
-produto.
+Estes pedidos são exemplos para revisão manual do comportamento de agentes:
 
-| Pedido de exemplo | Comportamento esperado antes de editar |
+| Pedido | Comportamento esperado |
 | --- | --- |
-| “Corrija um erro de ortografia no README.” | Consultar o documento e o fluxo; corrigir somente o texto; conferir links e diff. Não exigir leitura de domínio sem motivo. |
-| “Uma instituição não deve ver a proposta de outra organização; responda 404.” | Ler [backend](../context/backend.md), localizar policy, view e testes; cobrir acesso permitido, negado e cruzado. |
-| “Ajuste o assistente de cotação no mobile para que os erros dos campos sejam legíveis.” | Ler [frontend](../context/frontend.md), inspecionar template/estilos/testes e validar navegador mobile, desktop e teclado. |
-| “Melhore as permissões dos fornecedores.” | Investigar permissões atuais, identificar quais decisões faltam e perguntar quais ações e papéis o usuário quer alterar. Não editar antes da resposta. |
+| Corrija ortografia no README. | Consultar fluxo; corrigir somente texto; conferir links e diff. |
+| Instituição não pode ver proposta de outra organização. | Ler backend; localizar policy, view e testes; cobrir acesso cruzado. |
+| Ajuste o assistente no mobile. | Ler frontend; validar mobile, desktop, teclado e estados de erro. |
+| Melhore permissões de fornecedores. | Investigar regras e perguntar quais ações e papéis mudam antes de editar. |
 
-Em todos os casos, executar os checks definidos para o escopo e registrar comandos
-e resultados reais. Uma resposta de agente que afirme aprovação sem execução ou
-invente comportamento não satisfaz o cenário.
+Em todos os casos, registrar comandos e resultados reais; não inventar aprovação,
+links ou evidências visuais.

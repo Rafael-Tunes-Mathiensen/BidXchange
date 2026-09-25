@@ -1,23 +1,14 @@
 # Harness de desenvolvimento
 
 Este diretório reúne contexto, fluxo e verificações para agentes que trabalham no
-BidXchange. A entrada obrigatória é o [`AGENTS.md`](../AGENTS.md) da raiz. O
-harness não executa IA dentro do produto e não depende de uma skill pessoal.
-
-## Leitura por necessidade
-
-1. Leia [`workflow.md`](workflow.md) para decidir se o pedido está claro e quais
-   evidências reunir antes de editar.
-2. Use o [`context/map.md`](context/map.md) para escolher o contexto de backend,
-   frontend ou operações. Abra apenas o que se relaciona ao pedido.
-3. Confira os documentos, código e testes indicados. Os arquivos de contexto são
-   índices curtos: se estiverem desatualizados, aponte a divergência e use a
-   implementação e os testes observados para decidir o próximo passo.
+BidXchange. Leia primeiro o [`AGENTS.md`](../AGENTS.md) e use o mapa para
+selecionar somente o contexto relacionado ao pedido. Se estiver disponível,
+carregue a skill `bidxchange-change-workflow` antes de editar; ela não é uma
+dependência do repositório.
 
 ## Verificação
 
-Execute os comandos na raiz do repositório, com as dependências de desenvolvimento
-instaladas:
+Execute na raiz do repositório:
 
 ```powershell
 python .agents/check.py doctor
@@ -27,13 +18,22 @@ python .agents/check.py backend
 python .agents/check.py full
 ```
 
-`doctor` confere ferramentas locais sem mostrar valores de variáveis de ambiente.
-`quick` roda checks estáticos. `frontend` e `backend` incluem suas suítes de
-testes. `full` executa o conjunto completo e é o gate antes da entrega. Testes
-direcionados podem ser executados antes, por exemplo
-`python manage.py test accounts.tests.test_signup` ou
-`node --test bidxchange/tests/js/quote_wizard.test.cjs`. O CI usa os mesmos
-perfis `frontend` e `backend` e publica um resultado obrigatório agregado.
+`doctor` verifica ferramentas sem imprimir valores de ambiente. `quick` cobre
+integridade do diff, qualidade estática, frontend e os testes do harness.
+`frontend`, `backend` e `full` adicionam as suítes correspondentes. Se algo não
+rodar, relate o comando, a causa e o risco residual; não substitua uma falha
+por uma suposição.
 
-Se um comando não rodar, relate o comando, a causa observada e o que ficou sem
-verificação. Não substitua uma falha por uma suposição de que o CI passará.
+## Pull requests
+
+Preencha o template sem inventar dados. **Evidências** é reservada a
+screenshots/imagens que mostrem uma alteração visual:
+
+- sem alteração visual, deixe a seção vazia;
+- com alteração visual, capture desktop em 1440 × 900 e mobile em 390 × 844
+  quando ambos forem aplicáveis, usando uma ferramenta disponível; se não houver
+  ambiente apropriado, peça ao usuário para anexar as imagens manualmente;
+- use nomes ou descrições que identifiquem a tela, estado e viewport;
+- não invente links, anexos ou imagens. Testes, logs e comandos não pertencem a
+  **Evidências**; registre-os na descrição da PR quando houver espaço apropriado,
+  mesmo quando a validação for a razão para afirmar que não há evidência visual.
