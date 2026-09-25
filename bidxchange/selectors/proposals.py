@@ -32,8 +32,10 @@ def list_proposals_for_membership(membership):
             proposals = Proposal.objects.filter(quote__institution=organization)
         else:
             proposals = Proposal.objects.filter(supplier=organization)
-    return proposals.exclude(status=Proposal.Status.SUPERSEDED).select_related(
-        "supplier", "quote"
+    return (
+        proposals.exclude(status=Proposal.Status.SUPERSEDED)
+        .select_related("supplier", "quote")
+        .order_by("amount", "created_at", "pk")
     )
 
 

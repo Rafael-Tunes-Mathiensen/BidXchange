@@ -53,7 +53,7 @@ def list_quotes_for_membership(membership):
                 filter=Q(proposals__status=Proposal.Status.ACTIVE),
             )
         )
-        .order_by("-created_at")
+        .order_by("-created_at", "-pk")
     )
 
 
