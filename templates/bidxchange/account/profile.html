@@ -23,16 +23,14 @@
             <div class="field-group">
               <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
               {{ field|bootstrap_field }}
-              {% if field.name == "email" %}
-                <small class="form-note">A troca só entra em vigor após a confirmação no novo endereço.</small>
-              {% endif %}
+              {% if field.help_text %}<small class="form-note" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
               <div class="field-feedback" id="{{ field.auto_id }}_error" aria-live="polite">{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
             </div>
           {% endfor %}
           <div class="field-group">
             <label class="form-label" for="profile-cnpj">CNPJ</label>
-            <input class="form-control" id="profile-cnpj" type="text" value="{{ organization.cnpj }}" disabled>
-            <small class="form-note">O CNPJ é protegido contra alteração pelo perfil.</small>
+            <input class="form-control" id="profile-cnpj" type="text" value="{{ organization.cnpj }}" aria-describedby="profile-cnpj-helptext" disabled>
+            <small class="form-note" id="profile-cnpj-helptext">O CNPJ é protegido contra alteração pelo perfil.</small>
           </div>
           {% if can_edit_profile %}
             <button class="btn btn-primary" type="submit">Salvar alterações</button>

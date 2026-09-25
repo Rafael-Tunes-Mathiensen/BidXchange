@@ -241,6 +241,12 @@ class OrganizationProfileForm(forms.ModelForm):
             "address": "Endereço",
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields[
+            "email"
+        ].help_text = "A troca só entra em vigor após a confirmação no novo endereço."
+
     def clean_email(self):
         return self.cleaned_data["email"].strip().lower()
 
