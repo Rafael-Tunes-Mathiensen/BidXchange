@@ -121,16 +121,21 @@ ser usado quando for necessário recriá-lo do zero.
 
 ## Validação
 
+O [harness do repositório](../.agents/README.md) reúne os mesmos checks usados
+no CI. `AGENTS.md` é a entrada para agentes; `.agents/context/` indica quais
+fontes consultar conforme a área afetada.
+
 ```powershell
-npm run check:ui
-npm run lint:styles
-npm run test:ui
-python manage.py check
-python manage.py makemigrations --check --dry-run
-python manage.py test
-ruff check .
-ruff format --check .
+python .agents/check.py doctor
+python .agents/check.py quick
+python .agents/check.py full
 ```
+
+Para trabalho localizado, execute antes o teste Django ou JS diretamente
+relacionado. Os perfis `frontend` e `backend` podem ser executados separadamente;
+ambos rodam no CI, seguido do check agregado `harness/required`. `full` inclui
+Ruff, Django checks, migrations pendentes, `collectstatic` em dry-run,
+`npm run check:ui`, Stylelint, sintaxe JavaScript e as duas suítes de testes.
 
 Os testes também usam PostgreSQL. O usuário do contêiner possui permissão para
 criar e remover o banco temporário de testes.

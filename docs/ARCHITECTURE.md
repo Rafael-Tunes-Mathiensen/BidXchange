@@ -180,13 +180,8 @@ sem recriá-las. Faça backup antes de qualquer migration em produção.
 ## Validação
 
 ```powershell
-npm run check:ui
-npm run lint:styles
-npm run test:ui
-python manage.py check
-python manage.py makemigrations --check --dry-run
-python manage.py test
-python manage.py collectstatic --dry-run --noinput
-ruff check .
-ruff format --check .
+python .agents/check.py full
 ```
+
+O [harness](../.agents/README.md) descreve os perfis menores para validação
+durante o desenvolvimento e usa no CI os mesmos comandos de frontend e backend.
