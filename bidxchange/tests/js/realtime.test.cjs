@@ -208,3 +208,31 @@ test("preserva os componentes quando a atualização falha", async (t) => {
   await settle();
   assert.equal(document.querySelector(".message-stream"), stream);
 });
+
+test("distingue formulário expirado de permissão negada e preserva o preenchimento", async (t) => {
+  const { window, document } = await browser(t, `
+    <form method="post" action="/fornecedor/proposta/" data-async-form>
+      <div data-form-status hidden></div>
+      <input name="amount" value="950,00">
+      <button type="submit">Enviar</button>
+    </form>`);
+  const form = document.querySelector("form");
+  const status = form.querySelector("[data-form-status]");
+  const submitWith = async (payload) => {
+    window.fetch = async () => ({ ok: false, status: 403, json: async () => payload });
+    form.requestSubmit();
+    await settle();
+    await settle();
+  };
+
+  await submitWith({ ok: false, error: { code: "csrf_failed", message: "técnico" } });
+  assert.match(status.textContent, /sessão expirou/);
+  assert.match(status.textContent, /recarregue a página ou entre novamente/);
+  assert.doesNotMatch(status.textContent, /técnico|permissão/);
+  assert.equal(form.elements.amount.value, "950,00");
+  assert.equal(form.querySelector("button").disabled, false);
+
+  await submitWith({ ok: false, error: { code: "permission_denied" } });
+  assert.equal(status.textContent, "Sua conta não tem permissão para concluir esta ação.");
+  assert.equal(form.elements.amount.value, "950,00");
+});

@@ -1,0 +1,23 @@
+{% extends "accounts/site_base.html" %}
+
+{% block title %}Formulário expirado | BidXchange{% endblock %}
+{% block body_class %}error-page{% endblock %}
+
+{% block page %}
+  <div class="editorial-error">
+    <header class="editorial-error__header">
+      <a href="{% url 'core:home' %}" aria-label="BidXchange — voltar ao início">{% include "accounts/partials/brand_logo.html" with brand_variant="header" %}</a>
+      <span class="eyebrow">Segurança · 403</span>
+    </header>
+    <main class="editorial-error__content" id="conteudo">
+      <div class="editorial-error__code" aria-hidden="true">403</div>
+      <div class="editorial-error__copy">
+        <p class="eyebrow">Formulário expirado</p>
+        <h1>Não foi possível confirmar este envio.</h1>
+        <p>Sua sessão expirou ou o formulário ficou aberto por muito tempo. Por segurança, nada foi salvo.</p>
+        <p>Use o botão Voltar do navegador para copiar o que você digitou, recarregue o formulário e envie novamente. Se a sessão tiver terminado, entre de novo antes de reenviar.</p>
+        <div class="editorial-error__actions"><a class="btn btn-primary" href="{{ retry_url }}">Recarregar formulário</a><a class="btn btn-outline-secondary" href="{{ login_url }}">Entrar novamente</a></div>
+      </div>
+    </main>
+  </div>
+{% endblock %}

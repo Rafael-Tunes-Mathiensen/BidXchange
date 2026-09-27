@@ -2,7 +2,7 @@ import json
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -101,6 +101,111 @@ class ProposalViewRulesTests(TestCase):
             "notes": "Entrega inclusa.",
             "issues_tax_document": "on",
         }
+
+    def csrf_client(self, user):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(user)
+        client.get(reverse("supplier:quote-detail", kwargs={"quote_id": self.quote.pk}))
+        return client, client.cookies["csrftoken"].value
+
+    def submit_url(self):
+        return reverse("supplier:proposal-submit", kwargs={"quote_id": self.quote.pk})
+
+    def assert_no_new_proposal(self):
+        self.assertEqual(
+            Proposal.objects.filter(quote=self.quote, supplier=self.supplier).count(),
+            1,
+        )
+
+    def test_csrf_failures_return_recoverable_json_error(self):
+        client, token = self.csrf_client(self.supplier_requester)
+        payloads = {
+            "ausente": self.proposal_payload(),
+            "inválido": {**self.proposal_payload(), "csrfmiddlewaretoken": "x" * 64},
+        }
+
+        for scenario, payload in payloads.items():
+            with self.subTest(scenario=scenario):
+                response = client.post(
+                    self.submit_url(),
+                    payload,
+                    headers={"accept": "application/json"},
+                )
+
+                self.assertEqual(response.status_code, 403)
+                self.assertEqual(response.json()["error"]["code"], "csrf_failed")
+                self.assertIn(
+                    "Recarregue a página", response.json()["error"]["message"]
+                )
+                self.assertNotIn("CSRF", response.content.decode())
+                self.assertNotIn(token, response.content.decode())
+        self.assert_no_new_proposal()
+
+    def test_csrf_failure_after_new_login_is_distinct_from_permission_denied(self):
+        client, stale_token = self.csrf_client(self.supplier_requester)
+        client.logout()
+        client.force_login(self.supplier_requester)
+
+        response = client.post(
+            self.submit_url(),
+            {**self.proposal_payload(), "csrfmiddlewaretoken": stale_token},
+            headers={"accept": "application/json"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["error"]["code"], "csrf_failed")
+        self.assert_no_new_proposal()
+
+        member_client, member_token = self.csrf_client(self.supplier_member)
+        denied = member_client.post(
+            self.submit_url(),
+            {**self.proposal_payload(), "csrfmiddlewaretoken": member_token},
+            headers={"accept": "application/json"},
+        )
+
+        self.assertEqual(denied.status_code, 403)
+        self.assertEqual(denied.json()["error"]["code"], "permission_denied")
+        self.assert_no_new_proposal()
+
+    def test_csrf_failure_html_explains_recovery_without_technical_reason(self):
+        client, _token = self.csrf_client(self.supplier_requester)
+        detail_url = reverse(
+            "supplier:quote-detail", kwargs={"quote_id": self.quote.pk}
+        )
+
+        response = client.post(
+            self.submit_url(),
+            self.proposal_payload(),
+            headers={"referer": f"http://testserver{detail_url}"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTemplateUsed(response, "accounts/errors/csrf.html")
+        self.assertContains(response, "Formulário expirado", status_code=403)
+        self.assertContains(
+            response, f'href="http://testserver{detail_url}"', status_code=403
+        )
+        self.assertContains(
+            response, f'href="{reverse("accounts:login")}"', status_code=403
+        )
+        self.assertNotContains(response, "CSRF", status_code=403)
+        self.assertNotContains(response, "outro nível de acesso", status_code=403)
+        self.assert_no_new_proposal()
+
+    def test_csrf_failure_ignores_external_referer(self):
+        client, _token = self.csrf_client(self.supplier_requester)
+
+        response = client.post(
+            self.submit_url(),
+            self.proposal_payload(),
+            headers={"referer": "https://malicioso.example/formulario"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertNotContains(response, "malicioso.example", status_code=403)
+        self.assertContains(
+            response, f'href="{reverse("core:workspace-entry")}"', status_code=403
+        )
 
     def test_delivery_date_cannot_exceed_quote_deadline(self):
         form = ProposalForm(
