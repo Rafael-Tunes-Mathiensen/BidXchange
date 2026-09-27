@@ -54,6 +54,11 @@ if settings.DEBUG:
                 name="403-preview",
             ),
             path(
+                "__preview__/csrf/",
+                public_views.csrf_failure,
+                name="csrf-preview",
+            ),
+            path(
                 "__preview__/500/",
                 public_views.server_error,
                 name="500-preview",

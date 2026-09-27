@@ -121,11 +121,14 @@
             return;
           }
           if (!response.ok || !payload.ok) {
+            const errorCode = payload.error?.code;
             setFormStatus(
               form,
-              response.status === 403
-                ? "Sua conta não tem permissão para concluir esta ação."
-                : "Não foi possível enviar agora. Seus dados continuam preenchidos.",
+              errorCode === "csrf_failed"
+                ? "Sua sessão expirou ou o formulário ficou desatualizado. Seus dados continuam preenchidos: copie o que for importante, recarregue a página ou entre novamente e envie outra vez."
+                : response.status === 403
+                  ? "Sua conta não tem permissão para concluir esta ação."
+                  : "Não foi possível enviar agora. Seus dados continuam preenchidos.",
             );
             return;
           }
