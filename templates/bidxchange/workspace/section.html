@@ -38,7 +38,12 @@
               <tr>
                 {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
                 <td><span class="badge status-badge--{{ row.tone|default:'neutral' }}">{{ row.status }}</span></td>
-                <td>{% if row.url %}<a class="btn btn-link btn-sm" href="{{ row.url }}" aria-label="Abrir {{ row.cells.0 }}">Abrir</a>{% else %}<button class="btn btn-link btn-sm" type="button" disabled>Em breve</button>{% endif %}</td>
+                <td>{% if row.url %}<a class="btn btn-link btn-sm" href="{{ row.url }}" aria-label="Abrir {{ row.cells.0 }}">Abrir</a>{% elif row.action %}
+                  <form method="post" action="{{ row.action.url }}">
+                    {% csrf_token %}
+                    <button class="btn btn-primary btn-sm" type="submit" aria-label="{{ row.action.aria_label }}">{{ row.action.label }}</button>
+                  </form>
+                {% else %}<button class="btn btn-link btn-sm" type="button" disabled>Em breve</button>{% endif %}</td>
               </tr>
             {% endfor %}
           </tbody>

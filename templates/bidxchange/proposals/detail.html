@@ -40,7 +40,7 @@
       <p>{{ proposal.quote.code }} · {{ proposal.quote.get_status_display }}</p>
       <a class="text-link" href="{% url workspace_routes.quote_detail proposal.quote.id %}">Abrir cotação {% include "accounts/partials/icon.html" with icon="arrow" %}</a>
       {% if proposal.quote.institution_id == workspace_membership.organization_id %}
-        <form class="d-inline-flex" method="post" action="{% url 'institution:favorite-toggle' proposal.supplier.id %}">
+        <form class="d-inline-flex" method="post" action="{% if is_favorite %}{% url 'institution:favorite-remove' proposal.supplier.id %}{% else %}{% url 'institution:favorite-toggle' proposal.supplier.id %}{% endif %}">
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ request.path }}">
           <button class="btn btn-outline-secondary btn-sm" type="submit">{% if is_favorite %}Remover dos favoritos{% else %}Favoritar fornecedor{% endif %}</button>
