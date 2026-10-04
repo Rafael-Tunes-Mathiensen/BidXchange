@@ -1,13 +1,41 @@
 .auth-page--registration .auth-form-side > .site-footer {
   width: min(570px, 100%);
-  margin-top: 2rem;
-  padding: 1.5rem 0 0;
+  margin-top: 1rem;
+  padding: 0.75rem 0 0;
 }
 
 .auth-page--registration .site-footer__inner {
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding-inline: 0;
+  display: grid;
+  width: 100%;
+  min-height: 0;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0;
+}
+
+.auth-page--registration .site-footer__inner > div {
+  grid-row: span 2;
+}
+
+.auth-page--registration .site-footer .brand-logo__asset {
+  width: 3rem;
+  height: 3rem;
+}
+
+.auth-page--registration .site-footer nav {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 0.25rem 0.75rem;
+}
+
+.auth-page--registration .site-footer__attribution {
+  grid-column: 2;
+  text-align: left;
+}
+
+.auth-page--registration .site-footer a {
+  font-size: 0.75rem;
 }
 
 @media (min-width: 992px) {
@@ -63,23 +91,21 @@
     line-height: 1.6;
   }
 
-  .auth-shell--signup .auth-checklist {
-    gap: 0.75rem;
-    margin-top: 0;
-  }
-
   .auth-shell--signup .auth-story__illustration {
-    display: flex;
+    position: relative;
     width: 100%;
     min-height: 0;
     flex: 1;
-    align-items: center;
     margin-top: 1rem;
   }
 
   .auth-shell--signup .auth-story__illustration img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
     height: 100%;
-    max-height: min(23vh, 13rem);
+    max-height: none;
+    object-position: center;
   }
 
   .auth-shell--signup .auth-trust {
@@ -95,6 +121,7 @@
     flex-direction: column;
     align-items: center;
     padding: clamp(2rem, 4vw, 4rem);
+    padding-bottom: 1.25rem;
     scrollbar-color: var(--muted) var(--surface);
     scrollbar-gutter: stable;
   }
@@ -134,16 +161,8 @@
     font-size: 0.875rem;
   }
 
-  .auth-shell--signup .auth-checklist {
-    gap: 0.5rem;
-  }
-
   .auth-shell--signup .auth-story__illustration {
     margin-top: 0.5rem;
-  }
-
-  .auth-shell--signup .auth-story__illustration img {
-    max-height: 20vh;
   }
 
   .auth-shell--signup .auth-trust {

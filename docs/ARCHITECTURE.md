@@ -175,6 +175,9 @@ No desktop, a composição lateral ocupa a altura da janela e o formulário e se
 rodapé rolam em uma área independente à direita. Em janelas baixas, a composição
 lateral fica mais compacta, mantendo as duas colunas. Somente telas estreitas,
 inclusive com zoom, usam uma única coluna com rolagem normal da página.
+A ilustração lateral ocupa o espaço livre com proporção preservada e alinhamento
+central. O rodapé do cadastro usa logo e links compactos, mantendo o crédito da
+ilustração sem acrescentar uma área extensa ao fim do formulário.
 
 `accounts/address.py` concentra os componentes e a normalização do endereço.
 `accounts/services/postal_codes.py` consulta somente a URL fixa HTTPS do ViaCEP,
