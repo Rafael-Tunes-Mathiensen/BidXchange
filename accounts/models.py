@@ -9,6 +9,7 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
 
+from accounts.address import BRAZIL_STATES
 from bidxchange.models.base import UUIDTimeStampedModel
 
 ACCOUNT_EMAIL_MAX_LENGTH = 100
@@ -104,7 +105,21 @@ class Organization(UUIDTimeStampedModel):
     cnpj = models.CharField(max_length=14, unique=True, validators=[cnpj_validator])
     email = models.EmailField(max_length=ACCOUNT_EMAIL_MAX_LENGTH)
     phone = models.CharField(max_length=16)
-    address = models.CharField(max_length=150)
+    address = models.CharField(max_length=600)
+    # Campos vazios preservam os cadastros anteriores, sem inferir seu endereço.
+    postal_code = models.CharField(
+        max_length=8,
+        blank=True,
+        validators=[RegexValidator(r"^[0-9]{8}$", "Informe um CEP com 8 dígitos.")],
+    )
+    street = models.CharField("logradouro", max_length=150, blank=True)
+    number = models.CharField("número", max_length=20, blank=True)
+    complement = models.CharField("complemento", max_length=100, blank=True)
+    district = models.CharField("bairro", max_length=100, blank=True)
+    city = models.CharField("cidade", max_length=100, blank=True)
+    state = models.CharField(
+        "UF", max_length=2, blank=True, choices=[(uf, uf) for uf in BRAZIL_STATES]
+    )
     is_verified = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
 

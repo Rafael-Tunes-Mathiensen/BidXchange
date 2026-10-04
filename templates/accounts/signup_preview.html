@@ -4,11 +4,12 @@
 
 {% block title %}Cadastro de {{ account_label }} | BidXchange{% endblock %}
 
-{% block body_class %}auth-page{% endblock %}
+{% block body_class %}auth-page auth-page--registration{% endblock %}
 
 {% block extra_styles %}
   <link rel="stylesheet" href="{% static 'accounts/vendor/intl-tel-input/css/intlTelInput.min.css' %}">
   {{ block.super }}
+  <link rel="stylesheet" href="{% static 'accounts/css/signup-layout.css' %}">
 {% endblock %}
 
 {% block extra_scripts %}
@@ -25,11 +26,6 @@
         <p class="auth-kicker"><span></span> Perfil {{ account_label|lower }}</p>
         <h1>Sua organização pronta para <em>negociar.</em></h1>
         <p class="auth-story__lead">Complete os dados principais. As informações cadastrais ajudam a manter o ecossistema seguro e confiável.</p>
-        <ul class="auth-checklist">
-          <li><i>{% include "accounts/partials/icon.html" with icon="check" %}</i><span><strong>Validação institucional</strong><small>Dados da organização verificados.</small></span></li>
-          <li><i>{% include "accounts/partials/icon.html" with icon="check" %}</i><span><strong>Acesso protegido</strong><small>Permissões separadas por usuário.</small></span></li>
-          <li><i>{% include "accounts/partials/icon.html" with icon="check" %}</i><span><strong>Rastreabilidade</strong><small>Histórico completo das negociações.</small></span></li>
-        </ul>
         <div class="auth-story__illustration" aria-hidden="true">
           <img
             src="{% static 'accounts/images/desktop-computer-rafiki.svg' %}"
@@ -58,7 +54,7 @@
 
         <div class="alert alert-danger auth-alert auth-signup-alert" role="alert" tabindex="-1" hidden data-signup-alert></div>
 
-        <form class="auth-form auth-form--signup d-grid gap-3" method="post" novalidate data-signup-form data-signup-kind="{{ account_label|lower }}">
+        <form class="auth-form auth-form--signup d-grid gap-3" method="post" novalidate data-signup-form data-signup-kind="{{ account_label|lower }}" data-postal-code-url="{% url 'accounts:postal-code-lookup' %}">
           {% csrf_token %}
           <fieldset class="auth-form-section">
             <legend>Responsável</legend>
@@ -98,12 +94,45 @@
                 <div class="form-field-row__feedback-cell">{% include "accounts/partials/signup_field_feedback.html" with field=form.phone %}</div>
               </div>
             </div>
+          </fieldset>
+          <fieldset class="auth-form-section">
+            <legend>Endereço da organização</legend>
+            <p>Informe o CEP para buscar o endereço. Revise os dados e complete o número e o complemento.</p>
             <div class="form-field-row">
-              <div class="auth-field--full">
-                {% include "accounts/partials/signup_field.html" with field=form.address %}
-              </div>
+              {% include "accounts/partials/signup_field.html" with field=form.postal_code %}
               <div class="form-field-row__feedback" aria-live="polite">
-                {% include "accounts/partials/signup_field_feedback.html" with field=form.address %}
+              {% include "accounts/partials/signup_field_feedback.html" with field=form.postal_code %}
+              </div>
+            </div>
+            <p class="auth-form-note" role="status" aria-live="polite" data-postal-code-status></p>
+            <div class="form-field-row">
+              <div class="auth-signup-grid form-field-row__fields row row-cols-1 row-cols-sm-2 g-3">
+                {% include "accounts/partials/signup_field.html" with field=form.street %}
+                {% include "accounts/partials/signup_field.html" with field=form.number %}
+              </div>
+              <div class="form-field-row__feedback form-field-row__feedback--auth" aria-live="polite">
+                <div class="form-field-row__feedback-cell">{% include "accounts/partials/signup_field_feedback.html" with field=form.street %}</div>
+                <div class="form-field-row__feedback-cell">{% include "accounts/partials/signup_field_feedback.html" with field=form.number %}</div>
+              </div>
+            </div>
+            <div class="form-field-row">
+              <div class="auth-signup-grid form-field-row__fields row row-cols-1 row-cols-sm-2 g-3">
+                {% include "accounts/partials/signup_field.html" with field=form.complement %}
+                {% include "accounts/partials/signup_field.html" with field=form.district %}
+              </div>
+              <div class="form-field-row__feedback form-field-row__feedback--auth" aria-live="polite">
+                <div class="form-field-row__feedback-cell">{% include "accounts/partials/signup_field_feedback.html" with field=form.complement %}</div>
+                <div class="form-field-row__feedback-cell">{% include "accounts/partials/signup_field_feedback.html" with field=form.district %}</div>
+              </div>
+            </div>
+            <div class="form-field-row">
+              <div class="auth-signup-grid form-field-row__fields row row-cols-1 row-cols-sm-2 g-3">
+                {% include "accounts/partials/signup_field.html" with field=form.city %}
+                {% include "accounts/partials/signup_field.html" with field=form.state %}
+              </div>
+              <div class="form-field-row__feedback form-field-row__feedback--auth" aria-live="polite">
+                <div class="form-field-row__feedback-cell">{% include "accounts/partials/signup_field_feedback.html" with field=form.city %}</div>
+                <div class="form-field-row__feedback-cell">{% include "accounts/partials/signup_field_feedback.html" with field=form.state %}</div>
               </div>
             </div>
           </fieldset>
@@ -139,7 +168,7 @@
           <button class="btn btn-primary auth-submit d-flex align-items-center justify-content-between gap-3 w-100" type="submit">Criar conta <span aria-hidden="true">{% include "accounts/partials/icon.html" with icon="arrow" %}</span></button>
         </form>
       </div>
+      {% include "accounts/partials/footer.html" with footer_variant="compact" storyset_credit=True storyset_url="https://storyset.com/illustration/desktop-computer/rafiki" storyset_label="Ilustração de computador por Storyset" %}
     </section>
   </main>
-  {% include "accounts/partials/footer.html" with footer_variant="compact" storyset_credit=True storyset_url="https://storyset.com/illustration/desktop-computer/rafiki" storyset_label="Ilustração de computador por Storyset" %}
 {% endblock %}
