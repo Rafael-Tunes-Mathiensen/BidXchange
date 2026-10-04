@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from django.db import transaction
 
+from accounts.address import ADDRESS_FIELDS
 from accounts.models import Organization
 from bidxchange.services.audit import record_audit
 
@@ -21,6 +22,9 @@ def update_organization_profile(
     email_changed = requested_email.casefold() != current_email.casefold()
     for field in PROFILE_FIELDS:
         setattr(organization, field, validated_data[field])
+    for field in ADDRESS_FIELDS:
+        if field in validated_data:
+            setattr(organization, field, validated_data[field])
     organization.email = current_email if email_changed else requested_email
     organization.save()
     record_audit(

@@ -28,7 +28,13 @@ class SignupFlowTests(TestCase):
             "trade_name": "Escola Cadastro",
             "cnpj": cnpj,
             "phone": "+5511999999999",
-            "address": "Rua da Escola, 10",
+            "postal_code": "01001-000",
+            "street": "Praça da Sé",
+            "number": "10",
+            "complement": "",
+            "district": "Sé",
+            "city": "São Paulo",
+            "state": "SP",
             "password1": "Senha-Segura-Cadastro-2026!",
             "password2": "Senha-Segura-Cadastro-2026!",
             "terms_accepted": "on",
@@ -63,7 +69,13 @@ class SignupFlowTests(TestCase):
                 "trade_name": "Escola Cadastro",
                 "cnpj": "04.252.011/0001-10",
                 "phone": "+5511999999999",
-                "address": "Rua da Escola, 10",
+                "postal_code": "01001-000",
+                "street": "Praça da Sé",
+                "number": "10",
+                "complement": "",
+                "district": "Sé",
+                "city": "São Paulo",
+                "state": "SP",
                 "password1": "Senha-Segura-Cadastro-2026!",
                 "password2": "Senha-Segura-Cadastro-2026!",
                 "terms_accepted": "on",
@@ -120,7 +132,13 @@ class SignupFlowTests(TestCase):
                 "trade_name": "Fornecedor Sem Aceite",
                 "cnpj": "04.252.011/0001-10",
                 "phone": "+5511999999999",
-                "address": "Rua do Fornecedor, 10",
+                "postal_code": "01001-000",
+                "street": "Praça da Sé",
+                "number": "10",
+                "complement": "",
+                "district": "Sé",
+                "city": "São Paulo",
+                "state": "SP",
                 "password1": "Senha-Segura-Cadastro-2026!",
                 "password2": "Senha-Segura-Cadastro-2026!",
             },
@@ -141,7 +159,13 @@ class SignupFlowTests(TestCase):
                 "legal_name": "Escola Cadastro Ltda",
                 "cnpj": "00.000.000/0000-00",
                 "phone": "+5511999999999",
-                "address": "Rua da Escola, 10",
+                "postal_code": "01001-000",
+                "street": "Praça da Sé",
+                "number": "10",
+                "complement": "",
+                "district": "Sé",
+                "city": "São Paulo",
+                "state": "SP",
                 "password1": "Senha-Segura-Cadastro-2026!",
                 "password2": "Senha-Segura-Cadastro-2026!",
                 "terms_accepted": "on",
@@ -165,7 +189,13 @@ class SignupFlowTests(TestCase):
                 "trade_name": "Fornecedor AJAX",
                 "cnpj": "04.252.011/0001-10",
                 "phone": "+5511999999999",
-                "address": "Rua do Fornecedor, 10",
+                "postal_code": "01001-000",
+                "street": "Praça da Sé",
+                "number": "10",
+                "complement": "",
+                "district": "Sé",
+                "city": "São Paulo",
+                "state": "SP",
                 "password1": "Senha-Segura-Cadastro-2026!",
                 "password2": "Senha-Segura-Cadastro-2026!",
                 "terms_accepted": "on",
@@ -290,13 +320,18 @@ class SignupFlowTests(TestCase):
             "trade_name": Organization._meta.get_field("trade_name").max_length,
             "cnpj": 18,
             "phone": Organization._meta.get_field("phone").max_length,
-            "address": 150,
+            "postal_code": 9,
+            "street": 150,
+            "number": 20,
+            "complement": 100,
+            "district": 100,
+            "city": 100,
         }
 
         self.assertEqual(get_user_model()._meta.get_field("email").max_length, 100)
         self.assertEqual(Organization._meta.get_field("email").max_length, 100)
-        self.assertEqual(Organization._meta.get_field("address").max_length, 150)
-        self.assertContains(response, 'placeholder="Rua Alvorada, 254"')
+        self.assertEqual(Organization._meta.get_field("address").max_length, 600)
+        self.assertContains(response, 'placeholder="01001-000"')
         for field_name, max_length in expected_max_lengths.items():
             with self.subTest(field=field_name):
                 self.assertEqual(
@@ -310,10 +345,24 @@ class SignupFlowTests(TestCase):
         self.assertContains(response, 'data-country-phone="true"')
         self.assertContains(response, "intlTelInput.min.css")
         self.assertContains(response, "intlTelInputWithUtils.min.js")
-        self.assertContains(response, 'aria-describedby="id_password1_helptext"')
-        self.assertEqual(
-            response.content.decode().count('id="id_password1_helptext"'), 1
-        )
+        self.assertEqual(form.fields["password1"].help_text, "")
+        self.assertNotContains(response, 'id="id_password1_helptext"')
+        self.assertNotContains(response, 'aria-describedby="id_password1_helptext"')
+
+    def test_signup_keeps_sections_visible_and_password_errors_conditional(self):
+        for route in ("signup-institution", "signup-supplier"):
+            with self.subTest(route=route):
+                response = self.client.get(reverse(f"accounts:{route}"))
+                self.assertNotContains(response, "data-signup-step")
+                self.assertNotContains(response, "signup-wizard.css")
+                self.assertContains(response, "Endereço da organização")
+                self.assertNotContains(response, 'data-field-error-for="id_password1"')
+        data = self.signup_data(email="password-feedback@example.com")
+        data["password1"] = data["password2"] = "curta"
+        response = self.client.post(reverse("accounts:signup-institution"), data)
+        self.assertContains(response, 'data-field-error-for="id_password2"')
+        self.assertContains(response, '<ul class="field-error mb-0 ps-3 d-grid gap-1">')
+        self.assertNotContains(response, 'id="id_password1_helptext"')
 
     def test_signup_validation_feedback_is_rendered_below_its_field_row(self):
         response = self.client.post(
@@ -325,7 +374,13 @@ class SignupFlowTests(TestCase):
                 "trade_name": "Escola Layout",
                 "cnpj": "00.000.000/0000-00",
                 "phone": "+5511999999999",
-                "address": "Rua da Escola, 10",
+                "postal_code": "01001-000",
+                "street": "Praça da Sé",
+                "number": "10",
+                "complement": "",
+                "district": "Sé",
+                "city": "São Paulo",
+                "state": "SP",
                 "password1": "Senha-Segura-Layout-2026!",
                 "password2": "Senha-Diferente-Layout-2026!",
                 "terms_accepted": "on",

@@ -8,7 +8,6 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
 from django.test.utils import CaptureQueriesContext
 
-from accounts.models import Organization
 from bidxchange.models import Category
 
 
@@ -16,23 +15,25 @@ class ReleaseDataCheckTests(TransactionTestCase):
     def setUp(self):
         executor = MigrationExecutor(connection)
         self.latest = executor.loader.graph.leaf_nodes()
-        executor.migrate(
-            [
-                ("accounts", "0009_alter_organization_kind_and_more"),
-                ("bidxchange", "0003_alter_proposal_status"),
-            ]
+        targets = [
+            ("accounts", "0009_alter_organization_kind_and_more"),
+            ("bidxchange", "0003_alter_proposal_status"),
+        ]
+        executor.migrate(targets)
+        self.organization_model = executor.loader.project_state(targets).apps.get_model(
+            "accounts", "Organization"
         )
 
     def tearDown(self):
         # Remova somente fixtures incompatíveis antes de restaurar o esquema.
-        Organization.objects.filter(email="fixture@example.com").delete()
+        self.organization_model.objects.filter(email="fixture@example.com").delete()
         Category.objects.filter(slug="release-conflict").delete()
         MigrationExecutor(connection).migrate(self.latest)
         super().tearDown()
 
     def create_organization(self, phone):
-        return Organization.objects.create(
-            kind=Organization.Kind.INSTITUTION,
+        return self.organization_model.objects.create(
+            kind="INSTITUTION",
             legal_name="Instituição de teste",
             email="fixture@example.com",
             cnpj="12345678000191",
