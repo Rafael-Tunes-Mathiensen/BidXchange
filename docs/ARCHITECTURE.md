@@ -171,6 +171,9 @@ com um Django Form e um POST transacional. Erros de senha aparecem em uma lista
 compacta somente quando uma regra não é cumprida, sem a lista permanente de
 orientações. Erros do servidor voltam em JSON para o envio assíncrono ou no
 formulário HTML para o envio convencional, mantendo o cadastro sem JavaScript.
+No desktop, a composição lateral ocupa a altura da janela e o formulário e seu
+rodapé rolam em uma área independente à direita. Em telas estreitas, baixas ou
+com zoom, o cadastro volta a uma única coluna com rolagem normal da página.
 
 `accounts/address.py` concentra os componentes e a normalização do endereço.
 `accounts/services/postal_codes.py` consulta somente a URL fixa HTTPS do ViaCEP,

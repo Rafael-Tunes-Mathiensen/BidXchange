@@ -1,0 +1,127 @@
+.auth-page--registration .auth-form-side > .site-footer {
+  width: min(570px, 100%);
+  margin-top: 2rem;
+  padding: 1.5rem 0 0;
+}
+
+.auth-page--registration .site-footer__inner {
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-inline: 0;
+}
+
+@media (min-width: 992px) and (min-height: 740px) {
+  .auth-page--registration {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .auth-shell--signup {
+    height: 100dvh;
+    min-height: 0;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+
+  .auth-shell--signup .auth-story {
+    height: 100%;
+    min-height: 0;
+    padding: clamp(1.5rem, 3vh, 2rem) clamp(2rem, 4vw, 4rem);
+  }
+
+  .auth-shell--signup .auth-story > .auth-brand {
+    flex-shrink: 0;
+    margin-bottom: 0;
+  }
+
+  .auth-shell--signup .auth-story .brand-logo__asset {
+    width: 6rem;
+    height: 6rem;
+  }
+
+  .auth-shell--signup .auth-story__content {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    margin: 0;
+    padding-block: 1rem;
+  }
+
+  .auth-shell--signup .auth-kicker {
+    margin-bottom: 0.75rem;
+  }
+
+  .auth-shell--signup .auth-story h1 {
+    margin-bottom: 1rem;
+    font-size: clamp(2.5rem, 3.8vw, 4rem);
+  }
+
+  .auth-shell--signup .auth-story__lead {
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  .auth-shell--signup .auth-checklist {
+    gap: 0.75rem;
+    margin-top: 0;
+  }
+
+  .auth-shell--signup .auth-story__illustration {
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    flex: 1;
+    align-items: center;
+    margin-top: 1rem;
+  }
+
+  .auth-shell--signup .auth-story__illustration img {
+    height: 100%;
+    max-height: min(23vh, 13rem);
+  }
+
+  .auth-shell--signup .auth-trust {
+    flex-shrink: 0;
+    margin-top: 0;
+    padding-top: 1rem;
+  }
+
+  .auth-shell--signup .auth-form-side {
+    display: flex;
+    min-height: 0;
+    overflow-y: auto;
+    flex-direction: column;
+    align-items: center;
+    padding: clamp(2rem, 4vw, 4rem);
+    scrollbar-color: var(--muted) var(--surface);
+    scrollbar-gutter: stable;
+  }
+
+  .auth-shell--signup .auth-form-card,
+  .auth-shell--signup .site-footer {
+    flex-shrink: 0;
+  }
+}
+
+/* Uma única rolagem evita cortes em telas estreitas, baixas ou com zoom. */
+@media (width < 992px), (height < 740px) {
+  .auth-shell--signup {
+    display: block;
+  }
+
+  .auth-shell--signup .auth-story {
+    display: none;
+  }
+
+  .auth-shell--signup .auth-form-side {
+    min-height: 100svh;
+    padding: 1.5rem clamp(1.25rem, 5vw, 3rem) 2rem;
+  }
+
+  .auth-shell--signup .auth-mobile-brand {
+    display: block;
+    margin-bottom: 1.75rem;
+  }
+}

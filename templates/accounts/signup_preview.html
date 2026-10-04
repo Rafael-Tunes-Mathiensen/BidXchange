@@ -4,11 +4,12 @@
 
 {% block title %}Cadastro de {{ account_label }} | BidXchange{% endblock %}
 
-{% block body_class %}auth-page{% endblock %}
+{% block body_class %}auth-page auth-page--registration{% endblock %}
 
 {% block extra_styles %}
   <link rel="stylesheet" href="{% static 'accounts/vendor/intl-tel-input/css/intlTelInput.min.css' %}">
   {{ block.super }}
+  <link rel="stylesheet" href="{% static 'accounts/css/signup-layout.css' %}">
 {% endblock %}
 
 {% block extra_scripts %}
@@ -172,7 +173,7 @@
           <button class="btn btn-primary auth-submit d-flex align-items-center justify-content-between gap-3 w-100" type="submit">Criar conta <span aria-hidden="true">{% include "accounts/partials/icon.html" with icon="arrow" %}</span></button>
         </form>
       </div>
+      {% include "accounts/partials/footer.html" with footer_variant="compact" storyset_credit=True storyset_url="https://storyset.com/illustration/desktop-computer/rafiki" storyset_label="Ilustração de computador por Storyset" %}
     </section>
   </main>
-  {% include "accounts/partials/footer.html" with footer_variant="compact" storyset_credit=True storyset_url="https://storyset.com/illustration/desktop-computer/rafiki" storyset_label="Ilustração de computador por Storyset" %}
 {% endblock %}
