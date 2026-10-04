@@ -31,6 +31,7 @@ WORKSPACE_ROUTE_KEYS = (
     "chat-thread",
     "favorites",
     "favorite-toggle",
+    "favorite-remove",
     "ratings",
     "rating-create",
     "votes",
