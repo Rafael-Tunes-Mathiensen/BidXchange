@@ -4,7 +4,8 @@
   const form = document.querySelector("[data-signup-form]");
   if (!form) return;
 
-  const storageKey = "bidxchange:signup-draft:v1";
+  const storageKey = "bidxchange:signup-draft:v2";
+  const addressNames = ["postal_code", "street", "number", "complement", "district", "city", "state"];
   const safeFieldNames = [
     "full_name",
     "email",
@@ -12,11 +13,11 @@
     "trade_name",
     "cnpj",
     "phone",
-    "address",
+    ...addressNames,
   ];
   const fields = safeFieldNames
     .map((name) => form.elements.namedItem(name))
-    .filter((field) => field instanceof HTMLInputElement);
+    .filter((field) => field instanceof HTMLInputElement || field instanceof HTMLSelectElement);
   const limitedFields = Array.from(
     form.querySelectorAll("input[maxlength], textarea[maxlength]"),
   ).filter(
@@ -33,7 +34,7 @@
     "trade_name",
     "cnpj",
     "phone",
-    "address",
+    ...addressNames,
     "password1",
     "password2",
     "terms_accepted",
@@ -41,10 +42,34 @@
   const validationFields = validationFieldNames
     .map((name) => form.elements.namedItem(name))
     .filter((field) =>
-      field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement,
+      field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement,
     );
   let phoneInput = null;
   let hasAttemptedSubmit = false;
+  let isSubmitting = false;
+  const steps = Array.from(form.querySelectorAll("[data-signup-step]"));
+  const stepButtons = Array.from(form.querySelectorAll("[data-signup-goto]"));
+  const backButton = form.querySelector("[data-signup-back]");
+  const nextButton = form.querySelector("[data-signup-next]");
+  let currentStep = 0;
+  const showStep = (index, focus = true) => {
+    currentStep = index;
+    steps.forEach((step, i) => { step.hidden = i !== index; });
+    stepButtons.forEach((button, i) => {
+      if (i === index) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    });
+    if (backButton) backButton.disabled = index === 0;
+    if (nextButton) nextButton.hidden = index === steps.length - 1;
+    if (submitButton) submitButton.hidden = index !== steps.length - 1;
+    const status = form.querySelector("[data-signup-step-status]");
+    if (status) status.textContent = `Etapa ${index + 1} de ${steps.length}`;
+    if (focus) {
+      const legend = steps[index]?.querySelector("legend");
+      legend?.setAttribute("tabindex", "-1");
+      legend?.focus();
+    }
+  };
 
   const formatCnpj = (value) => {
     const digits = value.replace(/\D/g, "").slice(0, 14);
@@ -97,6 +122,10 @@
     feedback?.replaceChildren();
     field.classList.remove("is-invalid");
     field.removeAttribute("aria-invalid");
+    const describedBy = (field.getAttribute("aria-describedby") || "").split(/\s+/)
+      .filter((id) => id && id !== feedback?.id);
+    if (describedBy.length) field.setAttribute("aria-describedby", describedBy.join(" "));
+    else field.removeAttribute("aria-describedby");
   };
 
   const showFieldError = (field, messages) => {
@@ -106,6 +135,10 @@
 
     field.classList.add("is-invalid");
     field.setAttribute("aria-invalid", "true");
+    if (feedback?.id) {
+      field.setAttribute("aria-describedby", [field.getAttribute("aria-describedby"), feedback.id]
+        .filter(Boolean).join(" "));
+    }
     messages.forEach((message) => {
       const error = document.createElement("p");
       error.className = "field-error";
@@ -134,7 +167,7 @@
   });
 
   const validateField = (field) => {
-    const value = field.value.trim();
+    const value = field.name.startsWith("password") ? field.value : field.value.trim();
     const errors = [];
 
     if (field.name === "terms_accepted") {
@@ -159,6 +192,12 @@
     }
     if (field.name === "cnpj" && !cnpjIsValid(value)) {
       errors.push("Informe um CNPJ válido.");
+    }
+    if (field.name === "postal_code" && !/^[0-9]{5}-?[0-9]{3}$/.test(value)) {
+      errors.push("Informe um CEP com 8 dígitos, como 01001-000.");
+    }
+    if (field instanceof HTMLSelectElement && !field.validity.valid) {
+      errors.push("Selecione uma UF válida.");
     }
     if (field.name === "phone") {
       const isPhoneValid = phoneInput
@@ -192,6 +231,8 @@
   const focusFirstInvalidField = (invalidFields) => {
     const firstField = invalidFields[0]?.field;
     if (!firstField) return;
+    const index = steps.findIndex((step) => step.contains(firstField));
+    if (index >= 0) showStep(index, false);
     signupAlert?.scrollIntoView({ behavior: "smooth", block: "center" });
     firstField.focus({ preventScroll: true });
   };
@@ -204,7 +245,7 @@
         errors: Array.isArray(messages) ? messages : [messages],
       }))
       .filter(({ field }) =>
-        field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement,
+        field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement,
       );
 
     invalidFields.forEach(({ field, errors: messages }) => showFieldError(field, messages));
@@ -212,7 +253,7 @@
       ? payload.non_field_errors
       : [];
     showSignupAlert(
-      nonFieldErrors[0] ||
+      nonFieldErrors[0] || payload.error?.message ||
         "Revise os campos destacados antes de concluir o cadastro.",
     );
     focusFirstInvalidField(invalidFields);
@@ -221,6 +262,9 @@
   const applyInputMask = (field) => {
     if (field.dataset.inputMask === "cnpj") {
       field.value = formatCnpj(field.value);
+    }
+    if (field.dataset.inputMask === "cep") {
+      field.value = field.value.replace(/\D/g, "").slice(0, 8).replace(/^(\d{5})(\d)/, "$1-$2");
     }
   };
 
@@ -255,7 +299,7 @@
       enforceMaxLength(field);
     });
   } catch {
-    sessionStorage.removeItem(storageKey);
+    // O formulário continua disponível sem armazenamento da sessão.
   }
 
   limitedFields.forEach((field) => {
@@ -339,6 +383,82 @@
     });
   });
 
+  const validateStep = (index) => {
+    hasAttemptedSubmit = true;
+    const invalid = validationFields.filter((field) => steps[index].contains(field))
+      .map((field) => ({field, errors: validateField(field)}));
+    invalid.forEach(({field, errors}) => showFieldError(field, errors));
+    const errors = invalid.filter((item) => item.errors.length);
+    if (errors.length) focusFirstInvalidField(errors);
+    return !errors.length;
+  };
+  if (steps.length) {
+    form.querySelector("[data-signup-progress]").hidden = false;
+    form.querySelector("[data-signup-controls]").hidden = false;
+    backButton?.addEventListener("click", () => showStep(Math.max(0, currentStep - 1)));
+    nextButton?.addEventListener("click", () => {
+      if (validateStep(currentStep)) showStep(currentStep + 1);
+    });
+    stepButtons.forEach((button, index) => button.addEventListener("click", () => {
+      if (index <= currentStep) { showStep(index); return; }
+      for (let i = currentStep; i < index; i++) {
+        if (!validateStep(i)) return;
+      }
+      showStep(index);
+    }));
+    const initialError = steps.findIndex((step) => step.querySelector(".is-invalid"));
+    showStep(Math.max(0, initialError), false);
+  }
+
+  const cepField = form.elements.namedItem("postal_code");
+  const cepStatus = form.querySelector("[data-postal-code-status]");
+  let cepController;
+  let cepTimer;
+  let cepSequence = 0;
+  const lookupCep = async () => {
+    if (!cepField || !cepStatus || !form.dataset.postalCodeUrl) return;
+    const cep = cepField.value.replace(/\D/g, "");
+    if (!/^[0-9]{5}-?[0-9]{3}$/.test(cepField.value)) return;
+    const sequence = ++cepSequence;
+    cepController?.abort();
+    cepController = new AbortController();
+    const controller = cepController;
+    const snapshot = Object.fromEntries(addressNames.map((name) => [name, form.elements.namedItem(name)?.value]));
+    cepStatus.textContent = "Buscando endereço…";
+    const timeout = setTimeout(() => controller.abort(), 6500);
+    try {
+      const response = await fetch(`${form.dataset.postalCodeUrl}?cep=${cep}`, {
+        signal: controller.signal, credentials: "same-origin", headers: {Accept: "application/json"},
+      });
+      const data = await response.json();
+      if (sequence !== cepSequence || cepField.value.replace(/\D/g, "") !== cep) return;
+      if (!response.ok) { cepStatus.textContent = data.message || "Confira o CEP ou preencha o endereço manualmente."; return; }
+      ["street", "district", "city", "state"].forEach((name) => {
+        const field = form.elements.namedItem(name);
+        if (field && field.value === snapshot[name] && typeof data[name] === "string" && data[name]) {
+          field.value = data[name];
+          showFieldError(field, validateField(field));
+        }
+      });
+      saveDraft();
+      cepStatus.textContent = "Endereço encontrado. Revise os dados e complete o número e o complemento.";
+    } catch {
+      if (sequence === cepSequence) cepStatus.textContent = "Não foi possível consultar o CEP. Preencha o endereço manualmente.";
+    } finally { clearTimeout(timeout); }
+  };
+  cepField?.addEventListener("input", () => {
+    clearTimeout(cepTimer);
+    ++cepSequence;
+    cepController?.abort();
+    if (cepStatus) cepStatus.textContent = "";
+    cepTimer = setTimeout(lookupCep, 350);
+  });
+  cepField?.addEventListener("blur", () => {
+    clearTimeout(cepTimer);
+    if (cepField.value) showFieldError(cepField, validateField(cepField));
+    lookupCep();
+  });
+
   phoneField?.addEventListener("countrychange", saveDraft);
   validationFields.forEach((field) => {
     const eventName = field.name === "terms_accepted" ? "change" : "input";
@@ -364,6 +484,11 @@
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
+    if (steps.length && currentStep < steps.length - 1) {
+      if (validateStep(currentStep)) showStep(currentStep + 1);
+      return;
+    }
     hasAttemptedSubmit = true;
     if (phoneInput && phoneField instanceof HTMLInputElement && phoneField.value.trim()) {
       phoneField.value = phoneInput.getNumber();
@@ -377,6 +502,7 @@
     }
 
     submitButton?.setAttribute("aria-busy", "true");
+    isSubmitting = true;
     if (submitButton instanceof HTMLButtonElement) submitButton.disabled = true;
     try {
       const response = await fetch(form.action || window.location.href, {
@@ -399,6 +525,7 @@
       showSignupAlert("Não foi possível validar o cadastro agora. Verifique sua conexão e tente novamente.");
       signupAlert?.focus();
     } finally {
+      isSubmitting = false;
       submitButton?.removeAttribute("aria-busy");
       if (submitButton instanceof HTMLButtonElement) submitButton.disabled = false;
     }

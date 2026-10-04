@@ -36,6 +36,25 @@ produção.
 
 ## Alteração do esquema
 
+### Endereço cadastral da organização
+
+A migration `accounts.0012_organization_structured_address` acrescenta CEP,
+logradouro, número, complemento, bairro, cidade e UF à tabela
+`accounts_organization`. Cada organização mantém um endereço cadastral; não há
+tabela separada nem catálogo local de CEPs. O CEP é salvo com oito dígitos e a UF
+usa as siglas brasileiras. Número aceita `S/N`; complemento é opcional.
+
+O campo histórico `address` permanece como resumo, com limite de 600 caracteres.
+Cadastros existentes conservam o texto original e os novos campos ficam vazios.
+Não há tentativa de extrair cidade, CEP ou número de texto livre. Ao atualizar
+um endereço pelo perfil, todos os componentes obrigatórios precisam ser
+preenchidos juntos; o resumo passa a ser composto a partir deles.
+
+O cadastro exige os componentes mesmo sem JavaScript. ViaCEP facilita o
+preenchimento, mas não é pré-requisito para gravar: falhas ou CEP não encontrado
+permitem correção manual. O servidor confere formato, UF, obrigatoriedade e
+limites, sem afirmar que o endereço ou a titularidade foram verificados.
+
 ```powershell
 .\.venv\Scripts\python.exe manage.py makemigrations
 .\.venv\Scripts\python.exe manage.py migrate

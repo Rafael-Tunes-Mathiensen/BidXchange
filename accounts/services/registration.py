@@ -3,6 +3,7 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
 
+from accounts.address import ADDRESS_FIELDS
 from accounts.dtos import OrganizationRegistrationDTO
 from accounts.models import Organization, OrganizationMembership
 from bidxchange.services.audit import record_audit
@@ -39,6 +40,7 @@ def register_organization(
         email=registration.email,
         phone=registration.phone,
         address=registration.address,
+        **{name: getattr(registration, name) for name in ADDRESS_FIELDS},
     )
     OrganizationMembership.objects.create(
         organization=organization,

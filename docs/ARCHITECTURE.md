@@ -166,6 +166,19 @@ efeitos após commit, sem impor a estrutura por inspeção sintática dos módul
 
 ## Banco e migrations
 
+O cadastro de organizações usa um assistente de quatro etapas no navegador,
+mantendo um único Django Form e um único POST transacional. Sem JavaScript,
+todas as seções permanecem visíveis. Erros do servidor voltam em JSON para o
+envio assíncrono ou no formulário HTML para o envio convencional.
+
+`accounts/address.py` concentra os componentes e a normalização do endereço.
+`accounts/services/postal_codes.py` consulta somente a URL fixa HTTPS do ViaCEP,
+com timeout de quatro segundos, resposta limitada e cache de um dia.
+`accounts/address_views.py` adapta a consulta a JSON, limita requisições e
+permite que o cadastro mantenha a CSP `connect-src 'self'`. Somente o CEP é
+enviado ao provedor; nome, e-mail e demais dados do cadastro não são enviados.
+A consulta é uma ajuda ao preenchimento e não substitui a validação dos Forms.
+
 O app `accounts` preserva seu rótulo e histórico. Os antigos apps de produto
 foram consolidados na migration inicial de `bidxchange`, mantendo os nomes
 físicos das tabelas (`quotes_*`, `proposals_*`, `chat_*` e `core_*`).

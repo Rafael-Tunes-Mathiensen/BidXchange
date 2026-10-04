@@ -9,6 +9,12 @@ from django.contrib.auth.forms import (
     UserCreationForm,
 )
 
+from .address import (
+    ADDRESS_FIELDS,
+    BRAZIL_STATES,
+    format_address,
+    normalize_postal_code,
+)
 from .models import Organization, OrganizationMembership, TeamInvitation
 
 MANAGEABLE_ROLE_CHOICES = (
@@ -64,7 +70,52 @@ def normalize_phone(value: str) -> str:
     )
 
 
-class OrganizationSignupForm(UserCreationForm):
+class AddressForm(forms.Form):
+    postal_code = forms.CharField(
+        label="CEP",
+        max_length=9,
+        validators=[normalize_postal_code],
+        widget=forms.TextInput(
+            attrs={
+                "data-input-mask": "cep",
+                "inputmode": "numeric",
+                "autocomplete": "postal-code",
+                "placeholder": "01001-000",
+            }
+        ),
+    )
+    street = forms.CharField(
+        label="Logradouro",
+        max_length=150,
+        widget=forms.TextInput(attrs={"autocomplete": "address-line1"}),
+    )
+    number = forms.CharField(
+        label="Número", max_length=20, help_text="Se não houver número, informe S/N."
+    )
+    complement = forms.CharField(
+        label="Complemento",
+        max_length=100,
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "address-line2"}),
+    )
+    district = forms.CharField(label="Bairro", max_length=100)
+    city = forms.CharField(
+        label="Cidade",
+        max_length=100,
+        widget=forms.TextInput(attrs={"autocomplete": "address-level2"}),
+    )
+    state = forms.ChoiceField(
+        label="UF",
+        choices=[("", "Selecione a UF")] + [(uf, uf) for uf in BRAZIL_STATES],
+        widget=forms.Select(attrs={"autocomplete": "address-level1"}),
+    )
+
+    def clean_postal_code(self):
+        value = self.cleaned_data["postal_code"]
+        return normalize_postal_code(value) if value else ""
+
+
+class OrganizationSignupForm(AddressForm, UserCreationForm):
     """Valide os dados necessários para cadastrar uma organização."""
 
     PENDING_EMAIL_ERROR_CODE = "pending_email_verification"
@@ -99,10 +150,6 @@ class OrganizationSignupForm(UserCreationForm):
         max_length=Organization._meta.get_field("phone").max_length,
         required=True,
     )
-    address = forms.CharField(
-        label="Endereço",
-        max_length=Organization._meta.get_field("address").max_length,
-    )
     terms_accepted = forms.BooleanField(
         label="Li e aceito os Termos de Uso e a Política de Privacidade.",
         error_messages={
@@ -122,7 +169,7 @@ class OrganizationSignupForm(UserCreationForm):
             "trade_name",
             "cnpj",
             "phone",
-            "address",
+            *ADDRESS_FIELDS,
             "password1",
             "password2",
             "terms_accepted",
@@ -154,12 +201,6 @@ class OrganizationSignupForm(UserCreationForm):
                 "autocomplete": "tel",
                 "data-country-phone": "true",
                 "inputmode": "tel",
-            }
-        )
-        self.fields["address"].widget.attrs.update(
-            {
-                "autocomplete": "street-address",
-                "placeholder": "Rua Alvorada, 254",
             }
         )
         self.fields["password1"].widget.attrs.setdefault("autocomplete", "new-password")
@@ -227,12 +268,19 @@ class AdminUserChangeForm(UserChangeForm):
         fields = "__all__"
 
 
-class OrganizationProfileForm(forms.ModelForm):
+class OrganizationProfileForm(AddressForm, forms.ModelForm):
     """Atualize os dados operacionais da organização sem alterar seu CNPJ."""
 
     class Meta:
         model = Organization
-        fields = ("legal_name", "trade_name", "email", "phone", "address")
+        fields = (
+            "legal_name",
+            "trade_name",
+            "email",
+            "phone",
+            "address",
+            *ADDRESS_FIELDS,
+        )
         labels = {
             "legal_name": "Razão social",
             "trade_name": "Nome fantasia",
@@ -243,6 +291,22 @@ class OrganizationProfileForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.order_fields(self.Meta.fields)
+        for name in ADDRESS_FIELDS:
+            self.fields[name].required = (
+                bool(self.instance.postal_code) and name != "complement"
+            )
+        if self.instance.postal_code:
+            self.fields["address"].disabled = True
+            self.fields[
+                "address"
+            ].help_text = "Resumo atualizado a partir dos campos de endereço abaixo."
+        else:
+            self.fields[
+                "postal_code"
+            ].help_text = (
+                "Para atualizar o endereço antigo, preencha todos os campos abaixo."
+            )
         self.fields[
             "email"
         ].help_text = "A troca só entra em vigor após a confirmação no novo endereço."
@@ -252,6 +316,22 @@ class OrganizationProfileForm(forms.ModelForm):
 
     def clean_phone(self):
         return normalize_phone(self.cleaned_data["phone"].strip())
+
+    def clean(self):
+        data = super().clean()
+        if self.instance.postal_code or any(data.get(name) for name in ADDRESS_FIELDS):
+            for name in ADDRESS_FIELDS:
+                if (
+                    name != "complement"
+                    and not data.get(name)
+                    and name not in self.errors
+                ):
+                    self.add_error(
+                        name, "Este campo é obrigatório para atualizar o endereço."
+                    )
+            if not any(name in self.errors for name in ADDRESS_FIELDS):
+                data["address"] = format_address(data)
+        return data
 
 
 class TeamMemberAddForm(forms.Form):
