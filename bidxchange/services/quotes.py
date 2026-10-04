@@ -158,6 +158,28 @@ def toggle_favorite(
 
 
 @transaction.atomic
+def remove_favorite(
+    *, institution, supplier_id, actor, ip_address: str | None = None
+) -> bool:
+    """Remova um favorito; retorne False quando ele já não existir."""
+
+    deleted, _ = FavoriteSupplier.objects.filter(
+        institution=institution,
+        supplier_id=supplier_id,
+    ).delete()
+    if not deleted:
+        return False
+    record_audit(
+        actor=actor,
+        action="supplier.favorite_removed",
+        target_type="accounts.Organization",
+        target_id=supplier_id,
+        ip_address=ip_address,
+    )
+    return True
+
+
+@transaction.atomic
 def create_poll(
     *, validated_data, quote, participants, actor, ip_address: str | None = None
 ):

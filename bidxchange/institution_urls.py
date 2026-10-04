@@ -24,6 +24,7 @@ from bidxchange.views.proposals import (
     ProposalSelectView,
 )
 from bidxchange.views.quote_engagement import (
+    FavoriteRemoveView,
     FavoritesView,
     FavoriteToggleView,
     PollCreateView,
@@ -145,6 +146,11 @@ urlpatterns = [
         "fornecedores/favoritos/<uuid:supplier_id>/alternar/",
         protected(FavoriteToggleView.as_view()),
         name="favorite-toggle",
+    ),
+    path(
+        "fornecedores/favoritos/<uuid:supplier_id>/remover/",
+        protected(FavoriteRemoveView.as_view()),
+        name="favorite-remove",
     ),
     path(
         "fornecedores/avaliacoes/",

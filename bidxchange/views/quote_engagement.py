@@ -20,6 +20,17 @@ from bidxchange.services import quotes as quote_service
 from bidxchange.views.workspace import SectionView, WorkspaceView
 
 
+def _redirect_after_favorite_change(request, organization):
+    next_url = request.POST.get("next")
+    if not next_url or not url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        next_url = workspace_reverse(organization, "favorites")
+    return redirect(next_url)
+
+
 class FavoritesView(SectionView):
     section_base_template = "bidxchange/quotes/base.html"
     active_section = "favorites"
@@ -34,30 +45,32 @@ class FavoritesView(SectionView):
         favorites = ()
         if membership and membership.organization.kind == Organization.Kind.INSTITUTION:
             favorites = quote_selector.favorite_suppliers_for(membership.organization)
-        context["rows"] = tuple(
-            {
-                "cells": (
-                    favorite.supplier.trade_name or favorite.supplier.legal_name,
-                    ", ".join(
-                        item.category.name
-                        for item in favorite.supplier.supplier_categories.all()
-                    )
-                    or "Sem categorias",
-                    (
-                        f"{favorite.rating:.1f} de 5"
-                        if favorite.rating
-                        else "Sem avaliação"
-                    ),
-                    f"{favorite.created_at:%d/%m/%Y}",
-                ),
-                "status": (
-                    "Verificado" if favorite.supplier.is_verified else "Cadastrado"
-                ),
-                "tone": "success" if favorite.supplier.is_verified else "neutral",
-            }
-            for favorite in favorites
-        )
+        context["rows"] = tuple(self._row_for(favorite) for favorite in favorites)
         return context
+
+    def _row_for(self, favorite):
+        supplier = favorite.supplier
+        name = supplier.trade_name or supplier.legal_name
+        return {
+            "cells": (
+                name,
+                ", ".join(
+                    item.category.name for item in supplier.supplier_categories.all()
+                )
+                or "Sem categorias",
+                f"{favorite.rating:.1f} de 5" if favorite.rating else "Sem avaliação",
+                f"{favorite.created_at:%d/%m/%Y}",
+            ),
+            "status": "Verificado" if supplier.is_verified else "Cadastrado",
+            "tone": "success" if supplier.is_verified else "neutral",
+            "action": {
+                "url": self.workspace_reverse(
+                    "favorite-remove", kwargs={"supplier_id": supplier.pk}
+                ),
+                "label": "Desfavoritar",
+                "aria_label": f"Remover {name} dos favoritos",
+            },
+        }
 
 
 class FavoriteToggleView(LoginRequiredMixin, View):
@@ -86,14 +99,30 @@ class FavoriteToggleView(LoginRequiredMixin, View):
                 else "Fornecedor removido dos favoritos."
             ),
         )
-        next_url = request.POST.get("next")
-        if not next_url or not url_has_allowed_host_and_scheme(
-            next_url,
-            allowed_hosts={request.get_host()},
-            require_https=request.is_secure(),
+        return _redirect_after_favorite_change(request, membership.organization)
+
+
+class FavoriteRemoveView(LoginRequiredMixin, View):
+    """Remova um favorito sem recriá-lo caso a página esteja desatualizada."""
+
+    def post(self, request, supplier_id):
+        membership = get_active_membership(request)
+        if (
+            not membership
+            or membership.organization.kind != Organization.Kind.INSTITUTION
         ):
-            next_url = workspace_reverse(membership.organization, "favorites")
-        return redirect(next_url)
+            raise PermissionDenied
+        removed = quote_service.remove_favorite(
+            institution=membership.organization,
+            supplier_id=supplier_id,
+            actor=request.user,
+            ip_address=request.META.get("REMOTE_ADDR") or None,
+        )
+        if removed:
+            messages.success(request, "Fornecedor removido dos favoritos.")
+        else:
+            messages.info(request, "Este fornecedor já não estava nos favoritos.")
+        return _redirect_after_favorite_change(request, membership.organization)
 
 
 class VotesView(SectionView):
