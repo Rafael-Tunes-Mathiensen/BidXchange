@@ -31,14 +31,14 @@
   <section class="data-surface" aria-label="{{ page_title }}">
     {% if rows %}
       <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0 table-stack">
           <thead><tr>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}<th scope="col">Status</th><th scope="col"><span class="visually-hidden">Ações</span></th></tr></thead>
           <tbody>
             {% for row in rows %}
               <tr>
-                {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
-                <td><span class="badge status-badge--{{ row.tone|default:'neutral' }}">{{ row.status }}</span></td>
-                <td>{% if row.url %}<a class="btn btn-link btn-sm" href="{{ row.url }}" aria-label="Abrir {{ row.cells.0 }}">Abrir</a>{% elif row.action %}
+                {% for cell in row.cells %}<td{% if forloop.first %} class="table-stack__title"{% endif %}>{{ cell }}</td>{% endfor %}
+                <td class="table-stack__status"><span class="badge status-badge--{{ row.tone|default:'neutral' }}">{{ row.status }}</span></td>
+                <td class="table-stack__action">{% if row.url %}<a class="btn btn-link btn-sm" href="{{ row.url }}" aria-label="Abrir {{ row.cells.0 }}">Abrir</a>{% elif row.action %}
                   <form method="post" action="{{ row.action.url }}">
                     {% csrf_token %}
                     <button class="btn btn-primary btn-sm" type="submit" aria-label="{{ row.action.aria_label }}">{{ row.action.label }}</button>
