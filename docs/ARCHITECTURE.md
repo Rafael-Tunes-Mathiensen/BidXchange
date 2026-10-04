@@ -166,10 +166,11 @@ efeitos após commit, sem impor a estrutura por inspeção sintática dos módul
 
 ## Banco e migrations
 
-O cadastro de organizações usa um assistente de quatro etapas no navegador,
-mantendo um único Django Form e um único POST transacional. Sem JavaScript,
-todas as seções permanecem visíveis. Erros do servidor voltam em JSON para o
-envio assíncrono ou no formulário HTML para o envio convencional.
+O cadastro de organizações mantém suas seções visíveis em uma única página,
+com um Django Form e um POST transacional. Erros de senha aparecem em uma lista
+compacta somente quando uma regra não é cumprida, sem a lista permanente de
+orientações. Erros do servidor voltam em JSON para o envio assíncrono ou no
+formulário HTML para o envio convencional, mantendo o cadastro sem JavaScript.
 
 `accounts/address.py` concentra os componentes e a normalização do endereço.
 `accounts/services/postal_codes.py` consulta somente a URL fixa HTTPS do ViaCEP,

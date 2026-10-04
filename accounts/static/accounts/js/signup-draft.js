@@ -47,29 +47,6 @@
   let phoneInput = null;
   let hasAttemptedSubmit = false;
   let isSubmitting = false;
-  const steps = Array.from(form.querySelectorAll("[data-signup-step]"));
-  const stepButtons = Array.from(form.querySelectorAll("[data-signup-goto]"));
-  const backButton = form.querySelector("[data-signup-back]");
-  const nextButton = form.querySelector("[data-signup-next]");
-  let currentStep = 0;
-  const showStep = (index, focus = true) => {
-    currentStep = index;
-    steps.forEach((step, i) => { step.hidden = i !== index; });
-    stepButtons.forEach((button, i) => {
-      if (i === index) button.setAttribute("aria-current", "step");
-      else button.removeAttribute("aria-current");
-    });
-    if (backButton) backButton.disabled = index === 0;
-    if (nextButton) nextButton.hidden = index === steps.length - 1;
-    if (submitButton) submitButton.hidden = index !== steps.length - 1;
-    const status = form.querySelector("[data-signup-step-status]");
-    if (status) status.textContent = `Etapa ${index + 1} de ${steps.length}`;
-    if (focus) {
-      const legend = steps[index]?.querySelector("legend");
-      legend?.setAttribute("tabindex", "-1");
-      legend?.focus();
-    }
-  };
 
   const formatCnpj = (value) => {
     const digits = value.replace(/\D/g, "").slice(0, 14);
@@ -139,12 +116,18 @@
       field.setAttribute("aria-describedby", [field.getAttribute("aria-describedby"), feedback.id]
         .filter(Boolean).join(" "));
     }
+    const isPasswordField = field.name === "password1" || field.name === "password2";
+    const list = isPasswordField ? document.createElement("ul") : null;
+    if (list) {
+      list.className = "field-error mb-0 ps-3 d-grid gap-1";
+      feedback?.append(list);
+    }
     messages.forEach((message) => {
-      const error = document.createElement("p");
-      error.className = "field-error";
+      const error = document.createElement(isPasswordField ? "li" : "p");
+      if (!isPasswordField) error.className = "field-error";
       error.dataset.fieldErrorFor = field.id;
       error.textContent = message;
-      feedback?.append(error);
+      (list || feedback)?.append(error);
     });
   };
 
@@ -207,9 +190,9 @@
     }
     if (field.name === "password1") {
       const rules = passwordRules(value);
-      if (!rules.length) errors.push("Esta senha é muito curta. Ela precisa conter pelo menos 12 caracteres.");
-      if (!rules.numeric) errors.push("Esta senha é inteiramente numérica.");
-      if (!rules.personal) errors.push("A senha é muito parecida com seu nome ou e-mail.");
+      if (!rules.length) errors.push("Use pelo menos 12 caracteres.");
+      if (!rules.numeric) errors.push("Inclua letras ou símbolos; evite usar apenas números.");
+      if (!rules.personal) errors.push("Escolha uma senha diferente do seu nome e e-mail.");
     }
     if (field.name === "password2" && value !== (form.elements.namedItem("password1")?.value ?? "")) {
       errors.push("As duas senhas não coincidem.");
@@ -231,10 +214,8 @@
   const focusFirstInvalidField = (invalidFields) => {
     const firstField = invalidFields[0]?.field;
     if (!firstField) return;
-    const index = steps.findIndex((step) => step.contains(firstField));
-    if (index >= 0) showStep(index, false);
-    signupAlert?.scrollIntoView({ behavior: "smooth", block: "center" });
     firstField.focus({ preventScroll: true });
+    firstField.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
   const showBackendErrors = (payload) => {
@@ -383,33 +364,6 @@
     });
   });
 
-  const validateStep = (index) => {
-    hasAttemptedSubmit = true;
-    const invalid = validationFields.filter((field) => steps[index].contains(field))
-      .map((field) => ({field, errors: validateField(field)}));
-    invalid.forEach(({field, errors}) => showFieldError(field, errors));
-    const errors = invalid.filter((item) => item.errors.length);
-    if (errors.length) focusFirstInvalidField(errors);
-    return !errors.length;
-  };
-  if (steps.length) {
-    form.querySelector("[data-signup-progress]").hidden = false;
-    form.querySelector("[data-signup-controls]").hidden = false;
-    backButton?.addEventListener("click", () => showStep(Math.max(0, currentStep - 1)));
-    nextButton?.addEventListener("click", () => {
-      if (validateStep(currentStep)) showStep(currentStep + 1);
-    });
-    stepButtons.forEach((button, index) => button.addEventListener("click", () => {
-      if (index <= currentStep) { showStep(index); return; }
-      for (let i = currentStep; i < index; i++) {
-        if (!validateStep(i)) return;
-      }
-      showStep(index);
-    }));
-    const initialError = steps.findIndex((step) => step.querySelector(".is-invalid"));
-    showStep(Math.max(0, initialError), false);
-  }
-
   const cepField = form.elements.namedItem("postal_code");
   const cepStatus = form.querySelector("[data-postal-code-status]");
   let cepController;
@@ -470,6 +424,11 @@
         showFieldError(field, validateField(field));
       }
 
+      if (field.name === "full_name" || field.name === "email") {
+        const password = form.elements.namedItem("password1");
+        if (password?.value) showFieldError(password, validateField(password));
+      }
+
       if (field.name === "password1") {
         const passwordConfirmation = form.elements.namedItem("password2");
         if (passwordConfirmation instanceof HTMLInputElement) {
@@ -485,10 +444,6 @@
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (isSubmitting) return;
-    if (steps.length && currentStep < steps.length - 1) {
-      if (validateStep(currentStep)) showStep(currentStep + 1);
-      return;
-    }
     hasAttemptedSubmit = true;
     if (phoneInput && phoneField instanceof HTMLInputElement && phoneField.value.trim()) {
       phoneField.value = phoneInput.getNumber();

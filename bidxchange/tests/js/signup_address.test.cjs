@@ -22,10 +22,9 @@ function field(name) {
 }
 function setup(fetch) {
   const dom = new JSDOM(`<div data-signup-alert hidden></div><form data-signup-form data-postal-code-url="/cep/">
-    <nav data-signup-progress hidden>${groups.map((_, i) => `<button type="button" data-signup-goto="${i}">${i}</button>`).join("")}<p data-signup-step-status></p></nav>
-    ${groups.map((names) => `<fieldset data-signup-step><legend>Etapa</legend>${names.map(field).join("")}</fieldset>`).join("")}
+    ${groups.map((names) => `<fieldset><legend>Seção</legend>${names.map(field).join("")}</fieldset>`).join("")}
     <p data-postal-code-status></p><button type="submit">Criar</button>
-    <div data-signup-controls hidden><button type="button" data-signup-back>Voltar</button><button type="button" data-signup-next>Continuar</button></div></form>`,
+    </form>`,
     {url: "https://bidxchange.example/cadastro/", runScripts: "outside-only", pretendToBeVisual: true});
   dom.window.fetch = fetch || (() => { throw new Error("Unexpected fetch"); });
   dom.window.HTMLElement.prototype.scrollIntoView = () => {};
@@ -35,19 +34,15 @@ function setup(fetch) {
 function fill(dom, names = Object.keys(values)) {
   for (const name of names) dom.window.document.querySelector(`[name="${name}"]`).value = values[name];
 }
-function click(dom, selector) { dom.window.document.querySelector(selector).click(); }
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
-test("wizard blocks invalid step locally and allows returning without losing values", () => {
+test("single-page registration keeps all sections visible and focuses the first invalid field", () => {
   const dom = setup();
-  click(dom, "[data-signup-next]");
+  assert.ok(Array.from(dom.window.document.querySelectorAll("fieldset")).every((section) => !section.hidden));
+  assert.equal(dom.window.document.querySelector('button[type="submit"]').hidden, false);
+  dom.window.document.querySelector("form").dispatchEvent(new dom.window.Event("submit", {cancelable: true}));
   assert.equal(dom.window.document.activeElement.name, "full_name");
   assert.equal(dom.window.document.querySelector('[name="full_name"]').getAttribute("aria-describedby"), "id_full_name_error");
-  fill(dom, groups[0]);
-  click(dom, "[data-signup-next]");
-  assert.equal(dom.window.document.querySelectorAll("[data-signup-step]")[1].hidden, false);
-  click(dom, "[data-signup-back]");
-  assert.equal(dom.window.document.querySelector('[name="full_name"]').value, "Ana Martins");
   dom.window.close();
 });
 
@@ -85,7 +80,7 @@ test("lookup preserves edits made while waiting and ignores stale CEP response",
   window.close();
 });
 
-test("lookup error leaves manual entry available, then backend error opens the correct step", async () => {
+test("lookup error leaves manual entry available, then backend error focuses CEP without clearing data", async () => {
   let mode = "lookup";
   const dom = setup(async () => mode === "lookup" ? ({ok: false, json: async () => ({message: "CEP não encontrado. Preencha manualmente."})}) :
     ({ok: false, json: async () => ({errors: {postal_code: ["CEP inválido"]}})}));
@@ -95,11 +90,9 @@ test("lookup error leaves manual entry available, then backend error opens the c
   assert.match(window.document.querySelector("[data-postal-code-status]").textContent, /manualmente/);
   assert.equal(window.document.querySelector('[name="street"]').disabled, false);
   fill(dom); window.document.querySelector('[name="terms_accepted"]').checked = true;
-  click(dom, '[data-signup-goto="3"]');
   mode = "submit";
   window.document.querySelector("form").dispatchEvent(new window.Event("submit", {cancelable: true}));
   await tick(); await tick();
-  assert.equal(window.document.querySelectorAll("[data-signup-step]")[2].hidden, false);
   assert.equal(window.document.activeElement.name, "postal_code");
   assert.equal(window.document.querySelector('[name="password1"]').value, values.password1);
   window.close();
@@ -107,10 +100,58 @@ test("lookup error leaves manual entry available, then backend error opens the c
 
 test("invalid or incomplete CEP prevents sending registration even when submit is triggered directly", () => {
   const dom = setup(); fill(dom); dom.window.document.querySelector('[name="terms_accepted"]').checked = true;
-  click(dom, '[data-signup-goto="3"]');
   dom.window.document.querySelector('[name="postal_code"]').value = "123";
   dom.window.document.querySelector("form").dispatchEvent(new dom.window.Event("submit", {cancelable:true}));
   assert.equal(dom.window.document.activeElement.name, "postal_code");
-  assert.equal(dom.window.document.querySelectorAll("[data-signup-step]")[2].hidden, false);
+  dom.window.close();
+});
+
+test("password feedback starts empty and lists only unmet rules while typing", () => {
+  const dom = setup(); const {window} = dom;
+  const password = window.document.querySelector('[name="password1"]');
+  const feedback = window.document.querySelector("#id_password1_error");
+  const input = (value) => { password.value = value; password.dispatchEvent(new window.Event("input")); };
+  assert.equal(feedback.textContent, "");
+  input("123");
+  assert.equal(feedback.querySelectorAll("ul > li").length, 2);
+  assert.match(feedback.textContent, /12 caracteres/);
+  input("123456789012");
+  assert.equal(feedback.querySelectorAll("li").length, 1);
+  assert.doesNotMatch(feedback.textContent, /12 caracteres/);
+  input("Muito-Segura-2026!");
+  assert.equal(feedback.childElementCount, 0);
+  assert.equal(password.hasAttribute("aria-invalid"), false);
+  input("curta"); input("");
+  assert.equal(feedback.childElementCount, 0);
+  window.close();
+});
+
+test("password similarity updates when personal data changes and confirmation errors disappear when corrected", () => {
+  const dom = setup(); const {window} = dom;
+  const password = window.document.querySelector('[name="password1"]');
+  const name = window.document.querySelector('[name="full_name"]');
+  const confirmation = window.document.querySelector('[name="password2"]');
+  name.value = "Martins"; password.value = "Martins-Segura-2026!";
+  password.dispatchEvent(new window.Event("input"));
+  assert.match(window.document.querySelector("#id_password1_error").textContent, /nome e e-mail/);
+  name.value = "Ana Pereira"; name.dispatchEvent(new window.Event("input"));
+  assert.equal(window.document.querySelector("#id_password1_error").textContent, "");
+  confirmation.value = "Diferente"; confirmation.dispatchEvent(new window.Event("input"));
+  assert.match(window.document.querySelector("#id_password2_error").textContent, /não coincidem/);
+  confirmation.value = password.value; confirmation.dispatchEvent(new window.Event("input"));
+  assert.equal(window.document.querySelector("#id_password2_error").textContent, "");
+  window.close();
+});
+
+test("backend password rules appear as a compact list without clearing the entered password", async () => {
+  const dom = setup(async () => ({ok: false, json: async () => ({errors: {password1: ["Esta senha é muito comum."]}})}));
+  fill(dom); dom.window.document.querySelector('[name="terms_accepted"]').checked = true;
+  dom.window.document.querySelector("form").dispatchEvent(new dom.window.Event("submit", {cancelable: true}));
+  await tick(); await tick();
+  const list = dom.window.document.querySelector("#id_password1_error ul");
+  assert.equal(list.children.length, 1);
+  assert.match(list.textContent, /muito comum/);
+  assert.equal(dom.window.document.activeElement.name, "password1");
+  assert.equal(dom.window.document.querySelector('[name="password1"]').value, values.password1);
   dom.window.close();
 });

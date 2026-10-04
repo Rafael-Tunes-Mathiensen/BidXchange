@@ -345,10 +345,24 @@ class SignupFlowTests(TestCase):
         self.assertContains(response, 'data-country-phone="true"')
         self.assertContains(response, "intlTelInput.min.css")
         self.assertContains(response, "intlTelInputWithUtils.min.js")
-        self.assertContains(response, 'aria-describedby="id_password1_helptext"')
-        self.assertEqual(
-            response.content.decode().count('id="id_password1_helptext"'), 1
-        )
+        self.assertEqual(form.fields["password1"].help_text, "")
+        self.assertNotContains(response, 'id="id_password1_helptext"')
+        self.assertNotContains(response, 'aria-describedby="id_password1_helptext"')
+
+    def test_signup_keeps_sections_visible_and_password_errors_conditional(self):
+        for route in ("signup-institution", "signup-supplier"):
+            with self.subTest(route=route):
+                response = self.client.get(reverse(f"accounts:{route}"))
+                self.assertNotContains(response, "data-signup-step")
+                self.assertNotContains(response, "signup-wizard.css")
+                self.assertContains(response, "Endereço da organização")
+                self.assertNotContains(response, 'data-field-error-for="id_password1"')
+        data = self.signup_data(email="password-feedback@example.com")
+        data["password1"] = data["password2"] = "curta"
+        response = self.client.post(reverse("accounts:signup-institution"), data)
+        self.assertContains(response, 'data-field-error-for="id_password2"')
+        self.assertContains(response, '<ul class="field-error mb-0 ps-3 d-grid gap-1">')
+        self.assertNotContains(response, 'id="id_password1_helptext"')
 
     def test_signup_validation_feedback_is_rendered_below_its_field_row(self):
         response = self.client.post(

@@ -7,7 +7,6 @@
 {% block body_class %}auth-page{% endblock %}
 
 {% block extra_styles %}
-  <link rel="stylesheet" href="{% static 'accounts/css/signup-wizard.css' %}">
   <link rel="stylesheet" href="{% static 'accounts/vendor/intl-tel-input/css/intlTelInput.min.css' %}">
   {{ block.super }}
 {% endblock %}
@@ -61,16 +60,7 @@
 
         <form class="auth-form auth-form--signup d-grid gap-3" method="post" novalidate data-signup-form data-signup-kind="{{ account_label|lower }}" data-postal-code-url="{% url 'accounts:postal-code-lookup' %}">
           {% csrf_token %}
-          <nav aria-label="Etapas do cadastro" data-signup-progress hidden>
-            <ol class="signup-progress">
-              <li><button type="button" data-signup-goto="0">1. Responsável</button></li>
-              <li><button type="button" data-signup-goto="1">2. Organização</button></li>
-              <li><button type="button" data-signup-goto="2">3. Endereço</button></li>
-              <li><button type="button" data-signup-goto="3">4. Acesso</button></li>
-            </ol>
-            <p class="auth-form-note" data-signup-step-status role="status"></p>
-          </nav>
-          <fieldset class="auth-form-section" data-signup-step>
+          <fieldset class="auth-form-section">
             <legend>Responsável</legend>
             <p>Dados da pessoa que administrará o primeiro acesso.</p>
             <div class="form-field-row">
@@ -85,7 +75,7 @@
             </div>
           </fieldset>
 
-          <fieldset class="auth-form-section" data-signup-step>
+          <fieldset class="auth-form-section">
             <legend>Organização</legend>
             <p>Informações oficiais usadas na identificação institucional.</p>
             <div class="form-field-row">
@@ -109,7 +99,7 @@
               </div>
             </div>
           </fieldset>
-          <fieldset class="auth-form-section" data-signup-step>
+          <fieldset class="auth-form-section">
             <legend>Endereço da organização</legend>
             <p>Informe o CEP para buscar o endereço. Revise os dados e complete o número e o complemento.</p>
             <div class="form-field-row">
@@ -151,7 +141,7 @@
             </div>
           </fieldset>
 
-          <fieldset class="auth-form-section" data-signup-step>
+          <fieldset class="auth-form-section">
             <legend>Acesso</legend>
             <div class="form-field-row">
               <div class="auth-signup-grid form-field-row__fields row row-cols-1 row-cols-sm-2 g-3">
@@ -167,6 +157,8 @@
                 </div>
               </div>
             </div>
+          </fieldset>
+
           <div class="auth-terms-field">
             <div class="form-check">
             {{ form.terms_accepted|bootstrap_field }}
@@ -178,11 +170,6 @@
             </div>
           </div>
           <button class="btn btn-primary auth-submit d-flex align-items-center justify-content-between gap-3 w-100" type="submit">Criar conta <span aria-hidden="true">{% include "accounts/partials/icon.html" with icon="arrow" %}</span></button>
-          </fieldset>
-          <div class="signup-navigation" data-signup-controls hidden>
-            <button class="btn btn-outline-secondary" type="button" data-signup-back>Voltar</button>
-            <button class="btn btn-primary" type="button" data-signup-next>Continuar</button>
-          </div>
         </form>
       </div>
     </section>

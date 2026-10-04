@@ -205,6 +205,8 @@ class OrganizationSignupForm(AddressForm, UserCreationForm):
         )
         self.fields["password1"].widget.attrs.setdefault("autocomplete", "new-password")
         self.fields["password2"].widget.attrs.setdefault("autocomplete", "new-password")
+        # As regras continuam no servidor; a interface mostra somente erros ativos.
+        self.fields["password1"].help_text = ""
         self.fields["password2"].help_text = ""
 
     def clean_email(self):
