@@ -1,15 +1,16 @@
 {% extends "bidxchange/account/base.html" %}
-{% load ui_forms %}
+{% load ui_forms static %}
 
 {% block title %}Equipe e permissões | BidXchange{% endblock %}
 
 {% block workspace_content %}
-  <header class="section-heading">
+  <div class="team-page">
+  <header class="section-heading team-page__heading">
     <div>
-      <p class="eyebrow">Organização</p>
       <h1>Equipe e acessos</h1>
       <p>{{ page_description }}</p>
     </div>
+    {% if active_membership %}<span class="team-access"><span>Seu acesso</span><strong>{{ workspace_privilege }}</strong></span>{% endif %}
   </header>
 
   {% if active_membership %}
@@ -25,25 +26,15 @@
       </form>
     {% endif %}
 
-    <section class="team-notice" aria-label="Seu nível de acesso">
-      <span class="badge status-badge--primary">{{ workspace_privilege }}</span>
-      {% if can_manage_team %}
-          <p>Como administrador, você pode convidar membros, definir cargos, desativar, reativar ou remover acessos.</p>
-      {% else %}
-        <p>Seu cargo é exibido aqui. Somente o administrador da organização pode alterar acessos.</p>
-      {% endif %}
-    </section>
-
     {% include "bidxchange/account/partials/team_role_guide.html" %}
 
     {% if can_manage_team %}
       <section class="team-management form-surface" aria-labelledby="add-member-title">
         <div class="team-management__intro">
           <div class="team-management__heading">
-            <p class="eyebrow">Administração</p>
             <h2 id="add-member-title">Convidar membro</h2>
           </div>
-          <p class="team-management__description">Informe um e-mail e escolha o cargo. Se a pessoa ainda não tiver conta, ela será criada com segurança durante o aceite.</p>
+          <p class="team-management__description">Um convite por e-mail. A pessoa cria ou usa sua conta ao aceitar.</p>
         </div>
         <form class="d-grid gap-3 team-add-form" method="post">
           {% csrf_token %}
@@ -52,10 +43,9 @@
           <div class="team-add-form__fields">
           {% for field in add_member_form %}
             <div class="field-group">
-              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              <div class="team-field-label"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{% if field.name == "role" %}<a class="team-role-help" href="#team-role-guide-title" data-team-guide-link aria-label="Consultar permissões dos cargos">Ajuda</a>{% endif %}</div>
               {{ field|bootstrap_field }}
               {% if field.help_text %}<small class="form-text mt-0" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
-              {% if field.name == "role" %}<a class="team-role-help" href="#team-role-guide-title">Entenda os cargos e permissões</a>{% endif %}
             </div>
           {% endfor %}
           </div>
@@ -67,135 +57,106 @@
         </form>
       </section>
 
-      {% if pending_invitations %}
-        <section class="data-surface team-data-surface" aria-labelledby="pending-invitations-title">
-          <div class="section-toolbar team-section-toolbar">
-            <div>
-              <p class="eyebrow">Aguardando aceite</p>
-              <h2 id="pending-invitations-title">Convites pendentes</h2>
-            </div>
-            <p class="team-section-toolbar__count">{{ pending_invitations|length }} convite{{ pending_invitations|pluralize:"s" }}</p>
-          </div>
-          <div class="table-responsive position-relative">
-            <table class="table table-hover align-middle mb-0">
-              <thead><tr><th scope="col">E-mail</th><th scope="col">Cargo</th><th scope="col">Enviado</th><th scope="col">Validade</th><th scope="col">Ações</th></tr></thead>
-              <tbody>
-                {% for invitation in pending_invitations %}
-                  <tr>
-                    <th scope="row">{{ invitation.email }}</th>
-                    <td>{{ invitation.role_label }}</td>
-                    <td>{{ invitation.sent_at|date:"d/m/Y H:i" }}</td>
-                    <td><span class="badge {% if invitation.expires_at > now %}status-badge--primary{% else %}status-badge--warning{% endif %}">{{ invitation.expires_at|date:"d/m/Y H:i" }}</span></td>
-                    <td>
-                      <div class="team-actions">
-                        <form method="post">
-                          {% csrf_token %}
-                          <input type="hidden" name="action" value="resend-invitation">
-                          <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
-                          <input type="hidden" name="invitation" value="{{ invitation.id }}">
-                          <button class="btn btn-link btn-sm" type="submit">Reenviar</button>
-                        </form>
-                        <form method="post" data-confirm-message="Cancelar este convite pendente? O link enviado deixará de funcionar.">
-                          {% csrf_token %}
-                          <input type="hidden" name="action" value="cancel-invitation">
-                          <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
-                          <input type="hidden" name="invitation" value="{{ invitation.id }}">
-                          <button class="btn btn-link btn-sm text-danger" type="submit">Cancelar</button>
-                        </form>
-                      </div>
-                    </td>
-                  </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      {% endif %}
+
     {% endif %}
 
     <section class="data-surface team-data-surface" aria-labelledby="members-title">
       <div class="section-toolbar team-section-toolbar">
-        <div>
-          <p class="eyebrow">{{ active_membership.organization }}</p>
-          <h2 id="members-title">Membros da equipe</h2>
-        </div>
-        <p class="team-section-toolbar__count">{{ team_members|length }} membro{{ team_members|pluralize:"s" }}</p>
+        <div><h2 id="members-title">Membros da equipe</h2><p class="team-section-description">{{ team_members|length }} membro{{ team_members|pluralize:"s" }} · {{ active_membership.organization }}</p></div>
+        <a class="team-role-help" href="#team-role-guide-title" data-team-guide-link>Cargos e permissões</a>
       </div>
-      <div class="table-responsive position-relative">
-        <table class="table table-hover align-middle mb-0">
-          <thead>
-            <tr>
-              <th scope="col">Membro</th>
-              {% if can_manage_team %}<th scope="col">E-mail</th>{% endif %}
-              <th scope="col">Cargo</th>
-              <th scope="col">Último acesso</th>
-              <th scope="col">Status</th>
-              {% if can_manage_team %}<th scope="col">Ações</th>{% endif %}
-            </tr>
-          </thead>
-          <tbody>
-            {% for membership in team_members %}
-              <tr>
-                <th scope="row"><strong>{{ membership.display_name|default:"-" }}</strong></th>
-                {% if can_manage_team %}<td>{{ membership.email|default:"-" }}</td>{% endif %}
-                <td>{{ membership.role_label }}</td>
-                <td>{% if membership.last_login %}{{ membership.last_login|date:"d/m/Y H:i" }}{% else %}-{% endif %}</td>
-                <td><span class="badge {% if membership.is_active %}status-badge--success{% else %}status-badge--warning{% endif %}">{% if membership.is_active %}Ativo{% else %}Desativado{% endif %}</span></td>
-                {% if can_manage_team %}
-                  <td>
-                    {% if membership.role == "OWNER" %}
-                      <span class="team-protected">Administrador principal</span>
-                    {% else %}
-                      <div class="team-actions">
+      <ul class="team-members">
+        {% for membership in team_members %}
+          <li class="team-member">
+            <div class="team-member__identity">
+              <span class="team-member__avatar" aria-hidden="true">{{ membership.display_name|default:"?"|slice:":1"|upper }}</span>
+              <div><strong>{{ membership.display_name|default:"Sem nome" }}</strong>{% if can_manage_team %}<span class="team-member__email">{{ membership.email|default:"-" }}</span>{% endif %}</div>
+            </div>
+            <div class="team-member__role"><span class="team-mobile-label">Cargo</span><span>{{ membership.role_label }}</span></div>
+            <div class="team-member__activity"><span class="team-mobile-label">Último acesso</span><span>{% if membership.last_login %}{{ membership.last_login|date:"d/m/Y H:i" }}{% else %}Ainda não acessou{% endif %}</span></div>
+            <span class="badge {% if membership.is_active %}status-badge--success{% else %}status-badge--warning{% endif %}">{% if membership.is_active %}Ativo{% else %}Desativado{% endif %}</span>
+            {% if can_manage_team %}
+              {% if membership.role == "OWNER" %}
+                <span class="team-protected">Acesso principal</span>
+              {% else %}
+                <details class="team-member__manage">
+                  <summary>Gerenciar<span class="visually-hidden"> {{ membership.display_name }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+                  <div class="team-member__controls">
+                    <form method="post" class="team-role-form">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="change-role">
+                      <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
+                      <input type="hidden" name="membership" value="{{ membership.id }}">
+                      <label for="role-{{ membership.id }}">Cargo de {{ membership.display_name }}</label>
+                      <select class="form-select form-select-sm" id="role-{{ membership.id }}" name="role" aria-describedby="team-role-scope">
+                        {% for value, label in manageable_roles %}<option value="{{ value }}" {% if value == membership.role %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                      </select>
+                      <button class="btn btn-outline-secondary btn-sm" type="submit">Salvar cargo</button>
+                    </form>
+                    <div class="team-member__access-actions">
+                      {% if membership.is_active %}
+                        <form method="post" data-confirm-message="Desativar o acesso deste membro à organização?">
+                          {% csrf_token %}<input type="hidden" name="action" value="deactivate"><input type="hidden" name="organization" value="{{ active_membership.organization_id }}"><input type="hidden" name="membership" value="{{ membership.id }}">
+                          <button class="btn btn-link btn-sm" type="submit">Desativar acesso</button>
+                        </form>
+                      {% else %}
                         <form method="post">
-                          {% csrf_token %}
-                          <input type="hidden" name="action" value="change-role">
-                          <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
-                          <input type="hidden" name="membership" value="{{ membership.id }}">
-                          <label class="visually-hidden" for="role-{{ membership.id }}">Cargo de {{ membership.display_name }}</label>
-                          <select class="form-select form-select-sm" id="role-{{ membership.id }}" name="role" aria-describedby="team-role-limit">
-                            {% for value, label in manageable_roles %}<option value="{{ value }}" {% if value == membership.role %}selected{% endif %}>{{ label }}</option>{% endfor %}
-                          </select>
-                          <a class="team-role-help" href="#team-role-guide-title">Entenda os cargos</a>
-                          <button class="btn btn-link btn-sm" type="submit">Salvar</button>
+                          {% csrf_token %}<input type="hidden" name="action" value="reactivate"><input type="hidden" name="organization" value="{{ active_membership.organization_id }}"><input type="hidden" name="membership" value="{{ membership.id }}">
+                          <button class="btn btn-link btn-sm" type="submit">Reativar acesso</button>
                         </form>
-                        {% if membership.is_active %}
-                          <form method="post" data-confirm-message="Desativar o acesso deste membro à organização?">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="deactivate">
-                            <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
-                            <input type="hidden" name="membership" value="{{ membership.id }}">
-                            <button class="btn btn-link btn-sm text-danger" type="submit">Desativar</button>
-                          </form>
-                        {% else %}
-                          <form method="post">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="reactivate">
-                            <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
-                            <input type="hidden" name="membership" value="{{ membership.id }}">
-                            <button class="btn btn-link btn-sm" type="submit">Reativar</button>
-                          </form>
-                        {% endif %}
-                        <form method="post" data-confirm-message="Remover este membro da equipe? A conta pessoal dele continuará ativa, mas perderá o acesso a esta organização.">
-                          {% csrf_token %}
-                          <input type="hidden" name="action" value="remove">
-                          <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
-                          <input type="hidden" name="membership" value="{{ membership.id }}">
-                          <button class="btn btn-link btn-sm text-danger" type="submit">Remover</button>
-                        </form>
-                      </div>
-                    {% endif %}
-                  </td>
-                {% endif %}
-              </tr>
-            {% empty %}
-              <tr><td colspan="{% if can_manage_team %}6{% else %}4{% endif %}">{% include "accounts/partials/empty_state.html" with empty_icon="people" empty_compact=True empty_title="Equipe ainda vazia" empty_message="Adicione pessoas para distribuir solicitações e aprovações." %}</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+                      {% endif %}
+                      <form method="post" data-confirm-message="Remover este membro da equipe? A conta pessoal dele continuará ativa, mas perderá o acesso a esta organização.">
+                        {% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="organization" value="{{ active_membership.organization_id }}"><input type="hidden" name="membership" value="{{ membership.id }}">
+                        <button class="btn btn-link btn-sm text-danger" type="submit">Remover da equipe</button>
+                      </form>
+                    </div>
+                  </div>
+                </details>
+              {% endif %}
+            {% endif %}
+          </li>
+        {% empty %}
+          <li>{% include "accounts/partials/empty_state.html" with empty_icon="people" empty_compact=True empty_title="Equipe ainda vazia" empty_message="Convide pessoas para distribuir solicitações e aprovações." %}</li>
+        {% endfor %}
+      </ul>
     </section>
+    {% if can_manage_team and pending_invitations %}
+      <section class="data-surface team-data-surface" aria-labelledby="pending-invitations-title">
+        <div class="section-toolbar team-section-toolbar">
+          <div><h2 id="pending-invitations-title">Convites pendentes</h2><p class="team-section-description">{{ pending_invitations|length }} convite{{ pending_invitations|pluralize:"s" }} aguardando aceite</p></div>
+        </div>
+        <ul class="team-invitation-list">
+          {% for invitation in pending_invitations %}
+            <li class="team-invitation">
+              <div class="team-invitation__identity"><strong>{{ invitation.email }}</strong><span>{{ invitation.role_label }}</span></div>
+              <div class="team-invitation__dates"><span>Enviado {{ invitation.sent_at|date:"d/m/Y" }}</span><span class="{% if invitation.expires_at > now %}team-invitation__valid{% else %}team-invitation__expired{% endif %}">{% if invitation.expires_at > now %}Válido até{% else %}Expirou em{% endif %} {{ invitation.expires_at|date:"d/m/Y H:i" }}</span></div>
+              <div class="team-actions">
+                <form method="post">
+                  {% csrf_token %}<input type="hidden" name="action" value="resend-invitation"><input type="hidden" name="organization" value="{{ active_membership.organization_id }}"><input type="hidden" name="invitation" value="{{ invitation.id }}">
+                  <button class="btn btn-link btn-sm" type="submit">Reenviar</button>
+                </form>
+                <form method="post" data-confirm-message="Cancelar este convite pendente? O link enviado deixará de funcionar.">
+                  {% csrf_token %}<input type="hidden" name="action" value="cancel-invitation"><input type="hidden" name="organization" value="{{ active_membership.organization_id }}"><input type="hidden" name="invitation" value="{{ invitation.id }}">
+                  <button class="btn btn-link btn-sm text-danger" type="submit">Cancelar</button>
+                </form>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
   {% else %}
     {% include "accounts/partials/empty_state.html" with empty_icon="people" empty_eyebrow="Equipe" empty_title="Nenhuma organização vinculada" empty_message="Quando sua conta for vinculada a uma organização, os acessos da equipe aparecerão aqui." %}
   {% endif %}
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+  {{ block.super }}
+  <script src="{% static 'bidxchange/js/team.js' %}" defer></script>
+{% endblock %}
+
+{% block extra_styles %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'bidxchange/css/team.css' %}">
 {% endblock %}

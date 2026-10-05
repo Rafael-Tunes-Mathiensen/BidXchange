@@ -502,55 +502,6 @@
   transition: opacity 160ms ease;
 }
 
-.team-role-guide {
-  margin-bottom: 1.5rem;
-  padding: 1rem;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  line-height: 1.6;
-}
-
-.team-role-guide > p {
-  margin: 0 0 0.5rem;
-}
-
-.team-role-guide summary {
-  padding-block: 0.5rem;
-  color: var(--ink);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.team-role-guide summary:focus-visible,
-.team-role-help:focus-visible {
-  outline: 2px solid var(--primary-dark);
-  outline-offset: 3px;
-}
-
-.team-role-guide details > p,
-.team-role-guide dl {
-  max-width: 72ch;
-  margin-block: 1rem 0;
-}
-
-.team-role-guide dt {
-  margin-top: 1rem;
-  font-weight: 700;
-}
-
-.team-role-guide dd {
-  margin: 0.25rem 0 0;
-}
-
-.team-role-help {
-  font-size: var(--text-small);
-  text-underline-offset: 0.2em;
-}
-
-.team-actions form:has(.team-role-help) {
-  flex-wrap: wrap;
-}
-
 .organization-switcher,
 .team-notice,
 .team-management {

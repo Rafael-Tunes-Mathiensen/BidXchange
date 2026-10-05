@@ -85,6 +85,9 @@ class TeamManagementTests(TestCase):
 
         self.assertContains(response, "Administrador da organização")
         self.assertContains(response, "Convidar membro")
+        self.assertContains(response, 'class="team-member__manage"', count=1)
+        self.assertContains(response, 'name="action" value="change-role"')
+        self.assertNotContains(response, "Somente o administrador")
 
     def test_invite_validation_feedback_uses_the_shared_row(self):
         self.client.force_login(self.owner)
@@ -107,7 +110,7 @@ class TeamManagementTests(TestCase):
         self.assertContains(
             response, 'aria-describedby="id_role_helptext id_role_error"'
         )
-        self.assertContains(response, "O que cada cargo pode fazer?")
+        self.assertContains(response, "Escolha o acesso certo para cada pessoa")
 
     def test_institution_role_help_is_available_before_inviting_or_changing_role(self):
         self.client.force_login(self.owner)
@@ -120,7 +123,7 @@ class TeamManagementTests(TestCase):
             response, "Escolhe a proposta vencedora, cria votações internas"
         )
         self.assertContains(response, "quando incluído como participante")
-        self.assertContains(response, 'aria-describedby="team-role-limit"')
+        self.assertContains(response, 'aria-describedby="team-role-scope"')
         self.assertContains(response, 'href="#team-role-guide-title"', count=2)
         self.assertNotContains(response, "Permissões neste fornecedor:")
 
@@ -142,10 +145,8 @@ class TeamManagementTests(TestCase):
 
         response = self.client.get(self.url)
 
-        self.assertContains(response, "O que cada cargo pode fazer?")
-        self.assertContains(
-            response, "Somente o administrador da organização pode gerenciar"
-        )
+        self.assertContains(response, "Escolha o acesso certo para cada pessoa")
+        self.assertContains(response, "Reúne as permissões de Solicitante e Aprovador")
         self.assertNotContains(response, "Enviar convite")
         self.assertNotContains(response, 'name="role"')
 

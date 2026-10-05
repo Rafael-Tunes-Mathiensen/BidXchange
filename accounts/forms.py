@@ -347,7 +347,7 @@ class TeamMemberAddForm(forms.Form):
     role = forms.ChoiceField(
         label="Cargo",
         choices=MANAGEABLE_ROLE_CHOICES,
-        help_text="Somente o administrador pode gerenciar a equipe e seus acessos.",
+        help_text="Define o que a pessoa pode fazer nesta organização.",
     )
 
     def __init__(self, *args, organization=None, **kwargs):
