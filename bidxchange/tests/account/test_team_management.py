@@ -85,6 +85,9 @@ class TeamManagementTests(TestCase):
 
         self.assertContains(response, "Administrador da organização")
         self.assertContains(response, "Convidar membro")
+        self.assertContains(response, 'class="team-member__manage"', count=1)
+        self.assertContains(response, 'name="action" value="change-role"')
+        self.assertNotContains(response, "Somente o administrador")
 
     def test_invite_validation_feedback_uses_the_shared_row(self):
         self.client.force_login(self.owner)
@@ -103,6 +106,49 @@ class TeamManagementTests(TestCase):
         self.assertContains(response, "team-add-form__feedback")
         self.assertContains(response, 'data-field-error-for="id_identifier"')
         self.assertContains(response, 'data-field-error-for="id_role"')
+        self.assertContains(response, 'id="id_role_helptext"')
+        self.assertContains(
+            response, 'aria-describedby="id_role_helptext id_role_error"'
+        )
+        self.assertContains(response, "Escolha o acesso certo para cada pessoa")
+
+    def test_institution_role_help_is_available_before_inviting_or_changing_role(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get(self.url)
+
+        self.assertContains(response, "Permissões nesta instituição:")
+        self.assertContains(response, "Cria, edita e encerra cotações da instituição.")
+        self.assertContains(
+            response, "Escolhe a proposta vencedora, cria votações internas"
+        )
+        self.assertContains(response, "quando incluído como participante")
+        self.assertContains(response, 'aria-describedby="team-role-scope"')
+        self.assertContains(response, 'href="#team-role-guide-title"', count=1)
+        self.assertNotContains(response, "Permissões neste fornecedor:")
+
+    def test_supplier_role_help_does_not_grant_institution_decisions(self):
+        self.organization.kind = Organization.Kind.SUPPLIER
+        self.organization.save(update_fields=["kind"])
+        self.client.force_login(self.owner)
+
+        response = self.client.get(reverse("supplier:team"))
+
+        self.assertContains(response, "Permissões neste fornecedor:")
+        self.assertContains(response, "Envia e atualiza propostas do fornecedor")
+        self.assertContains(response, "Não envia ou atualiza propostas;")
+        self.assertContains(response, "Não decide pela instituição.")
+        self.assertNotContains(response, "Permissões nesta instituição:")
+
+    def test_member_can_read_role_help_without_receiving_management_controls(self):
+        self.client.force_login(self.member)
+
+        response = self.client.get(self.url)
+
+        self.assertContains(response, "Escolha o acesso certo para cada pessoa")
+        self.assertContains(response, "Reúne as permissões de Solicitante e Aprovador")
+        self.assertNotContains(response, "Enviar convite")
+        self.assertNotContains(response, 'name="role"')
 
     def test_selected_organization_persists_across_workspace_pages(self):
         alternate_membership = OrganizationMembership.objects.create(

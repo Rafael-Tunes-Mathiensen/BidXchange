@@ -1,0 +1,29 @@
+<details class="team-role-guide" id="team-role-guide">
+  <summary id="team-role-guide-title">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4m0 3h.01"/></svg>
+    <span>Cargos e permissões<small>Escolha o acesso certo para cada pessoa</small></span>
+    <svg class="team-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </summary>
+  <div class="team-role-guide__content">
+    {% if active_membership.organization.kind == "INSTITUTION" %}
+      <p class="team-role-guide__context">Permissões nesta instituição:</p>
+      <dl>
+        <div><dt>Solicitante<span>Prepara a compra</span></dt><dd>Cria, edita e encerra cotações da instituição. Consulta e compara propostas.<small>Não escolhe a vencedora nem cria votações.</small></dd></div>
+        <div><dt>Aprovador<span>Decide a compra</span></dt><dd>Escolhe a proposta vencedora, cria votações internas e avalia fornecedores.<small>Não cria, edita ou encerra cotações.</small></dd></div>
+        <div><dt>Membro<span>Acompanha e participa</span></dt><dd>Consulta cotações e propostas. Pode votar quando incluído como participante.<small>Não gerencia cotações nem decide a vencedora.</small></dd></div>
+        <div><dt>Administrador da organização<span>Coordena a operação</span></dt><dd>Reúne as permissões de Solicitante e Aprovador e gerencia a equipe e seus acessos.</dd></div>
+      </dl>
+      <p class="team-role-guide__note">Qualquer cargo pode votar quando incluído como participante de uma votação aberta.</p>
+    {% else %}
+      <p class="team-role-guide__context">Permissões neste fornecedor:</p>
+      <dl>
+        <div><dt>Solicitante<span>Responde às demandas</span></dt><dd>Envia e atualiza propostas do fornecedor em cotações abertas.</dd></div>
+        <div><dt>Aprovador<span>Acompanha as ofertas</span></dt><dd>Consulta cotações e propostas do fornecedor.<small>Não envia ou atualiza propostas; seu acesso é de consulta.</small></dd></div>
+        <div><dt>Membro<span>Acompanha as ofertas</span></dt><dd>Consulta cotações e propostas do fornecedor.<small>Não envia ou atualiza propostas.</small></dd></div>
+        <div><dt>Administrador da organização<span>Coordena a operação</span></dt><dd>Envia e atualiza propostas do fornecedor e gerencia a equipe e seus acessos.</dd></div>
+      </dl>
+      <p class="team-role-guide__note">Nenhum cargo do fornecedor cria cotações, escolhe a vencedora ou cria votações internas. Não decide pela instituição.</p>
+    {% endif %}
+    <p id="team-role-scope" class="team-role-guide__note">Os cargos valem apenas para esta organização. O acesso principal não pode ser alterado.</p>
+  </div>
+</details>
