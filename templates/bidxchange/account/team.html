@@ -43,7 +43,7 @@
           <div class="team-add-form__fields">
           {% for field in add_member_form %}
             <div class="field-group">
-              <div class="team-field-label"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{% if field.name == "role" %}<a class="team-role-help" href="#team-role-guide-title" data-team-guide-link aria-label="Consultar permissões dos cargos">Ajuda</a>{% endif %}</div>
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
               {{ field|bootstrap_field }}
               {% if field.help_text %}<small class="form-text mt-0" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
             </div>

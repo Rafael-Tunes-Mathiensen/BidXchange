@@ -124,7 +124,7 @@ class TeamManagementTests(TestCase):
         )
         self.assertContains(response, "quando incluído como participante")
         self.assertContains(response, 'aria-describedby="team-role-scope"')
-        self.assertContains(response, 'href="#team-role-guide-title"', count=2)
+        self.assertContains(response, 'href="#team-role-guide-title"', count=1)
         self.assertNotContains(response, "Permissões neste fornecedor:")
 
     def test_supplier_role_help_does_not_grant_institution_decisions(self):
