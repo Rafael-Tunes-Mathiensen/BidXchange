@@ -1,0 +1,33 @@
+<div class="team-role-guide">
+  <p id="team-role-limit">Somente o administrador da organização pode gerenciar a equipe e seus acessos.</p>
+  <details>
+    <summary id="team-role-guide-title">O que cada cargo pode fazer?</summary>
+    {% if active_membership.organization.kind == "INSTITUTION" %}
+      <p>Permissões nesta instituição:</p>
+      <dl>
+        <dt>Solicitante</dt>
+        <dd>Cria, edita e encerra cotações da instituição. Pode consultar e comparar propostas, mas não escolher a vencedora nem criar votações.</dd>
+        <dt>Aprovador</dt>
+        <dd>Escolhe a proposta vencedora, cria votações internas e avalia fornecedores após a negociação. Não cria, edita ou encerra cotações.</dd>
+        <dt>Membro</dt>
+        <dd>Consulta cotações e propostas e pode votar quando incluído como participante de uma votação aberta. Não pode gerenciar cotações, criar votações ou escolher a proposta vencedora.</dd>
+        <dt>Administrador da organização</dt>
+        <dd>Reúne as permissões de Solicitante e Aprovador. Também convida pessoas, altera cargos e desativa, reativa ou remove acessos.</dd>
+      </dl>
+      <p>Qualquer cargo pode votar quando incluído como participante de uma votação aberta.</p>
+    {% else %}
+      <p>Permissões neste fornecedor:</p>
+      <dl>
+        <dt>Solicitante</dt>
+        <dd>Envia e atualiza propostas do fornecedor em cotações abertas. Não cria cotações, escolhe a proposta vencedora ou cria votações internas da instituição.</dd>
+        <dt>Aprovador</dt>
+        <dd>Consulta cotações e propostas do fornecedor. Não envia ou atualiza propostas; a escolha da vencedora e as votações internas pertencem à instituição.</dd>
+        <dt>Membro</dt>
+        <dd>Consulta cotações e propostas do fornecedor. Não envia ou atualiza propostas nem decide pela instituição.</dd>
+        <dt>Administrador da organização</dt>
+        <dd>Pode enviar e atualizar propostas do fornecedor e gerenciar sua equipe: convidar pessoas, alterar cargos e desativar, reativar ou remover acessos. Não decide pela instituição.</dd>
+      </dl>
+    {% endif %}
+    <p>Os cargos valem apenas para esta organização. O cargo do administrador principal não pode ser alterado nesta tela.</p>
+  </details>
+</div>

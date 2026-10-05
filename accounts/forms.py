@@ -344,7 +344,11 @@ class TeamMemberAddForm(forms.Form):
         max_length=TeamInvitation._meta.get_field("email").max_length,
         help_text="Enviaremos um convite seguro para este endereço.",
     )
-    role = forms.ChoiceField(label="Cargo", choices=MANAGEABLE_ROLE_CHOICES)
+    role = forms.ChoiceField(
+        label="Cargo",
+        choices=MANAGEABLE_ROLE_CHOICES,
+        help_text="Somente o administrador pode gerenciar a equipe e seus acessos.",
+    )
 
     def __init__(self, *args, organization=None, **kwargs):
         super().__init__(*args, **kwargs)

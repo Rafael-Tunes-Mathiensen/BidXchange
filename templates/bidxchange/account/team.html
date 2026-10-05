@@ -34,6 +34,8 @@
       {% endif %}
     </section>
 
+    {% include "bidxchange/account/partials/team_role_guide.html" %}
+
     {% if can_manage_team %}
       <section class="team-management form-surface" aria-labelledby="add-member-title">
         <div class="team-management__intro">
@@ -53,6 +55,7 @@
               <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
               {{ field|bootstrap_field }}
               {% if field.help_text %}<small class="form-text mt-0" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+              {% if field.name == "role" %}<a class="team-role-help" href="#team-role-guide-title">Entenda os cargos e permissões</a>{% endif %}
             </div>
           {% endfor %}
           </div>
@@ -150,9 +153,10 @@
                           <input type="hidden" name="organization" value="{{ active_membership.organization_id }}">
                           <input type="hidden" name="membership" value="{{ membership.id }}">
                           <label class="visually-hidden" for="role-{{ membership.id }}">Cargo de {{ membership.display_name }}</label>
-                          <select class="form-select form-select-sm" id="role-{{ membership.id }}" name="role">
+                          <select class="form-select form-select-sm" id="role-{{ membership.id }}" name="role" aria-describedby="team-role-limit">
                             {% for value, label in manageable_roles %}<option value="{{ value }}" {% if value == membership.role %}selected{% endif %}>{{ label }}</option>{% endfor %}
                           </select>
+                          <a class="team-role-help" href="#team-role-guide-title">Entenda os cargos</a>
                           <button class="btn btn-link btn-sm" type="submit">Salvar</button>
                         </form>
                         {% if membership.is_active %}
