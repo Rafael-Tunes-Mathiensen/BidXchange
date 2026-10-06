@@ -189,7 +189,10 @@ class PollCreateView(WorkspaceView):
                 "poll_form": getattr(
                     self,
                     "poll_form",
-                    PollForm(organization=self.membership.organization),
+                    PollForm(
+                        organization=self.membership.organization,
+                        initial={"title": self.quote.title},
+                    ),
                 ),
             }
         )
