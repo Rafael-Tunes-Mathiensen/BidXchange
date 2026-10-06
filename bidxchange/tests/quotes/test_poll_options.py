@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Organization, OrganizationMembership
@@ -99,6 +100,82 @@ class PollOptionTests(TestCase):
             participants=[self.membership],
             actor=self.user,
         )
+
+    def test_new_poll_suggests_the_selected_quote_title(self):
+        self.client.force_login(self.user)
+        other_quote = Quote.objects.get(pk=self.quote.pk)
+        other_quote.pk = None
+        other_quote.title = "Outra cotação: notebooks e acessórios"
+        other_quote.save()
+        Proposal.objects.create(
+            quote=other_quote,
+            supplier=self.first_supplier,
+            submitted_by=self.user,
+            amount="100.00",
+            delivery_date=other_quote.delivery_deadline,
+            payment_terms="30 dias",
+            issues_tax_document=True,
+        )
+
+        for quote in (self.quote, other_quote):
+            with self.subTest(quote=quote.title):
+                response = self.client.get(
+                    reverse("institution:poll-create", kwargs={"quote_id": quote.pk})
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    response.context["poll_form"]["title"].value(), quote.title
+                )
+                self.assertContains(response, f'value="{quote.title}"')
+        self.assertFalse(InternalPoll.objects.exists())
+
+    def test_poll_saves_edited_title_without_changing_quote(self):
+        self.client.force_login(self.user)
+        original_title = self.quote.title
+        response = self.client.post(
+            reverse("institution:poll-create", kwargs={"quote_id": self.quote.pk}),
+            {
+                "title": "Análise técnica das propostas",
+                "description": "Decisão da equipe.",
+                "closes_at": (timezone.localtime() + timedelta(days=1)).strftime(
+                    "%Y-%m-%dT%H:%M"
+                ),
+                "participants": [str(self.membership.pk)],
+            },
+        )
+
+        poll = InternalPoll.objects.get(quote=self.quote)
+        self.assertRedirects(
+            response,
+            reverse("institution:poll-detail", kwargs={"poll_id": poll.pk}),
+        )
+        self.assertEqual(poll.title, "Análise técnica das propostas")
+        self.quote.refresh_from_db()
+        self.assertEqual(self.quote.title, original_title)
+
+    def test_invalid_poll_preserves_submitted_title_including_blank(self):
+        self.client.force_login(self.user)
+        for title in ("Título editado pelo usuário", ""):
+            with self.subTest(title=title):
+                response = self.client.post(
+                    reverse(
+                        "institution:poll-create", kwargs={"quote_id": self.quote.pk}
+                    ),
+                    {
+                        "title": title,
+                        "closes_at": "2020-01-01T10:00",
+                        "participants": [str(self.membership.pk)],
+                    },
+                )
+
+                self.assertEqual(response.status_code, 200)
+                form = response.context["poll_form"]
+                self.assertEqual(form["title"].value(), title)
+                self.assertIn("closes_at", form.errors)
+                if not title:
+                    self.assertIn("title", form.errors)
+        self.assertFalse(InternalPoll.objects.exists())
 
     def test_homonymous_suppliers_create_distinct_poll_options(self):
         poll = self.create_poll()
