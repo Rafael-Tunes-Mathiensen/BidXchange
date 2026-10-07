@@ -168,6 +168,12 @@ class DeploymentSettingsTests(SimpleTestCase):
             project_config["tool"]["vercel"]["entrypoint"],
             "config.asgi:application",
         )
+        requirements = {
+            line
+            for line in (BASE_DIR / "requirements.txt").read_text().splitlines()
+            if line and not line.startswith("#")
+        }
+        self.assertEqual(set(project_config["project"]["dependencies"]), requirements)
 
     def test_vercel_build_command_respects_schema_limit(self):
         vercel_config = json.loads((BASE_DIR / "vercel.json").read_text())

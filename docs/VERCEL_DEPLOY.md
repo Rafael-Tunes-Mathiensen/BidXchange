@@ -10,6 +10,8 @@ WhiteNoise por trás da infraestrutura da Vercel. Não use
 O `requirements.txt` da raiz deve incluir `channels-redis`, usado pelo channel
 layer quando `ENABLE_REALTIME=true`. Sem essa dependência, a publicação de
 eventos após o commit pode retornar HTTP 500 mesmo depois de salvar a cotação.
+O `pyproject.toml` também declara as dependências de produção para o resolvedor
+`uv` da Vercel; mantenha suas versões iguais às de `requirements.txt`.
 
 ## 1. Banco de dados
 
