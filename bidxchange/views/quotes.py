@@ -57,7 +57,7 @@ class QuoteListView(WorkspaceView):
                     quote.title,
                     quote.category.name,
                     timezone.localtime(quote.closes_at).strftime("%d/%m/%Y %H:%M"),
-                    format_brl(quote.best_amount),
+                    format_brl(quote_selector.get_best_eligible_amount(quote)),
                 ),
                 "status": quote.get_status_display(),
                 "tone": "primary" if quote.is_accepting_proposals else "neutral",

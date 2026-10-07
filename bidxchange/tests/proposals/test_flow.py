@@ -292,7 +292,7 @@ class MarketplaceFlowTests(TestCase):
         )
         snapshot = selection_event.metadata["decision_snapshot"]
         self.assertEqual(snapshot["algorithm"], "weighted_comparison_v2")
-        self.assertEqual(snapshot["scope"], "personal_analysis")
+        self.assertEqual(snapshot["scope"], "quote_criteria")
         self.assertEqual(snapshot["selected_proposal_id"], str(proposal.pk))
         self.assertEqual(snapshot["selected_position"], 1)
         self.assertEqual(snapshot["criteria"]["weights"]["invoice"], 3)

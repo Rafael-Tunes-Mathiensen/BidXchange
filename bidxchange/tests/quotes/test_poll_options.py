@@ -221,6 +221,8 @@ class PollOptionConstraintMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         self.latest_migrations = executor.loader.graph.leaf_nodes()
         executor.migrate(self.migrate_from)
+        # Campos adicionados depois de 0005 ainda não existem no banco.
+        self.historical_apps = executor.loader.project_state(self.migrate_from).apps
 
     def tearDown(self):
         MigrationExecutor(connection).migrate(self.latest_migrations)
@@ -258,10 +260,11 @@ class PollOptionConstraintMigrationTests(TransactionTestCase):
             slug="categoria-da-migration",
         )
         now = timezone.now()
-        quote = Quote.objects.create(
-            institution=institution,
-            category=category,
-            created_by=user,
+        HistoricalQuote = self.historical_apps.get_model("bidxchange", "Quote")
+        quote = HistoricalQuote.objects.create(
+            institution_id=institution.pk,
+            category_id=category.pk,
+            created_by_id=user.pk,
             title="Cotação legada",
             description="Dados já existentes antes da migration.",
             quantity=Decimal("1.000"),
@@ -272,7 +275,7 @@ class PollOptionConstraintMigrationTests(TransactionTestCase):
             status=Quote.Status.OPEN,
         )
         proposal = Proposal.objects.create(
-            quote=quote,
+            quote_id=quote.pk,
             supplier=supplier,
             submitted_by=user,
             amount="100.00",
@@ -281,7 +284,7 @@ class PollOptionConstraintMigrationTests(TransactionTestCase):
             issues_tax_document=True,
         )
         poll = InternalPoll.objects.create(
-            quote=quote,
+            quote_id=quote.pk,
             created_by=user,
             title="Votação legada",
             description="Preservação de votos.",

@@ -1,6 +1,6 @@
 """Consultas reutilizáveis do domínio de cotações."""
 
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Prefetch
 from django.utils import timezone
 
 from accounts.models import Organization
@@ -13,7 +13,10 @@ from bidxchange.models import (
     Proposal,
     Quote,
 )
-from bidxchange.services.proposals import get_best_eligible_proposal
+from bidxchange.services.proposals import (
+    get_best_eligible_proposal,
+    quote_decision_preferences,
+)
 
 
 def favorite_suppliers_for(institution):
@@ -46,15 +49,30 @@ def list_quotes_for_membership(membership):
             closes_at__gt=timezone.now(),
             institution__is_active=True,
         )
-    quotes = quotes.select_related("category", "institution").order_by(
-        "-created_at", "-pk"
-    )
-    for quote in quotes:
-        best_proposal = get_best_eligible_proposal(
-            proposals=list(quote.proposals.filter(status=Proposal.Status.ACTIVE))
+    return (
+        quotes.select_related("category", "institution")
+        .prefetch_related(
+            Prefetch(
+                "proposals",
+                queryset=Proposal.objects.filter(status=Proposal.Status.ACTIVE),
+                to_attr="active_proposals",
+            )
         )
-        quote.best_amount = best_proposal.amount if best_proposal else None
-    return quotes
+        .order_by("-created_at", "-pk")
+    )
+
+
+def get_best_eligible_amount(quote):
+    """Valor da melhor proposta ativa segundo os critérios salvos na cotação."""
+
+    proposals = getattr(quote, "active_proposals", None)
+    if proposals is None:
+        proposals = quote.proposals.filter(status=Proposal.Status.ACTIVE)
+    best_proposal = get_best_eligible_proposal(
+        proposals=proposals,
+        preferences=quote_decision_preferences(quote),
+    )
+    return best_proposal.amount if best_proposal else None
 
 
 def get_quote_for_membership(*, quote_id, membership):
@@ -79,7 +97,10 @@ def get_quote_for_membership(*, quote_id, membership):
 
 def get_quote_detail_state(*, quote, organization):
     active_proposals = list(quote.proposals.filter(status=Proposal.Status.ACTIVE))
-    best_proposal = get_best_eligible_proposal(proposals=active_proposals)
+    best_proposal = get_best_eligible_proposal(
+        proposals=active_proposals,
+        preferences=quote_decision_preferences(quote),
+    )
     metrics = {
         "active_proposal_count": len(active_proposals),
         "best_amount": best_proposal.amount if best_proposal else None,

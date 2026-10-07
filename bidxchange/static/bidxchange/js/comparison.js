@@ -5,7 +5,9 @@
   if (!dataElement) return;
 
   const proposals = JSON.parse(dataElement.textContent);
-  const storageKey = `bidxchange:comparison:v2:${window.location.pathname}`;
+  const preferencesElement = document.querySelector("#proposal-decision-preferences");
+  const criteriaSection = document.querySelector("[data-criteria-url]");
+  const canEditCriteria = Boolean(criteriaSection?.hasAttribute("data-can-edit-criteria"));
   const defaults = {
     version: 2,
     weights: { invoice: 3, price: 2, delivery: 1 },
@@ -80,7 +82,7 @@
   };
   const loadPreferences = () => {
     try {
-      const stored = JSON.parse(localStorage.getItem(storageKey));
+      const stored = JSON.parse(preferencesElement?.textContent ?? "null");
       if (stored?.version !== 2) return defaults;
       return {
         version: 2,
@@ -91,11 +93,50 @@
       return defaults;
     }
   };
+  let saveSequence = 0;
+  let saveQueue = Promise.resolve();
   const savePreferences = (preferences) => {
+    if (!canEditCriteria || !criteriaSection) return saveQueue;
+    const sequence = ++saveSequence;
+    // Envios em fila evitam que uma resposta antiga sobrescreva critérios novos.
+    saveQueue = saveQueue.then(() => sendPreferences(preferences, sequence));
+    return saveQueue;
+  };
+  const sendPreferences = async (preferences, sequence) => {
+    setPreferenceStatus("Salvando critérios…", "Aplicando à melhor proposta da cotação.", false);
     try {
-      localStorage.setItem(storageKey, JSON.stringify(preferences));
+      const response = await fetch(criteriaSection.dataset.criteriaUrl, {
+        method: "POST",
+        body: JSON.stringify(preferences),
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          "X-CSRFToken": criteriaSection.dataset.csrfToken ?? "",
+        },
+        credentials: "same-origin",
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (sequence !== saveSequence) return;
+      if (!response.ok || !payload.ok) {
+        setPreferenceStatus(
+          "Critérios não salvos",
+          payload.error ??
+            "Não foi possível salvar agora. Revise os critérios e tente novamente.",
+          false,
+        );
+        return;
+      }
+      setPreferenceStatus(
+        `Critérios salvos às ${timeFormatter.format(new Date())}`,
+        "Valem para a melhor proposta nas telas da instituição e dos fornecedores.",
+      );
     } catch {
-      // A comparação permanece funcional sem armazenamento local.
+      if (sequence !== saveSequence) return;
+      setPreferenceStatus(
+        "Critérios não salvos",
+        "Verifique a conexão e altere um critério para tentar novamente.",
+        false,
+      );
     }
   };
 
@@ -123,17 +164,18 @@
     });
   };
 
-  const updatePreferenceStatus = () => {
+  function setPreferenceStatus(labelText, detailText, confirmed = true) {
     const status = document.querySelector("[data-preference-status]");
     const label = status?.querySelector("[data-preference-status-label]");
     const detail = status?.querySelector("[data-preference-status-detail]");
     if (!status || !label || !detail) return;
-    label.textContent = `Análise atualizada às ${timeFormatter.format(new Date())}`;
-    detail.textContent =
-      "Salva somente neste navegador; um retrato será registrado ao selecionar.";
+    label.textContent = labelText;
+    detail.textContent = detailText;
     status.classList.remove("is-confirmed");
-    window.requestAnimationFrame(() => status.classList.add("is-confirmed"));
-  };
+    if (confirmed) {
+      window.requestAnimationFrame(() => status.classList.add("is-confirmed"));
+    }
+  }
 
   const animateReordering = (positions) => {
     if (!positions || reducedMotion.matches) return;
@@ -327,7 +369,6 @@
           )
         : null;
     const preferences = readPreferences();
-    savePreferences(preferences);
     updateConstraintStates(preferences);
     const activeCriteria = Object.keys(preferences.weights).filter(
       (criterion) => preferences.weights[criterion] > 0,
@@ -471,7 +512,7 @@
     reorderColumns(ranking);
     highlightMatrix(ranking, preferences);
     animateReordering(previousPositions);
-    if (userAction) updatePreferenceStatus();
+    if (userAction) savePreferences(preferences);
     const leaderId = hasWeights && firstEligible ? firstEligible.proposal.id : null;
     if (
       userAction &&
@@ -502,7 +543,7 @@
         updateRanking({ userAction: true, animate: true }),
       ),
     );
-  controls.maxAmount?.addEventListener("input", updateRanking);
+  controls.maxAmount?.addEventListener("input", () => updateRanking());
   document.querySelector("[data-reset-ranking]")?.addEventListener("click", () => {
     applyPreferences(defaults);
     updateRanking({ userAction: true, animate: true });
@@ -540,7 +581,7 @@
       const criteriaText = dialog.querySelector("[data-confirm-criteria]");
       if (criteriaText) {
         const sentence = criteriaSentence(criteria) || "Nenhum peso ou limite definido";
-        criteriaText.textContent = `${sentence}. Um retrato desta análise pessoal, o ranking recalculado no servidor, seu usuário e o horário serão registrados no histórico.`;
+        criteriaText.textContent = `${sentence}. Os critérios da cotação, o ranking recalculado no servidor, seu usuário e o horário serão registrados no histórico.`;
       }
       const decisionContext = confirmForm.querySelector("[data-decision-context]");
       if (decisionContext) decisionContext.value = JSON.stringify(criteria);

@@ -14,7 +14,10 @@ from accounts.membership import get_active_membership
 from accounts.models import Organization, OrganizationMembership
 from bidxchange.forms.proposals import ProposalForm
 from bidxchange.models import Proposal, Quote
-from bidxchange.policies.proposals import can_submit_proposal
+from bidxchange.policies.proposals import (
+    can_configure_decision_criteria,
+    can_submit_proposal,
+)
 from bidxchange.presentation import format_brl, format_proposal_count
 from bidxchange.routing import workspace_reverse
 from bidxchange.selectors import proposals as proposal_selector
@@ -266,6 +269,10 @@ class ProposalCompareView(WorkspaceView):
                 OrganizationMembership.Role.APPROVER,
             }
         )
+        can_edit_criteria = bool(
+            self.quote.status == Quote.Status.OPEN
+            and can_configure_decision_criteria(self.membership, self.quote)
+        )
         proposal_count = len(proposals)
         proposal_count_label = format_proposal_count(proposal_count)
         proposal_state = "atual" if proposal_count == 1 else "atuais"
@@ -278,6 +285,14 @@ class ProposalCompareView(WorkspaceView):
                     f"{self.quote.title} · {proposal_count_label} {proposal_state}."
                 ),
                 "can_select": can_select,
+                "decision_preferences": proposal_service.quote_decision_preferences(
+                    self.quote
+                ),
+                "can_edit_criteria": can_edit_criteria,
+                "criteria_url": self.workspace_reverse(
+                    "proposal-criteria",
+                    kwargs={"quote_id": self.quote.pk},
+                ),
                 "poll_create_url": self.workspace_reverse(
                     "poll-create",
                     kwargs={"quote_id": self.quote.pk},
@@ -285,6 +300,50 @@ class ProposalCompareView(WorkspaceView):
             }
         )
         return context
+
+
+class ProposalCriteriaView(LoginRequiredMixin, View):
+    """Salve os critérios de escolha da instituição para a cotação."""
+
+    def post(self, request, quote_id):
+        membership = get_active_membership(request)
+        if (
+            not membership
+            or membership.organization.kind != Organization.Kind.INSTITUTION
+        ):
+            raise PermissionDenied
+        try:
+            quote = proposal_selector.get_quote_for_comparison(
+                quote_id=quote_id,
+                institution=membership.organization,
+            )
+        except Quote.DoesNotExist as exc:
+            raise Http404 from exc
+        if not can_configure_decision_criteria(membership, quote):
+            raise PermissionDenied
+        try:
+            preferences = json.loads(request.body or b"null")
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return JsonResponse(
+                {"ok": False, "error": "Os critérios da comparação são inválidos."},
+                status=400,
+            )
+        try:
+            quote = proposal_service.save_quote_decision_preferences(
+                quote_id=quote.pk,
+                institution=membership.organization,
+                actor=request.user,
+                preferences=preferences,
+                ip_address=request.META.get("REMOTE_ADDR") or None,
+            )
+        except ValueError as exc:
+            return JsonResponse({"ok": False, "error": str(exc)}, status=400)
+        return JsonResponse(
+            {
+                "ok": True,
+                "preferences": proposal_service.quote_decision_preferences(quote),
+            }
+        )
 
 
 class ProposalSelectView(LoginRequiredMixin, View):
