@@ -4,13 +4,18 @@ import json
 import os
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
+from unittest.mock import patch
 
 from django.test import SimpleTestCase
+
+from scripts import vercel_build
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 SETTINGS_ENV_KEYS = {
     "DATABASE_URL",
+    "DATABASE_MIGRATION_URL",
     "DJANGO_ALLOWED_HOSTS",
     "DJANGO_CSRF_TRUSTED_ORIGINS",
     "DJANGO_ENV",
@@ -32,6 +37,10 @@ print(json.dumps({
     "allowed_hosts": settings.ALLOWED_HOSTS,
     "csrf_trusted_origins": getattr(settings, "CSRF_TRUSTED_ORIGINS", []),
     "debug": settings.DEBUG,
+    "conn_max_age": settings.DATABASES["default"]["CONN_MAX_AGE"],
+    "disable_server_side_cursors": settings.DATABASES["default"].get(
+        "DISABLE_SERVER_SIDE_CURSORS", False
+    ),
     "enable_realtime": settings.ENABLE_REALTIME,
     "environment": settings.ENVIRONMENT,
     "is_deployment": settings.IS_DEPLOYMENT,
@@ -103,6 +112,8 @@ class DeploymentSettingsTests(SimpleTestCase):
                 self.assertTrue(settings_values["is_deployment"])
                 self.assertFalse(settings_values["debug"])
                 self.assertFalse(settings_values["enable_realtime"])
+                self.assertEqual(settings_values["conn_max_age"], 0)
+                self.assertTrue(settings_values["disable_server_side_cursors"])
                 self.assertEqual(
                     settings_values["allowed_hosts"], [f"{name}.example.test"]
                 )
@@ -147,13 +158,69 @@ class DeploymentSettingsTests(SimpleTestCase):
         self.assertFalse(settings_values["is_deployment"])
         self.assertTrue(settings_values["debug"])
         self.assertTrue(settings_values["enable_realtime"])
+        self.assertEqual(settings_values["conn_max_age"], 0)
+        self.assertFalse(settings_values["disable_server_side_cursors"])
 
-    def test_vercel_build_runs_migrations_for_preview(self):
+    def test_vercel_entrypoint_is_explicitly_asgi(self):
+        project_config = tomllib.loads((BASE_DIR / "pyproject.toml").read_text())
+
+        self.assertEqual(
+            project_config["tool"]["vercel"]["entrypoint"],
+            "config.asgi:application",
+        )
+        requirements = {
+            line
+            for line in (BASE_DIR / "requirements.txt").read_text().splitlines()
+            if line and not line.startswith("#")
+        }
+        self.assertEqual(set(project_config["project"]["dependencies"]), requirements)
+
+    def test_vercel_build_command_respects_schema_limit(self):
         vercel_config = json.loads((BASE_DIR / "vercel.json").read_text())
         build_command = vercel_config["buildCommand"]
 
-        self.assertIn('"$VERCEL_ENV" = "preview"', build_command)
-        self.assertIn("python manage.py migrate --noinput", build_command)
+        self.assertEqual(build_command, "python scripts/vercel_build.py")
+        self.assertLessEqual(len(build_command), 256)
+
+    def test_vercel_build_uses_direct_connection_for_production(self):
+        environment = {
+            "VERCEL_ENV": "production",
+            "DATABASE_URL": "postgresql://pooled.example.test/app",
+            "DATABASE_MIGRATION_URL": "postgresql://direct.example.test/app",
+        }
+        with patch.dict(os.environ, environment, clear=True):
+            with patch.object(vercel_build.subprocess, "run") as runner:
+                vercel_build.main()
+
+        self.assertEqual(
+            [invocation.args[0][2] for invocation in runner.call_args_list],
+            ["check_release_data", "migrate", "collectstatic"],
+        )
+        for invocation in runner.call_args_list:
+            self.assertEqual(
+                invocation.kwargs["env"]["DATABASE_URL"],
+                environment["DATABASE_MIGRATION_URL"],
+            )
+            self.assertTrue(invocation.kwargs["check"])
+
+    def test_vercel_build_preview_falls_back_to_runtime_connection(self):
+        environment = {
+            "VERCEL_ENV": "preview",
+            "DATABASE_URL": "postgresql://pooled.example.test/app",
+        }
+        with patch.dict(os.environ, environment, clear=True):
+            with patch.object(vercel_build.subprocess, "run") as runner:
+                vercel_build.main()
+
+        self.assertEqual(
+            [invocation.args[0][2] for invocation in runner.call_args_list],
+            ["migrate", "collectstatic"],
+        )
+        for invocation in runner.call_args_list:
+            self.assertEqual(
+                invocation.kwargs["env"]["DATABASE_URL"],
+                environment["DATABASE_URL"],
+            )
 
     def test_production_requirements_include_redis_channel_layer(self):
         for requirements_file in (
