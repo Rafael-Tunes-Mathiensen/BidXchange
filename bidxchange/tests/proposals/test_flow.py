@@ -86,6 +86,86 @@ class MarketplaceFlowTests(TestCase):
         )
         self.assertContains(response, 'data-field-error-for="id_closes_at"')
 
+    def test_quote_detail_prefers_eligible_offer_over_lower_price(self):
+        now = timezone.localtime()
+        self.client.force_login(self.institution_user)
+        quote_response = self.client.post(
+            reverse("institution:quote-create"),
+            {
+                "title": "Cotação de componentes",
+                "category": str(self.category.pk),
+                "description": "Componentes para laboratório.",
+                "quantity": "5",
+                "unit": "kits",
+                "urgency": Quote.Urgency.NORMAL,
+                "closes_at": (now + timedelta(days=3)).strftime("%Y-%m-%dT%H:%M"),
+                "delivery_deadline": (now + timedelta(days=8)).strftime("%Y-%m-%d"),
+                "action": "publish",
+            },
+        )
+        quote = Quote.objects.get(title="Cotação de componentes")
+        self.assertRedirects(
+            quote_response,
+            reverse("institution:quote-detail", kwargs={"quote_id": quote.pk}),
+        )
+
+        second_supplier_user = get_user_model().objects.create_user(
+            email="supplier-second@example.com",
+            full_name="Supplier Second",
+            password="Strong-Local-Password-2026!",
+        )
+        second_supplier = Organization.objects.create(
+            kind=Organization.Kind.SUPPLIER,
+            legal_name="Fornecedor Segundo",
+            cnpj="12034196000131",
+            email="supplier-second@example.com",
+            address="Rua Fornecedor, 99",
+        )
+        OrganizationMembership.objects.create(
+            organization=second_supplier,
+            user=second_supplier_user,
+            role=OrganizationMembership.Role.OWNER,
+        )
+
+        self.client.force_login(self.supplier_user)
+        self.client.post(
+            reverse("supplier:proposal-submit", kwargs={"quote_id": quote.pk}),
+            {
+                "amount": "100.00",
+                "delivery_date": (now + timedelta(days=6)).strftime("%Y-%m-%d"),
+                "payment_terms": "30 dias",
+                "brand": "Prestígio",
+                "notes": "Entrega rápida.",
+                "issues_tax_document": "on",
+            },
+        )
+
+        self.client.force_login(second_supplier_user)
+        self.client.post(
+            reverse("supplier:proposal-submit", kwargs={"quote_id": quote.pk}),
+            {
+                "amount": "99.00",
+                "delivery_date": (now + timedelta(days=6)).strftime("%Y-%m-%d"),
+                "payment_terms": "30 dias",
+                "brand": "Custo Baixo",
+                "notes": "Sem emissão fiscal.",
+            },
+        )
+
+        self.client.force_login(self.institution_user)
+        response = self.client.get(
+            reverse("institution:quote-detail", kwargs={"quote_id": quote.pk})
+        )
+        self.assertContains(response, "R$ 100,00")
+        self.assertNotContains(response, "R$ 99,00")
+
+        self.client.force_login(self.supplier_user)
+        supplier_response = self.client.get(
+            reverse("supplier:quote-detail", kwargs={"quote_id": quote.pk})
+        )
+        self.assertContains(supplier_response, "R$ 100,00")
+        self.assertNotContains(supplier_response, "R$ 99,00")
+
     def test_quote_proposal_selection_and_chat_flow(self):
         now = timezone.localtime()
         self.client.force_login(self.institution_user)

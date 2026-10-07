@@ -1,6 +1,6 @@
 """Consultas reutilizáveis do domínio de cotações."""
 
-from django.db.models import Avg, Count, Min, Q
+from django.db.models import Avg, Count
 from django.utils import timezone
 
 from accounts.models import Organization
@@ -13,6 +13,7 @@ from bidxchange.models import (
     Proposal,
     Quote,
 )
+from bidxchange.services.proposals import get_best_eligible_proposal
 
 
 def favorite_suppliers_for(institution):
@@ -45,16 +46,15 @@ def list_quotes_for_membership(membership):
             closes_at__gt=timezone.now(),
             institution__is_active=True,
         )
-    return (
-        quotes.select_related("category", "institution")
-        .annotate(
-            best_amount=Min(
-                "proposals__amount",
-                filter=Q(proposals__status=Proposal.Status.ACTIVE),
-            )
-        )
-        .order_by("-created_at", "-pk")
+    quotes = quotes.select_related("category", "institution").order_by(
+        "-created_at", "-pk"
     )
+    for quote in quotes:
+        best_proposal = get_best_eligible_proposal(
+            proposals=list(quote.proposals.filter(status=Proposal.Status.ACTIVE))
+        )
+        quote.best_amount = best_proposal.amount if best_proposal else None
+    return quotes
 
 
 def get_quote_for_membership(*, quote_id, membership):
@@ -78,15 +78,23 @@ def get_quote_for_membership(*, quote_id, membership):
 
 
 def get_quote_detail_state(*, quote, organization):
-    active_proposals = quote.proposals.filter(status=Proposal.Status.ACTIVE)
-    metrics = active_proposals.aggregate(
-        active_proposal_count=Count("pk"),
-        best_amount=Min("amount"),
-    )
+    active_proposals = list(quote.proposals.filter(status=Proposal.Status.ACTIVE))
+    best_proposal = get_best_eligible_proposal(proposals=active_proposals)
+    metrics = {
+        "active_proposal_count": len(active_proposals),
+        "best_amount": best_proposal.amount if best_proposal else None,
+    }
     return {
         **metrics,
         "has_active_proposals": metrics["active_proposal_count"] > 0,
-        "current_proposal": active_proposals.filter(supplier=organization).first(),
+        "current_proposal": next(
+            (
+                proposal
+                for proposal in active_proposals
+                if proposal.supplier_id == organization.id
+            ),
+            None,
+        ),
     }
 
 

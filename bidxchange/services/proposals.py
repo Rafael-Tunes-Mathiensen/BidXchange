@@ -97,17 +97,17 @@ def normalize_decision_preferences(context=None):
     }
 
 
-def build_decision_snapshot(*, proposals, preferences, selected_proposal_id):
-    """Recalcule no servidor o ranking anexado ao evento imutável de auditoria."""
+def rank_proposals_for_decision(*, proposals, preferences=None):
+    """Retorne o ranking completo considerando elegibilidade e pesos do comparador."""
 
     normalized = normalize_decision_preferences(preferences)
-    proposals = list(proposals)
-    if not proposals:
-        raise ValueError("Não há propostas ativas para comparar.")
+    proposal_list = list(proposals)
+    if not proposal_list:
+        return []
 
-    minimum_price = min(proposal.amount for proposal in proposals)
-    earliest_delivery = min(proposal.delivery_date for proposal in proposals)
-    latest_delivery = max(proposal.delivery_date for proposal in proposals)
+    minimum_price = min(proposal.amount for proposal in proposal_list)
+    earliest_delivery = min(proposal.delivery_date for proposal in proposal_list)
+    latest_delivery = max(proposal.delivery_date for proposal in proposal_list)
     delivery_range = (latest_delivery - earliest_delivery).days
     active_criteria = [
         criterion for criterion, weight in normalized["weights"].items() if weight > 0
@@ -115,7 +115,7 @@ def build_decision_snapshot(*, proposals, preferences, selected_proposal_id):
     weight_total = sum(normalized["weights"][key] for key in active_criteria)
 
     ranked = []
-    for original_index, proposal in enumerate(proposals):
+    for original_index, proposal in enumerate(proposal_list):
         scores = {
             "invoice": Decimal("100") if proposal.issues_tax_document else Decimal("0"),
             "price": (minimum_price / proposal.amount) * Decimal("100"),
@@ -172,6 +172,29 @@ def build_decision_snapshot(*, proposals, preferences, selected_proposal_id):
             item["original_index"],
         )
     )
+    return ranked
+
+
+def get_best_eligible_proposal(*, proposals, preferences=None):
+    """Retorne a proposta melhor conforme os mesmos critérios da comparação."""
+
+    for item in rank_proposals_for_decision(proposals=proposals, preferences=preferences):
+        if item["eligible"]:
+            return item["proposal"]
+    return None
+
+
+def build_decision_snapshot(*, proposals, preferences, selected_proposal_id):
+    """Recalcule no servidor o ranking anexado ao evento imutável de auditoria."""
+
+    ranked = rank_proposals_for_decision(proposals=proposals, preferences=preferences)
+    if not ranked:
+        raise ValueError("Não há propostas ativas para comparar.")
+
+    normalized = normalize_decision_preferences(preferences)
+    active_criteria = [
+        criterion for criterion, weight in normalized["weights"].items() if weight > 0
+    ]
     eligible_position = 0
     ranking = []
     for item in ranked:
