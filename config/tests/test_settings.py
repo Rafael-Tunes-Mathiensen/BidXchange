@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 from django.test import SimpleTestCase
@@ -11,6 +12,7 @@ from django.test import SimpleTestCase
 BASE_DIR = Path(__file__).resolve().parents[2]
 SETTINGS_ENV_KEYS = {
     "DATABASE_URL",
+    "DATABASE_MIGRATION_URL",
     "DJANGO_ALLOWED_HOSTS",
     "DJANGO_CSRF_TRUSTED_ORIGINS",
     "DJANGO_ENV",
@@ -32,6 +34,10 @@ print(json.dumps({
     "allowed_hosts": settings.ALLOWED_HOSTS,
     "csrf_trusted_origins": getattr(settings, "CSRF_TRUSTED_ORIGINS", []),
     "debug": settings.DEBUG,
+    "conn_max_age": settings.DATABASES["default"]["CONN_MAX_AGE"],
+    "disable_server_side_cursors": settings.DATABASES["default"].get(
+        "DISABLE_SERVER_SIDE_CURSORS", False
+    ),
     "enable_realtime": settings.ENABLE_REALTIME,
     "environment": settings.ENVIRONMENT,
     "is_deployment": settings.IS_DEPLOYMENT,
@@ -103,6 +109,8 @@ class DeploymentSettingsTests(SimpleTestCase):
                 self.assertTrue(settings_values["is_deployment"])
                 self.assertFalse(settings_values["debug"])
                 self.assertFalse(settings_values["enable_realtime"])
+                self.assertEqual(settings_values["conn_max_age"], 0)
+                self.assertTrue(settings_values["disable_server_side_cursors"])
                 self.assertEqual(
                     settings_values["allowed_hosts"], [f"{name}.example.test"]
                 )
@@ -147,6 +155,16 @@ class DeploymentSettingsTests(SimpleTestCase):
         self.assertFalse(settings_values["is_deployment"])
         self.assertTrue(settings_values["debug"])
         self.assertTrue(settings_values["enable_realtime"])
+        self.assertEqual(settings_values["conn_max_age"], 0)
+        self.assertFalse(settings_values["disable_server_side_cursors"])
+
+    def test_vercel_entrypoint_is_explicitly_asgi(self):
+        project_config = tomllib.loads((BASE_DIR / "pyproject.toml").read_text())
+
+        self.assertEqual(
+            project_config["tool"]["vercel"]["entrypoint"],
+            "config.asgi:application",
+        )
 
     def test_vercel_build_runs_migrations_for_preview(self):
         vercel_config = json.loads((BASE_DIR / "vercel.json").read_text())
@@ -154,6 +172,8 @@ class DeploymentSettingsTests(SimpleTestCase):
 
         self.assertIn('"$VERCEL_ENV" = "preview"', build_command)
         self.assertIn("python manage.py migrate --noinput", build_command)
+        self.assertIn('export DATABASE_URL="$DATABASE_MIGRATION_URL"', build_command)
+        self.assertIn("python manage.py collectstatic --noinput", build_command)
 
     def test_production_requirements_include_redis_channel_layer(self):
         for requirements_file in (

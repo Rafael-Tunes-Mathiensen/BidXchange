@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then python manage.py check_release_data; fi && if [ \"$VERCEL_ENV\" = \"production\" ] || [ \"$VERCEL_ENV\" = \"preview\" ]; then python manage.py migrate --noinput; fi && python manage.py collectstatic --noinput",
+  "buildCommand": "if [ -n \"$DATABASE_MIGRATION_URL\" ]; then export DATABASE_URL=\"$DATABASE_MIGRATION_URL\"; fi && if [ \"$VERCEL_ENV\" = \"production\" ]; then python manage.py check_release_data; fi && if [ \"$VERCEL_ENV\" = \"production\" ] || [ \"$VERCEL_ENV\" = \"preview\" ]; then python manage.py migrate --noinput; fi && python manage.py collectstatic --noinput",
   "crons": [
     {
       "path": "/api/cron/delete-expired-pending-accounts/",
