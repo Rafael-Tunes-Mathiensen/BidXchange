@@ -194,10 +194,13 @@ if IS_DEPLOYMENT:
 DATABASES = {
     "default": dj_database_url.parse(
         DATABASE_URL,
-        conn_max_age=600 if IS_DEPLOYMENT else 0,
-        conn_health_checks=IS_DEPLOYMENT,
+        conn_max_age=0,
     )
 }
+if IS_DEPLOYMENT:
+    # O endpoint de runtime usa pooling transacional; cursores nomeados não
+    # podem sobreviver à troca de conexão entre transações.
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 
 AUTH_PASSWORD_VALIDATORS = [
     {
