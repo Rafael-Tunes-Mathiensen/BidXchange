@@ -102,6 +102,8 @@ class Quote(UUIDTimeStampedModel):
         null=True,
     )
     closed_at = models.DateTimeField(blank=True, null=True)
+    # Critérios de escolha definidos pela instituição; vazio usa os sugeridos.
+    decision_preferences = models.JSONField(blank=True, null=True)
 
     class Meta:
         db_table = "quotes_quote"
