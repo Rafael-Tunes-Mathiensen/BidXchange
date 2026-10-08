@@ -19,6 +19,7 @@ from bidxchange.views.profile import ProfileView
 from bidxchange.views.proposal_review import RatingCreateView, RatingsView
 from bidxchange.views.proposals import (
     ProposalCompareView,
+    ProposalCriteriaView,
     ProposalDetailView,
     ProposalListView,
     ProposalSelectView,
@@ -118,6 +119,11 @@ urlpatterns = [
             )
         ),
         name="proposal-compare",
+    ),
+    path(
+        "propostas/comparar/<uuid:quote_id>/criterios/",
+        protected(ProposalCriteriaView.as_view()),
+        name="proposal-criteria",
     ),
     path(
         "propostas/<uuid:proposal_id>/",
