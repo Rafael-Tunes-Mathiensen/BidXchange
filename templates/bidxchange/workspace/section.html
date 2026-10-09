@@ -10,14 +10,12 @@
       <h1>{{ page_title }}</h1>
       <p>{{ page_description }}</p>
     </div>
-    {% if primary_label and active_section != "quotes" %}
+    {% if primary_label and active_section != "quotes" or primary_label and rows %}
       {% if primary_url %}
         <a class="btn btn-primary" href="{{ primary_url }}">{{ primary_label }}</a>
       {% elif primary_url_name %}
         <a class="btn btn-primary" href="{% url primary_url_name %}">{{ primary_label }}</a>
       {% endif %}
-    {% elif active_section == "quotes" and rows and primary_url %}
-      <a class="btn btn-primary quote-create-fallback" href="{{ primary_url }}" data-quote-create-fallback hidden>Nova cotação</a>
     {% endif %}
   </header>
 
@@ -30,7 +28,7 @@
     {% if is_demonstrative %}<p class="demo-label">Dados demonstrativos do layout</p>{% endif %}
   </div>
 
-  <section class="data-surface" aria-label="{{ page_title }}" {% if active_section == "quotes" %}data-quote-create-switch{% endif %}>
+  <section class="data-surface" aria-label="{{ page_title }}">
     {% if rows %}
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 table-stack">
@@ -60,11 +58,6 @@
       {% else %}
         {% include "accounts/partials/empty_state.html" with empty_icon="records" empty_title="Nada por aqui ainda" empty_message=empty_message %}
       {% endif %}
-    {% endif %}
-    {% if active_section == "quotes" and rows and primary_url %}
-      <div class="p-3 d-flex justify-content-end border-top" data-quote-create-primary>
-        <a class="btn btn-primary btn-sm" href="{{ primary_url }}">Nova cotação</a>
-      </div>
     {% endif %}
   </section>
   {% include "bidxchange/workspace/pagination.html" %}

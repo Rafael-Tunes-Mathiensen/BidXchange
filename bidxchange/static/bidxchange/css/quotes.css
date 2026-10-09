@@ -1,15 +1,4 @@
 /* Cotações e votações: apenas alinhamento de erros e visualização dos votos. */
-.quote-create-fallback {
-  position: fixed;
-  z-index: 25;
-  inset-block-start: var(--quote-create-fallback-top, 5rem);
-  inset-inline-end: 1.5rem;
-}
-
-.quote-create-fallback[hidden] {
-  display: none;
-}
-
 .form-field-row__feedback--quote {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 1rem;

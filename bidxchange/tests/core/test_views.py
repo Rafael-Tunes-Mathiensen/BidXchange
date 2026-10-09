@@ -400,16 +400,11 @@ class NavigationAccessTests(TestCase):
         response = self.client.get(reverse("institution:quote-list"))
 
         self.assertNotContains(response, "Dados demonstrativos do layout")
-        self.assertNotContains(response, "data-quote-create-primary")
-        self.assertNotContains(response, "data-quote-create-fallback")
         self.assertContains(response, "Nova cotação", count=1)
 
-    def test_quote_list_fallback_is_available_when_quotes_exist(self):
+    def test_quote_list_shows_header_action_when_quotes_exist(self):
         now = timezone.now()
-        category = Category.objects.create(
-            name="Categoria Lista",
-            slug="categoria-lista",
-        )
+        category = Category.objects.create(name="Categoria Lista", slug="categoria-lista")
         Quote.objects.create(
             institution=self.organization,
             category=category,
@@ -427,8 +422,7 @@ class NavigationAccessTests(TestCase):
 
         response = self.client.get(reverse("institution:quote-list"))
 
-        self.assertContains(response, "data-quote-create-primary", count=1)
-        self.assertContains(response, "data-quote-create-fallback hidden", count=1)
+        self.assertContains(response, "Nova cotação", count=1)
 
     def test_reports_require_staff_permission(self):
         reports_url = reverse("institution:reports")
