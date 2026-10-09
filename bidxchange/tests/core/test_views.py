@@ -404,7 +404,10 @@ class NavigationAccessTests(TestCase):
 
     def test_quote_list_shows_header_action_when_quotes_exist(self):
         now = timezone.now()
-        category = Category.objects.create(name="Categoria Lista", slug="categoria-lista")
+        category = Category.objects.create(
+            name="Categoria Lista",
+            slug="categoria-lista",
+        )
         Quote.objects.create(
             institution=self.organization,
             category=category,
