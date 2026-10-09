@@ -400,8 +400,9 @@ class NavigationAccessTests(TestCase):
         response = self.client.get(reverse("institution:quote-list"))
 
         self.assertNotContains(response, "Dados demonstrativos do layout")
-        self.assertContains(response, "data-quote-create-primary", count=1)
+        self.assertNotContains(response, "data-quote-create-primary")
         self.assertNotContains(response, "data-quote-create-fallback")
+        self.assertContains(response, "Nova cotação", count=1)
 
     def test_quote_list_fallback_is_available_when_quotes_exist(self):
         now = timezone.now()
