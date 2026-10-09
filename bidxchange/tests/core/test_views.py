@@ -1,14 +1,16 @@
 import uuid
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import Organization, OrganizationMembership
 from accounts.public_views import permission_denied
 from accounts.public_views import server_error as render_500
-from bidxchange.models import Notification
+from bidxchange.models import Category, Notification, Quote
 
 
 class HomeViewTests(TestCase):
@@ -398,6 +400,34 @@ class NavigationAccessTests(TestCase):
         response = self.client.get(reverse("institution:quote-list"))
 
         self.assertNotContains(response, "Dados demonstrativos do layout")
+        self.assertContains(response, "data-quote-create-primary", count=1)
+        self.assertNotContains(response, "data-quote-create-fallback")
+
+    def test_quote_list_fallback_is_available_when_quotes_exist(self):
+        now = timezone.now()
+        category = Category.objects.create(
+            name="Categoria Lista",
+            slug="categoria-lista",
+        )
+        Quote.objects.create(
+            institution=self.organization,
+            category=category,
+            created_by=self.user,
+            title="Cotação existente",
+            description="Descrição da cotação existente.",
+            quantity=1,
+            unit="unidade",
+            opens_at=now - timedelta(hours=1),
+            closes_at=now + timedelta(days=2),
+            delivery_deadline=(now + timedelta(days=5)).date(),
+            status=Quote.Status.OPEN,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("institution:quote-list"))
+
+        self.assertContains(response, "data-quote-create-primary", count=1)
+        self.assertContains(response, "data-quote-create-fallback hidden", count=1)
 
     def test_reports_require_staff_permission(self):
         reports_url = reverse("institution:reports")
