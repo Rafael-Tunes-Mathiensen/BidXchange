@@ -9,28 +9,29 @@ import sys
 
 def main() -> None:
     environment = os.environ.copy()
-    migration_url = environment.get("DATABASE_MIGRATION_URL")
-    if migration_url:
-        environment["DATABASE_URL"] = migration_url
-
     vercel_environment = environment.get("VERCEL_ENV")
-    if vercel_environment == "production":
-        subprocess.run(
-            [sys.executable, "manage.py", "check_release_data"],
-            check=True,
-            env=environment,
+    is_deployment = vercel_environment in {"production", "preview"}
+    migration_url = environment.get("DATABASE_MIGRATION_URL")
+    if is_deployment and not migration_url:
+        raise SystemExit(
+            "DATABASE_MIGRATION_URL deve apontar para uma conexão direta "
+            "ao banco deste ambiente antes de executar migrations."
         )
-    if vercel_environment in {"production", "preview"}:
-        subprocess.run(
-            [sys.executable, "manage.py", "migrate", "--noinput"],
-            check=True,
-            env=environment,
-        )
+
+    # Uma falha na preparação dos estáticos não deve alterar o banco.
     subprocess.run(
         [sys.executable, "manage.py", "collectstatic", "--noinput"],
         check=True,
         env=environment,
     )
+    if is_deployment:
+        migration_environment = environment.copy()
+        migration_environment["DATABASE_URL"] = migration_url
+        subprocess.run(
+            [sys.executable, "manage.py", "migrate_release"],
+            check=True,
+            env=migration_environment,
+        )
 
 
 if __name__ == "__main__":

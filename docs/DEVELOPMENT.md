@@ -159,7 +159,9 @@ $env:ENABLE_REALTIME = "true"
 $env:REDIS_URL = "rediss://usuario:senha@host-redis:6380/0"
 python manage.py check --deploy
 python manage.py collectstatic --noinput
-python manage.py migrate --noinput
+# Somente para este processo, use a conexão direta do mesmo banco, sem pooler.
+$env:DATABASE_URL = "postgresql://usuario:senha@host-direto:5432/banco?sslmode=require"
+python manage.py migrate_release
 ```
 
 Na Vercel, as dependências de produção estão repetidas no `requirements.txt` da
@@ -181,7 +183,7 @@ relatórios e os fluxos autorizados do próprio workspace; o endereço `/admin/`
 responde com 404 em todos os ambientes e para qualquer sessão.
 
 Tarefas operacionais de banco, usuários e deploy devem ser executadas com comandos
-de gestão versionados e revisáveis, como `migrate`, `check_release_data` e
+de gestão versionados e revisáveis, como `migrate_release`, `check_release_data` e
 `ensure_superuser`, somente em um ambiente restrito com as credenciais corretas.
 Uma manutenção recorrente que ainda não tenha comando próprio deve ganhar um
 `management command` dedicado com validação e testes. Uso excepcional de

@@ -194,33 +194,86 @@ class DeploymentSettingsTests(SimpleTestCase):
 
         self.assertEqual(
             [invocation.args[0][2] for invocation in runner.call_args_list],
-            ["check_release_data", "migrate", "collectstatic"],
+            ["collectstatic", "migrate_release"],
+        )
+        self.assertEqual(
+            runner.call_args_list[0].kwargs["env"]["DATABASE_URL"],
+            environment["DATABASE_URL"],
+        )
+        self.assertEqual(
+            runner.call_args_list[1].kwargs["env"]["DATABASE_URL"],
+            environment["DATABASE_MIGRATION_URL"],
         )
         for invocation in runner.call_args_list:
-            self.assertEqual(
-                invocation.kwargs["env"]["DATABASE_URL"],
-                environment["DATABASE_MIGRATION_URL"],
-            )
             self.assertTrue(invocation.kwargs["check"])
 
-    def test_vercel_build_preview_falls_back_to_runtime_connection(self):
-        environment = {
-            "VERCEL_ENV": "preview",
-            "DATABASE_URL": "postgresql://pooled.example.test/app",
-        }
-        with patch.dict(os.environ, environment, clear=True):
-            with patch.object(vercel_build.subprocess, "run") as runner:
+    def test_deploy_without_direct_connection_stops_before_build_or_migrations(self):
+        for target in ("preview", "production"):
+            with (
+                self.subTest(environment=target),
+                patch.dict(os.environ, {"VERCEL_ENV": target}, clear=True),
+                patch.object(vercel_build.subprocess, "run") as runner,
+                self.assertRaisesRegex(SystemExit, "DATABASE_MIGRATION_URL"),
+            ):
                 vercel_build.main()
+            runner.assert_not_called()
 
-        self.assertEqual(
-            [invocation.args[0][2] for invocation in runner.call_args_list],
-            ["migrate", "collectstatic"],
-        )
-        for invocation in runner.call_args_list:
-            self.assertEqual(
-                invocation.kwargs["env"]["DATABASE_URL"],
-                environment["DATABASE_URL"],
-            )
+    def test_static_failure_does_not_start_migrations(self):
+        for target in ("preview", "production"):
+            with (
+                self.subTest(environment=target),
+                patch.dict(
+                    os.environ,
+                    {"VERCEL_ENV": target, "DATABASE_MIGRATION_URL": "synthetic"},
+                    clear=True,
+                ),
+                patch.object(
+                    vercel_build.subprocess,
+                    "run",
+                    side_effect=subprocess.CalledProcessError(1, "collectstatic"),
+                ) as runner,
+                self.assertRaises(subprocess.CalledProcessError),
+            ):
+                vercel_build.main()
+            runner.assert_called_once()
+            self.assertEqual(runner.call_args.args[0][2], "collectstatic")
+
+    def test_preview_also_uses_serialized_migrations(self):
+        with (
+            patch.dict(
+                os.environ,
+                {"VERCEL_ENV": "preview", "DATABASE_MIGRATION_URL": "synthetic"},
+                clear=True,
+            ),
+            patch.object(vercel_build.subprocess, "run") as runner,
+        ):
+            vercel_build.main()
+        self.assertEqual(runner.call_args.args[0][2], "migrate_release")
+
+    def test_local_build_only_collects_static_files(self):
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            patch.object(vercel_build.subprocess, "run") as runner,
+        ):
+            vercel_build.main()
+        runner.assert_called_once()
+        self.assertEqual(runner.call_args.args[0][2], "collectstatic")
+
+    def test_migration_failure_fails_the_build(self):
+        with (
+            patch.dict(
+                os.environ,
+                {"VERCEL_ENV": "production", "DATABASE_MIGRATION_URL": "synthetic"},
+                clear=True,
+            ),
+            patch.object(
+                vercel_build.subprocess,
+                "run",
+                side_effect=[None, subprocess.CalledProcessError(1, "migrate_release")],
+            ),
+            self.assertRaises(subprocess.CalledProcessError),
+        ):
+            vercel_build.main()
 
     def test_production_requirements_include_redis_channel_layer(self):
         for requirements_file in (
