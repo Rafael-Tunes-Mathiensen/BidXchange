@@ -1,14 +1,27 @@
 # Harness de desenvolvimento
 
-Este diretório reúne contexto, fluxo e verificações para agentes que trabalham no
-BidXchange. Leia primeiro o [`AGENTS.md`](../AGENTS.md) e use o mapa para
-selecionar somente o contexto relacionado ao pedido. Se estiver disponível,
-carregue a skill `bidxchange-change-workflow` antes de editar; ela não é uma
-dependência do repositório.
+O harness reúne as regras, o contexto e as verificações versionadas do BidXchange.
+É a fonte oficial para todos os colaboradores e agentes, independente de uma
+instalação pessoal do Codex.
+
+## Entrada e guias
+
+Leia primeiro [AGENTS.md](../AGENTS.md). O [workflow](workflow.md) define escopo,
+validação, revisão e entrega; o [mapa](context/map.md) seleciona o contexto
+técnico. Consulte [Trello](trello.md) para registrar pedidos pelo conector ou
+navegador e [Git/GitHub](github-workflow.md) para branches, commits, PRs e produção.
+
+Cada regra detalhada tem um guia responsável. Ao atualizar o processo, altere
+esse guia e mantenha os demais como referências, evitando cópias divergentes.
+O projeto não depende da antiga skill `bidxchange-change-workflow` nem de seu
+verificador pessoal; use somente os comandos do repositório.
 
 ## Verificação
 
-Execute na raiz do repositório:
+Prepare o ambiente conforme [desenvolvimento](../docs/DEVELOPMENT.md), com
+Python 3.12–3.14, Node.js 24, Git e dependências Python/npm. Use o ambiente virtual
+do projeto e disponibilize as ferramentas no PATH; não dependa de caminhos
+privados de runtimes do Codex. Execute na raiz:
 
 ```powershell
 python .agents/check.py doctor
@@ -19,21 +32,7 @@ python .agents/check.py full
 ```
 
 `doctor` verifica ferramentas sem imprimir valores de ambiente. `quick` cobre
-integridade do diff, qualidade estática, frontend e os testes do harness.
-`frontend`, `backend` e `full` adicionam as suítes correspondentes. Se algo não
-rodar, relate o comando, a causa e o risco residual; não substitua uma falha
-por uma suposição.
-
-## Pull requests
-
-Preencha o template sem inventar dados. **Evidências** é reservada a
-screenshots/imagens que mostrem uma alteração visual:
-
-- sem alteração visual, deixe a seção vazia;
-- com alteração visual, capture desktop em 1440 × 900 e mobile em 390 × 844
-  quando ambos forem aplicáveis, usando uma ferramenta disponível; se não houver
-  ambiente apropriado, peça ao usuário para anexar as imagens manualmente;
-- use nomes ou descrições que identifiquem a tela, estado e viewport;
-- não invente links, anexos ou imagens. Testes, logs e comandos não pertencem a
-  **Evidências**; registre-os na descrição da PR quando houver espaço apropriado,
-  mesmo quando a validação for a razão para afirmar que não há evidência visual.
+integridade do diff, qualidade estática de backend/frontend e testes do harness.
+`frontend` e `backend` adicionam as respectivas suítes; `full` reúne todas as
+etapas. O CI usa os perfis do mesmo verificador. Testes direcionados, limitações,
+inspeção visual e critérios de evidência são definidos no workflow e seus guias.
