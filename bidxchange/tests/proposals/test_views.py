@@ -1,5 +1,6 @@
 import json
 from datetime import timedelta
+from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
@@ -110,6 +111,35 @@ class ProposalViewRulesTests(TestCase):
 
     def submit_url(self):
         return reverse("supplier:proposal-submit", kwargs={"quote_id": self.quote.pk})
+
+    def test_localized_amount_is_saved_exactly_and_preserves_offer_history(self):
+        self.client.force_login(self.supplier_owner)
+        response = self.client.post(
+            self.submit_url(), {**self.proposal_payload(), "amount": "R$ 1.234,56"}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.proposal.refresh_from_db()
+        self.assertEqual(self.proposal.status, Proposal.Status.SUPERSEDED)
+        replacement = Proposal.objects.get(
+            quote=self.quote, supplier=self.supplier, status=Proposal.Status.ACTIVE
+        )
+        self.assertEqual(replacement.amount, Decimal("1234.56"))
+
+    def test_supplier_receives_wizard_and_html_error_preserves_commercial_fields(self):
+        self.client.force_login(self.supplier_owner)
+        detail = self.client.get(
+            reverse("supplier:quote-detail", kwargs={"quote_id": self.quote.pk})
+        )
+        self.assertContains(detail, "data-proposal-wizard")
+        self.assertContains(detail, 'value="R$ 1.000,00"')
+        response = self.client.post(
+            self.submit_url(),
+            {**self.proposal_payload(), "amount": "R$ 0,00", "notes": "Não perder"},
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertContains(response, "Não perder", status_code=422)
+        self.assertContains(response, 'value="R$ 0,00"', status_code=422)
+        self.assertTrue(response.context["proposal_form"]["amount"].errors)
 
     def assert_no_new_proposal(self):
         self.assertEqual(

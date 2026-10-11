@@ -1,0 +1,7 @@
+<h3>O que está sendo solicitado</h3>
+<p class="proposal-scope-description">{{ quote.description|linebreaksbr }}</p>
+<dl class="proposal-scope-facts">
+  <div><dt>Quantidade</dt><dd>{{ quantity_display }}</dd></div>
+  <div><dt>Urgência</dt><dd>{{ quote.get_urgency_display }}</dd></div>
+  <div><dt>Instituição</dt><dd>{{ quote.institution }}</dd></div>
+</dl>
