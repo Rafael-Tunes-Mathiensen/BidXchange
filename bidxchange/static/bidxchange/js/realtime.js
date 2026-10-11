@@ -79,6 +79,7 @@
       firstInvalidField ||= field;
     });
     setFormStatus(form, "Revise os campos indicados antes de enviar.");
+    form.dispatchEvent(new CustomEvent("form:errors", { detail: { errors } }));
     firstInvalidField?.focus();
   };
 
