@@ -68,8 +68,13 @@ deixe a seção em branco. Identifique tela, estado e viewport das imagens. Se
 não houver ferramenta ou ambiente para captura, solicite anexos manuais; nunca
 invente imagens, anexos ou links. Testes, logs, links e comandos pertencem à
 seção **Validação**, inclusive quando justificam a ausência de evidência visual.
-Marque somente checkboxes efetivamente verificados. Base, atribuição, CI e
-autorização seguem o guia de Git e GitHub.
+Marque somente checkboxes efetivamente verificados. Sempre sincronize a branch
+com a `develop` atual antes de liberar uma PR e ao entrar ou retomar uma branch
+após atualizações em `develop`; envie a versão atualizada e aguarde seus checks
+obrigatórios. Após o merge, confirme a integração em `develop`, atualize-a e
+exclua a branch de trabalho local e remota, preservando trabalho não integrado.
+Base, atribuição, CI, autorização e os procedimentos de sincronização e limpeza
+seguem o [guia de Git e GitHub](github-workflow.md).
 
 ## Entrega
 
