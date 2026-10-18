@@ -15,6 +15,17 @@ from bidxchange.models.base import UUIDTimeStampedModel
 ACCOUNT_EMAIL_MAX_LENGTH = 100
 
 
+class AuthenticationRateLimit(models.Model):
+    """Janela compartilhada de tentativas, identificada apenas por digest."""
+
+    key = models.CharField(max_length=96, primary_key=True)
+    attempts = models.PositiveIntegerField(default=0)
+    expires_at = models.DateTimeField(db_index=True)
+
+    def __str__(self) -> str:
+        return f"Limite de autenticação: {self.key}"
+
+
 class UserManager(BaseUserManager):
     """Crie contas autenticadas exclusivamente por e-mail."""
 
