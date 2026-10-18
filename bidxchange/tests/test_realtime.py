@@ -2,12 +2,17 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from asgiref.sync import async_to_sync
+from channels.auth import AuthMiddlewareStack
 from channels.db import database_sync_to_async
 from channels.layers import get_channel_layer
 from channels.testing import WebsocketCommunicator
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.sessions.models import Session
 from django.db import transaction
-from django.test import TransactionTestCase, override_settings
+from django.test import Client, TransactionTestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
 
 from accounts.membership import ACTIVE_ORGANIZATION_SESSION_KEY
 from accounts.models import Organization, OrganizationMembership
@@ -24,6 +29,89 @@ from bidxchange.realtime import (
     ENABLE_REALTIME=True,
 )
 class WorkspaceConsumerTests(TransactionTestCase):
+    def test_logout_blocks_old_socket_and_new_connections(self):
+        for trigger in ("heartbeat", "event"):
+            with self.subTest(trigger=trigger):
+                self.client.force_login(self.user)
+                session_key = self.client.session.session_key
+                async_to_sync(self._assert_invalid_session)(
+                    session_key,
+                    lambda: self.client.post(reverse("accounts:logout")),
+                    trigger,
+                )
+
+    def test_expired_session_blocks_private_event(self):
+        async_to_sync(self._assert_invalid_session)(
+            self.session.session_key,
+            lambda: Session.objects.filter(session_key=self.session.session_key).update(
+                expire_date=timezone.now()
+            ),
+            "event",
+        )
+
+    def test_password_change_blocks_old_socket(self):
+        def change_password():
+            self.user.set_password("Nova-Senha-Realtime-2026!")
+            self.user.save(update_fields=["password"])
+
+        async_to_sync(self._assert_invalid_session)(
+            self.session.session_key, change_password, "heartbeat", all_sessions=True
+        )
+
+    def _socket(self, session_key):
+        return WebsocketCommunicator(
+            AuthMiddlewareStack(WorkspaceConsumer.as_asgi()),
+            "/ws/atualizacoes/",
+            headers=[
+                (b"cookie", f"{settings.SESSION_COOKIE_NAME}={session_key}".encode())
+            ],
+        )
+
+    async def _assert_invalid_session(
+        self, session_key, invalidate, trigger, all_sessions=False
+    ):
+        socket = self._socket(session_key)
+        self.assertTrue((await socket.connect())[0])
+        await socket.receive_json_from()
+        other_client = Client()
+        await database_sync_to_async(other_client.force_login)(self.user)
+        other_key = await database_sync_to_async(
+            lambda: other_client.session.session_key
+        )()
+        other_socket = self._socket(other_key)
+        self.assertTrue((await other_socket.connect())[0])
+        await other_socket.receive_json_from()
+        await database_sync_to_async(invalidate)()
+        if trigger == "heartbeat":
+            await socket.send_json_to({"type": "heartbeat"})
+        else:
+            await get_channel_layer().group_send(
+                organization_group(self.organization.pk),
+                {"type": "realtime.event", "payload": {"type": "resource.changed"}},
+            )
+        self.assertEqual(
+            await socket.receive_output(), {"type": "websocket.close", "code": 4403}
+        )
+        await socket.disconnect()
+        reconnect = self._socket(session_key)
+        self.assertFalse((await reconnect.connect())[0])
+        await reconnect.disconnect()
+        if trigger == "event":
+            self.assertEqual(
+                await other_socket.receive_json_from(), {"type": "resource.changed"}
+            )
+        await other_socket.send_json_to({"type": "heartbeat"})
+        if all_sessions:
+            self.assertEqual(
+                await other_socket.receive_output(),
+                {"type": "websocket.close", "code": 4403},
+            )
+        else:
+            self.assertEqual(
+                await other_socket.receive_json_from(), {"type": "heartbeat"}
+            )
+        await other_socket.disconnect()
+
     def setUp(self):
         self.user = get_user_model().objects.create_user(
             email="realtime@example.com",
@@ -42,6 +130,10 @@ class WorkspaceConsumerTests(TransactionTestCase):
             user=self.user,
             role=OrganizationMembership.Role.OWNER,
         )
+        self.client.force_login(self.user)
+        self.session = self.client.session
+        self.session[ACTIVE_ORGANIZATION_SESSION_KEY] = str(self.organization.pk)
+        self.session.save()
 
     def test_authenticated_member_receives_private_event(self):
         async_to_sync(self._assert_private_event)()
@@ -80,9 +172,7 @@ class WorkspaceConsumerTests(TransactionTestCase):
     async def _assert_private_event(self):
         communicator = WebsocketCommunicator(WorkspaceConsumer.as_asgi(), "/")
         communicator.scope["user"] = self.user
-        communicator.scope["session"] = {
-            ACTIVE_ORGANIZATION_SESSION_KEY: str(self.organization.pk)
-        }
+        communicator.scope["session"] = self.session
 
         connected, _ = await communicator.connect()
         self.assertTrue(connected)
@@ -106,9 +196,7 @@ class WorkspaceConsumerTests(TransactionTestCase):
     async def _assert_heartbeat(self):
         communicator = WebsocketCommunicator(WorkspaceConsumer.as_asgi(), "/")
         communicator.scope["user"] = self.user
-        communicator.scope["session"] = {
-            ACTIVE_ORGANIZATION_SESSION_KEY: str(self.organization.pk)
-        }
+        communicator.scope["session"] = self.session
 
         connected, _ = await communicator.connect()
         self.assertTrue(connected)
@@ -123,9 +211,7 @@ class WorkspaceConsumerTests(TransactionTestCase):
     async def _assert_revoked_member_connection_is_closed(self):
         communicator = WebsocketCommunicator(WorkspaceConsumer.as_asgi(), "/")
         communicator.scope["user"] = self.user
-        communicator.scope["session"] = {
-            ACTIVE_ORGANIZATION_SESSION_KEY: str(self.organization.pk)
-        }
+        communicator.scope["session"] = self.session
 
         connected, _ = await communicator.connect()
         self.assertTrue(connected)
@@ -146,9 +232,7 @@ class WorkspaceConsumerTests(TransactionTestCase):
     async def _assert_revoked_member_does_not_receive_organization_event(self):
         communicator = WebsocketCommunicator(WorkspaceConsumer.as_asgi(), "/")
         communicator.scope["user"] = self.user
-        communicator.scope["session"] = {
-            ACTIVE_ORGANIZATION_SESSION_KEY: str(self.organization.pk)
-        }
+        communicator.scope["session"] = self.session
 
         connected, _ = await communicator.connect()
         self.assertTrue(connected)
@@ -175,9 +259,7 @@ class WorkspaceConsumerTests(TransactionTestCase):
     async def _assert_revoked_member_heartbeat_closes_connection(self):
         communicator = WebsocketCommunicator(WorkspaceConsumer.as_asgi(), "/")
         communicator.scope["user"] = self.user
-        communicator.scope["session"] = {
-            ACTIVE_ORGANIZATION_SESSION_KEY: str(self.organization.pk)
-        }
+        communicator.scope["session"] = self.session
 
         connected, _ = await communicator.connect()
         self.assertTrue(connected)
