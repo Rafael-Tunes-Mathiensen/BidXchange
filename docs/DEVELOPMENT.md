@@ -62,7 +62,9 @@ npm run test:ui
 ```
 
 O build usa Sass para CSS, esbuild para JavaScript e PurgeCSS para retirar
-seletores Bootstrap não utilizados. A leitura de templates, widgets e scripts,
+seletores Bootstrap não utilizados. A revisão de segurança e a mitigação do
+alerta residual de `braces` estão em [dependências frontend](FRONTEND_DEPENDENCIES.md).
+A leitura de templates, widgets e scripts,
 com uma lista explícita de estados dinâmicos preservados, determina o CSS final.
 Se um novo estado ou nome de classe for montado dinamicamente, confira sua
 presença na distribuição e ajuste a configuração em `frontend/build.mjs` quando
