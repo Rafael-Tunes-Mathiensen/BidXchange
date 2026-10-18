@@ -177,6 +177,29 @@ conta não funciona e a senha de app nunca deve ser versionada.
 
 ### Operações administrativas
 
+Os limites de login e recuperação de senha são armazenados no PostgreSQL, na
+tabela `accounts_authenticationratelimit`, compartilhada por todos os processos.
+Aplique a migration `accounts.0013_authenticationratelimit` antes de servir a nova
+versão. Não é necessário configurar Redis ou alterar `CACHES` para esses limites.
+
+Cada tentativa reserva uma vaga sob bloqueio de linha em transação. A janela
+fixa começa na primeira tentativa e dura `LOGIN_RATE_WINDOW` ou
+`PASSWORD_RESET_RATE_WINDOW` segundos; tentativas seguintes não prolongam a
+expiração. Login considera e-mail normalizado e endereço de origem; recuperação
+considera o e-mail normalizado, sem armazená-lo em texto nos contadores. Login
+bem-sucedido limpa sua janela. Limite ou janela zero bloqueia as tentativas.
+
+Se a persistência falhar, login é bloqueado e recuperação mantém a resposta
+neutra sem enviar e-mail. A falha é registrada sem identidade ou detalhes de
+conexão. Não há fallback para contadores locais. Reiniciar workers não apaga
+contadores; todas as instâncias devem apontar para o mesmo banco. Configure
+também limites de tráfego no proxy da implantação quando disponíveis; não
+confie em `X-Forwarded-For` fornecido diretamente pelo cliente.
+
+Para remover registros expirados, execute periodicamente no ambiente operacional
+autorizado `python manage.py clear_expired_authentication_limits`. A expiração
+lógica funciona mesmo antes dessa limpeza; janelas ativas são preservadas.
+
 O Django Admin permanece instalado para os registros internos dos modelos, mas
 não possui rota HTTP no URLconf do projeto. Contas com `is_staff=True` usam os
 relatórios e os fluxos autorizados do próprio workspace; o endereço `/admin/`
