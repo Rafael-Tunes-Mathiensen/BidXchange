@@ -5,6 +5,8 @@ onde procurar, não prova que o comportamento ainda seja o mesmo.
 
 | Tipo de pedido | Contexto inicial | Verificação dirigida |
 | --- | --- | --- |
+| Registro e acesso ao Trello | [Trello](../trello.md) | Cartão, escopo e membro confirmados |
+| Branches, commits, PRs ou releases | [Git e GitHub](../github-workflow.md) | Diff, autorização e CI vigente |
 | Texto ou documentação | [Fluxo](../workflow.md) e documento afetado | Links, diff e checks proporcionais |
 | Domínio, autenticação ou autorização | [Backend](backend.md) | Testes em `accounts/tests/` ou `bidxchange/tests/` |
 | Templates, CSS, JavaScript ou acessibilidade | [Frontend](frontend.md) | Testes JS e inspeção no navegador |

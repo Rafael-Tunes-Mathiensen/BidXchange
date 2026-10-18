@@ -97,17 +97,17 @@
                       {% if membership.is_active %}
                         <form method="post" data-confirm-message="Desativar o acesso deste membro à organização?">
                           {% csrf_token %}<input type="hidden" name="action" value="deactivate"><input type="hidden" name="organization" value="{{ active_membership.organization_id }}"><input type="hidden" name="membership" value="{{ membership.id }}">
-                          <button class="btn btn-link btn-sm" type="submit">Desativar acesso</button>
+                          <button class="btn btn-sm team-access-button team-access-button--warning" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Desativar acesso</button>
                         </form>
                       {% else %}
                         <form method="post">
                           {% csrf_token %}<input type="hidden" name="action" value="reactivate"><input type="hidden" name="organization" value="{{ active_membership.organization_id }}"><input type="hidden" name="membership" value="{{ membership.id }}">
-                          <button class="btn btn-link btn-sm" type="submit">Reativar acesso</button>
+                          <button class="btn btn-sm team-access-button team-access-button--success" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 10 7-10 7Z"/></svg>Reativar acesso</button>
                         </form>
                       {% endif %}
                       <form method="post" data-confirm-message="Remover este membro da equipe? A conta pessoal dele continuará ativa, mas perderá o acesso a esta organização.">
                         {% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="organization" value="{{ active_membership.organization_id }}"><input type="hidden" name="membership" value="{{ membership.id }}">
-                        <button class="btn btn-link btn-sm text-danger" type="submit">Remover da equipe</button>
+                        <button class="btn btn-sm team-access-button team-access-button--danger" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg>Remover da equipe</button>
                       </form>
                     </div>
                   </div>

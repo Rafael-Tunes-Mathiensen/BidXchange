@@ -379,6 +379,50 @@
   gap: 0.5rem;
 }
 
+.team-member__access-actions > form {
+  flex: 1 1 9rem;
+}
+
+.team-member__access-actions .team-access-button {
+  --bs-btn-color: var(--team-action-color);
+  --bs-btn-bg: var(--team-action-background);
+  --bs-btn-border-color: var(--team-action-color);
+  --bs-btn-hover-color: var(--background);
+  --bs-btn-hover-bg: var(--team-action-color);
+  --bs-btn-hover-border-color: var(--team-action-color);
+  --bs-btn-active-color: var(--background);
+  --bs-btn-active-bg: var(--team-action-color);
+  --bs-btn-active-border-color: var(--team-action-color);
+  --bs-btn-disabled-color: var(--team-action-color);
+  --bs-btn-disabled-bg: var(--team-action-background);
+  --bs-btn-disabled-border-color: var(--team-action-color);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.team-access-button--warning {
+  --team-action-color: var(--warning);
+  --team-action-background: var(--warning-soft);
+}
+
+.team-access-button--success {
+  --team-action-color: var(--success);
+  --team-action-background: var(--success-soft);
+}
+
+.team-access-button--danger {
+  --team-action-color: var(--danger);
+  --team-action-background: var(--danger-soft);
+}
+
 .team-page .team-protected {
   color: var(--muted);
   font-size: var(--text-small);

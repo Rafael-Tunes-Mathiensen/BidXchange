@@ -7,12 +7,14 @@ Use o padrão: `<tipo>: <descrição curta da alteração>`
 {*descrição geral das alterações solicitadas; apague esta chave e cole aqui*}
 
 ## Evidências
-<!-- Adicione screenshots, vídeos, logs ou links quando a alteração tiver impacto visual ou operacional. -->
-{caso haja alterações visuais, adicione uma imagem que mostre o resultado}
+<!-- Somente screenshots/imagens de alterações visuais. Sem alteração visual, deixe em branco. Identifique tela, estado e viewport. -->
+
+## Validação
+<!-- Registre comandos executados, resultados, logs/links pertinentes e limitações. Não marque verificações que não executou. -->
 
 ## Checklist
 - [ ] Não possui erros no CI
-- [ ] Estou comparando a minha branch com a Develop
+- [ ] Estou comparando a minha branch com a develop (release: develop para main, com autorização explícita)
 - [ ] O título e o commit seguem o padrão Conventional Commits
 - [ ] A branch não contém conflitos e está atualizada
 

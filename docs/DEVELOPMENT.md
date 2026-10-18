@@ -124,8 +124,10 @@ ser usado quando for necessário recriá-lo do zero.
 ## Validação
 
 O [harness do repositório](../.agents/README.md) reúne os mesmos checks usados
-no CI. `AGENTS.md` é a entrada para agentes; `.agents/context/` indica quais
-fontes consultar conforme a área afetada.
+no CI e é a fonte oficial do workflow, sem depender de skills pessoais.
+`AGENTS.md` é a entrada para agentes; o [workflow](../.agents/workflow.md)
+organiza o processo e `.agents/context/` indica quais fontes consultar conforme
+a área afetada.
 
 ```powershell
 python .agents/check.py doctor
