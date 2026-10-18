@@ -52,20 +52,18 @@ class RateLimitedLoginView(auth_views.LoginView):
 
     def dispatch(self, request, *args, **kwargs):
         if request.method == "POST":
-            if authentication_service.login_is_rate_limited(self.get_login_attempt()):
+            if authentication_service.consume_login_attempt(self.get_login_attempt()):
                 self.rate_limited = True
                 form = self.get_form()
+                # Não autentique credenciais quando a reserva foi negada.
+                form.data = form.data.copy()
+                form.data["password"] = ""
                 form.add_error(
                     None,
                     "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
                 )
                 return self.form_invalid(form)
         return super().dispatch(request, *args, **kwargs)
-
-    def form_invalid(self, form):
-        if not getattr(self, "rate_limited", False):
-            authentication_service.register_login_failure(self.get_login_attempt())
-        return super().form_invalid(form)
 
     def form_valid(self, form):
         authentication_service.clear_login_failures(self.get_login_attempt())
