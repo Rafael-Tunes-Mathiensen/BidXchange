@@ -5,9 +5,13 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import (
     AuthenticationForm,
+    PasswordResetForm,
     UserChangeForm,
     UserCreationForm,
 )
+from django.template.loader import render_to_string
+
+from accounts.services.outbox import enqueue_email
 
 from .address import (
     ADDRESS_FIELDS,
@@ -245,6 +249,32 @@ class EmailAuthenticationForm(AuthenticationForm):
         max_length=get_user_model()._meta.get_field("email").max_length,
         widget=forms.EmailInput(attrs={"autofocus": True, "autocomplete": "email"}),
     )
+
+
+class OutboxPasswordResetForm(PasswordResetForm):
+    """Enfileire o e-mail de recuperação em vez de enviá-lo de forma síncrona."""
+
+    def send_mail(
+        self,
+        subject_template_name,
+        email_template_name,
+        context,
+        from_email,
+        to_email,
+        html_email_template_name=None,
+    ):
+        subject = "".join(render_to_string(subject_template_name, context).splitlines())
+        html_body = (
+            render_to_string(html_email_template_name, context)
+            if html_email_template_name
+            else ""
+        )
+        enqueue_email(
+            recipient=to_email,
+            subject=subject,
+            text_body=render_to_string(email_template_name, context),
+            html_body=html_body,
+        )
 
 
 class EmailVerificationResendForm(forms.Form):

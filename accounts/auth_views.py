@@ -31,6 +31,7 @@ from .forms import (
     EmailVerificationResendForm,
     InvitationSignupForm,
     OrganizationSignupForm,
+    OutboxPasswordResetForm,
 )
 from .membership import get_active_membership
 from .models import (
@@ -199,6 +200,7 @@ class EmailVerificationSentView(TemplateView):
 class SecurePasswordResetView(auth_views.PasswordResetView):
     """Use o fluxo nativo do Django e limite disparos repetidos por endereço."""
 
+    form_class = OutboxPasswordResetForm
     template_name = "accounts/registration/password_reset_form.html"
     email_template_name = "accounts/emails/password_reset.txt"
     html_email_template_name = "accounts/emails/password_reset.html"

@@ -73,21 +73,23 @@ def send_team_invitation(
                 **values,
             )
 
-    invitation_url = _absolute_url(
-        site_origin,
-        reverse("accounts:invitation-accept", kwargs={"token": raw_token}),
-    )
-    send_templated_email(
-        subject=f"Convite para a equipe {organization} | BidXchange",
-        recipient=normalized_email,
-        template_name="team_invitation",
-        context={
-            "invitation": invitation,
-            "invitation_url": invitation_url,
-            "invited_by": invited_by,
-            "organization": organization,
-        },
-    )
+        # A mensagem entra na fila junto com a rotação do token: ou ambos
+        # persistem ou nenhum, e uma falha de SMTP não invalida o novo link.
+        invitation_url = _absolute_url(
+            site_origin,
+            reverse("accounts:invitation-accept", kwargs={"token": raw_token}),
+        )
+        send_templated_email(
+            subject=f"Convite para a equipe {organization} | BidXchange",
+            recipient=normalized_email,
+            template_name="team_invitation",
+            context={
+                "invitation": invitation,
+                "invitation_url": invitation_url,
+                "invited_by": invited_by,
+                "organization": organization,
+            },
+        )
     return invitation
 
 

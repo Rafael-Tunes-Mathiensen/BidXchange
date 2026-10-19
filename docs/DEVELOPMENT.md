@@ -222,6 +222,15 @@ sem confirmação de e-mail após três dias, junto com a organização criada n
 cadastro quando ela não possui outros vínculos ou dados operacionais. Em
 produção, a Vercel o aciona diariamente pelo endpoint protegido por `CRON_SECRET`.
 
+Os e-mails transacionais (cadastro, recuperação de senha, convites e avisos de
+equipe) são gravados em `EmailOutbox` na mesma transação da operação e enviados
+após o commit, com `EMAIL_TIMEOUT` finito. Falhas de SMTP não desfazem a
+operação: a mensagem fica pendente e é reenviada com recuo exponencial por
+`python manage.py send_pending_emails` ou pelo endpoint
+`/api/cron/send-pending-emails/` (mesmo `CRON_SECRET`). A entrega é pelo menos
+uma vez; as retentativas reutilizam o `Message-ID`. Agende esse comando ou
+endpoint em intervalo curto no ambiente de produção.
+
 ## Organização
 
 - `config/settings.py`: configuração única orientada por variáveis de ambiente.
