@@ -1,7 +1,14 @@
 {% extends "bidxchange/account/base.html" %}
-{% load ui_forms %}
+{% load static ui_forms %}
 
 {% block title %}Perfil da organização | BidXchange{% endblock %}
+
+{% block extra_scripts %}
+  {{ block.super }}
+  {% if profile_form.has_supplier_categories %}
+    <script src="{% static 'accounts/js/supplier-categories.js' %}" defer></script>
+  {% endif %}
+{% endblock %}
 
 {% block workspace_content %}
   <header class="page-heading">
@@ -19,7 +26,7 @@
         <h2>Dados empresariais</h2>
         <form class="d-grid gap-3" method="post">
           {% csrf_token %}
-          {% for field in profile_form %}
+          {% for field in profile_form.organization_fields %}
             <div class="field-group">
               <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
               {{ field|bootstrap_field }}
@@ -32,6 +39,13 @@
             <input class="form-control" id="profile-cnpj" type="text" value="{{ organization.cnpj }}" aria-describedby="profile-cnpj-helptext" disabled>
             <small class="form-note" id="profile-cnpj-helptext">O CNPJ é protegido contra alteração pelo perfil.</small>
           </div>
+          {% if profile_form.has_supplier_categories %}
+            <fieldset class="profile-categories">
+              <legend id="profile-categories-legend">Produtos e serviços</legend>
+              <p class="form-note">Categorias que sua empresa fornece. Marque Outros para descrever uma atividade fora da lista.</p>
+              {% include "accounts/partials/supplier_categories_fields.html" with form=profile_form legend_id="profile-categories-legend" %}
+            </fieldset>
+          {% endif %}
           {% if can_edit_profile %}
             <button class="btn btn-primary" type="submit">Salvar alterações</button>
           {% else %}

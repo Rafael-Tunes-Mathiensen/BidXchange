@@ -12,6 +12,7 @@ from django.contrib.auth.forms import (
 from django.template.loader import render_to_string
 
 from accounts.services.outbox import enqueue_email
+from bidxchange.models import Category
 
 from .address import (
     ADDRESS_FIELDS,
@@ -119,7 +120,87 @@ class AddressForm(forms.Form):
         return normalize_postal_code(value) if value else ""
 
 
-class OrganizationSignupForm(AddressForm, UserCreationForm):
+SUPPLIER_CATEGORY_FIELDS = (
+    "supplier_categories",
+    "has_other_supplier_category",
+    "other_supplier_category",
+)
+
+
+class SupplierCategoriesFormMixin(forms.Form):
+    """Colete as categorias atendidas por um fornecedor, com opção livre."""
+
+    supplier_categories = forms.ModelMultipleChoiceField(
+        label="Categorias de produtos e serviços",
+        queryset=Category.objects.none(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
+    )
+    has_other_supplier_category = forms.BooleanField(
+        label="Outros",
+        required=False,
+        widget=forms.CheckboxInput(
+            attrs={"class": "form-check-input", "data-supplier-other-toggle": ""}
+        ),
+    )
+    other_supplier_category = forms.CharField(
+        label="Descreva o que sua empresa oferece",
+        max_length=Organization._meta.get_field("other_supplier_category").max_length,
+        required=False,
+        widget=forms.TextInput(
+            attrs={
+                "placeholder": "Ex.: instrumentos musicais",
+                "data-supplier-other": "",
+            }
+        ),
+    )
+
+    def setup_supplier_category_fields(self, *, enabled: bool):
+        if not enabled:
+            for name in SUPPLIER_CATEGORY_FIELDS:
+                self.fields.pop(name, None)
+            return
+        self.fields["supplier_categories"].queryset = Category.objects.filter(
+            is_active=True
+        )
+
+    @property
+    def has_supplier_categories(self) -> bool:
+        return "supplier_categories" in self.fields
+
+    @property
+    def organization_fields(self):
+        """Campos cadastrais, sem a seção de categorias renderizada à parte."""
+
+        return [field for field in self if field.name not in SUPPLIER_CATEGORY_FIELDS]
+
+    def clean(self):
+        data = super().clean()
+        if not self.has_supplier_categories:
+            return data
+        has_other = bool(data.get("has_other_supplier_category"))
+        other = (data.get("other_supplier_category") or "").strip() if has_other else ""
+        data["other_supplier_category"] = other
+        if has_other and not other and "other_supplier_category" not in self.errors:
+            self.add_error(
+                "other_supplier_category",
+                "Descreva o produto ou serviço que sua empresa oferece.",
+            )
+        if (
+            not data.get("supplier_categories")
+            and not has_other
+            and "supplier_categories" not in self.errors
+        ):
+            self.add_error(
+                "supplier_categories",
+                "Selecione ao menos uma categoria ou descreva outra em Outros.",
+            )
+        return data
+
+
+class OrganizationSignupForm(
+    SupplierCategoriesFormMixin, AddressForm, UserCreationForm
+):
     """Valide os dados necessários para cadastrar uma organização."""
 
     PENDING_EMAIL_ERROR_CODE = "pending_email_verification"
@@ -174,6 +255,7 @@ class OrganizationSignupForm(AddressForm, UserCreationForm):
             "cnpj",
             "phone",
             *ADDRESS_FIELDS,
+            *SUPPLIER_CATEGORY_FIELDS,
             "password1",
             "password2",
             "terms_accepted",
@@ -182,6 +264,9 @@ class OrganizationSignupForm(AddressForm, UserCreationForm):
     def __init__(self, *args, organization_kind, **kwargs):
         super().__init__(*args, **kwargs)
         self.organization_kind = organization_kind
+        self.setup_supplier_category_fields(
+            enabled=organization_kind == Organization.Kind.SUPPLIER
+        )
         for field in self.fields.values():
             field.widget.attrs.pop("autofocus", None)
         self.fields["full_name"].widget.attrs.update(
@@ -300,7 +385,9 @@ class AdminUserChangeForm(UserChangeForm):
         fields = "__all__"
 
 
-class OrganizationProfileForm(AddressForm, forms.ModelForm):
+class OrganizationProfileForm(
+    SupplierCategoriesFormMixin, AddressForm, forms.ModelForm
+):
     """Atualize os dados operacionais da organização sem alterar seu CNPJ."""
 
     class Meta:
@@ -324,6 +411,24 @@ class OrganizationProfileForm(AddressForm, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.order_fields(self.Meta.fields)
+        is_supplier = self.instance.kind == Organization.Kind.SUPPLIER
+        self.setup_supplier_category_fields(enabled=is_supplier)
+        if is_supplier:
+            self.initial.setdefault(
+                "supplier_categories",
+                list(
+                    self.instance.supplier_categories.values_list(
+                        "category_id", flat=True
+                    )
+                ),
+            )
+            self.initial.setdefault(
+                "has_other_supplier_category",
+                bool(self.instance.other_supplier_category),
+            )
+            self.initial.setdefault(
+                "other_supplier_category", self.instance.other_supplier_category
+            )
         for name in ADDRESS_FIELDS:
             self.fields[name].required = (
                 bool(self.instance.postal_code) and name != "complement"

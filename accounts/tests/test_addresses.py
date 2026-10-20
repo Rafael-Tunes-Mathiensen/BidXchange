@@ -23,6 +23,8 @@ class AddressSignupTests(TestCase):
             )
             if index:
                 data["cnpj"] = "11.444.777/0001-61"
+                data["has_other_supplier_category"] = "on"
+                data["other_supplier_category"] = "Materiais diversos"
             data["street"] = "Rua revisada pelo usuário"
             with patch("accounts.services.postal_codes.urlopen") as upstream:
                 response = self.client.post(reverse(f"accounts:{route}"), data)

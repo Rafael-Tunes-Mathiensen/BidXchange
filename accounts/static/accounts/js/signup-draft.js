@@ -35,15 +35,37 @@
     "cnpj",
     "phone",
     ...addressNames,
+    "other_supplier_category",
     "password1",
     "password2",
     "terms_accepted",
   ];
+  // O grupo de categorias é validado como um único campo.
+  const categoryGroup = form.querySelector('[data-supplier-categories] [role="group"]');
+  const categoryInputs = categoryGroup
+    ? Array.from(categoryGroup.querySelectorAll('input[name="supplier_categories"]'))
+    : [];
+  const otherToggle = form.querySelector("[data-supplier-other-toggle]");
+  const otherField = form.elements.namedItem("other_supplier_category");
+  const isFormControl = (field) =>
+    field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement;
+  const fieldByName = (name) =>
+    name === "supplier_categories" ? categoryGroup : form.elements.namedItem(name);
+  const isValidationTarget = (field) => isFormControl(field) || (field !== null && field === categoryGroup);
   const validationFields = validationFieldNames
     .map((name) => form.elements.namedItem(name))
-    .filter((field) =>
-      field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement,
-    );
+    .filter(isFormControl);
+  if (categoryGroup) {
+    const otherIndex = validationFields.indexOf(otherField);
+    validationFields.splice(otherIndex === -1 ? validationFields.length : otherIndex, 0, categoryGroup);
+  }
+  const detailsStep = form.querySelector('[data-signup-step="details"]');
+  const confirmStep = form.querySelector('[data-signup-step="confirm"]');
+  const nextButton = form.querySelector("[data-signup-next]");
+  const backButton = form.querySelector("[data-signup-back]");
+  const usesSteps = Boolean(categoryGroup && detailsStep && confirmStep && nextButton);
+  const stepTitle = document.querySelector("[data-signup-title]");
+  const stepDescription = document.querySelector("[data-signup-description]");
   let phoneInput = null;
   let hasAttemptedSubmit = false;
   let isSubmitting = false;
@@ -149,9 +171,23 @@
     personal: !passwordIsSimilarToUserData(value),
   });
 
+  const otherIsSelected = () => otherToggle instanceof HTMLInputElement && otherToggle.checked;
+
   const validateField = (field) => {
+    if (field === categoryGroup) {
+      return categoryInputs.some((input) => input.checked) || otherIsSelected()
+        ? []
+        : ["Selecione ao menos uma categoria ou descreva outra em Outros."];
+    }
     const value = field.name.startsWith("password") ? field.value : field.value.trim();
     const errors = [];
+
+    if (field.name === "other_supplier_category") {
+      if (otherIsSelected() && !value) {
+        errors.push("Descreva o produto ou serviço que sua empresa oferece.");
+      }
+      return errors;
+    }
 
     if (field.name === "terms_accepted") {
       if (!(field instanceof HTMLInputElement) || !field.checked) {
@@ -200,9 +236,9 @@
     return errors;
   };
 
-  const validateAllFields = () => {
+  const validateFields = (targets) => {
     clearSignupAlert();
-    const invalidFields = validationFields
+    const invalidFields = targets
       .map((field) => ({ field, errors: validateField(field) }))
       .filter(({ field, errors }) => {
         showFieldError(field, errors);
@@ -210,11 +246,35 @@
       });
     return invalidFields;
   };
+  const validateAllFields = () => validateFields(validationFields);
+
+  const showStep = (step, { focus = false } = {}) => {
+    if (!usesSteps) return;
+    [detailsStep, confirmStep].forEach((panel) => {
+      panel.hidden = panel !== step;
+    });
+    document.querySelectorAll("[data-signup-step-indicator]").forEach((indicator) => {
+      const isCurrent = indicator.dataset.signupStepIndicator === step.dataset.signupStep;
+      indicator.classList.toggle("is-current", isCurrent);
+      if (isCurrent) indicator.setAttribute("aria-current", "step");
+      else indicator.removeAttribute("aria-current");
+    });
+    if (stepTitle && step.dataset.stepTitle) stepTitle.textContent = step.dataset.stepTitle;
+    if (stepDescription && step.dataset.stepDescription) {
+      stepDescription.textContent = step.dataset.stepDescription;
+    }
+    if (focus && stepTitle) {
+      stepTitle.focus({ preventScroll: true });
+      stepTitle.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
 
   const focusFirstInvalidField = (invalidFields) => {
     const firstField = invalidFields[0]?.field;
     if (!firstField) return;
-    firstField.focus({ preventScroll: true });
+    if (usesSteps) showStep(detailsStep.contains(firstField) ? detailsStep : confirmStep);
+    const target = firstField === categoryGroup ? categoryInputs[0] || otherToggle : firstField;
+    target?.focus({ preventScroll: true });
     firstField.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
@@ -222,12 +282,11 @@
     const errors = payload.errors ?? {};
     const invalidFields = Object.entries(errors)
       .map(([name, messages]) => ({
-        field: form.elements.namedItem(name),
+        field: fieldByName(name),
         errors: Array.isArray(messages) ? messages : [messages],
       }))
-      .filter(({ field }) =>
-        field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement,
-      );
+      .filter(({ field }) => isValidationTarget(field))
+      .sort((first, second) => validationFields.indexOf(first.field) - validationFields.indexOf(second.field));
 
     invalidFields.forEach(({ field, errors: messages }) => showFieldError(field, messages));
     const nonFieldErrors = Array.isArray(payload.non_field_errors)
@@ -279,6 +338,18 @@
       applyInputMask(field);
       enforceMaxLength(field);
     });
+    if (Array.isArray(draft?.supplier_categories) && !categoryInputs.some((input) => input.checked)) {
+      categoryInputs.forEach((input) => {
+        input.checked = draft.supplier_categories.includes(input.value);
+      });
+    }
+    if (otherToggle instanceof HTMLInputElement && draft?.has_other_supplier_category === true && !otherToggle.checked) {
+      otherToggle.checked = true;
+      otherToggle.dispatchEvent(new Event("change"));
+    }
+    if (otherField instanceof HTMLInputElement && !otherField.value && typeof draft?.other_supplier_category === "string") {
+      otherField.value = draft.other_supplier_category;
+    }
   } catch {
     // O formulário continua disponível sem armazenamento da sessão.
   }
@@ -350,6 +421,11 @@
           : field.value,
       ]),
     );
+    if (categoryGroup) {
+      draft.supplier_categories = categoryInputs.filter((input) => input.checked).map((input) => input.value);
+      draft.has_other_supplier_category = otherIsSelected();
+      draft.other_supplier_category = otherField instanceof HTMLInputElement ? otherField.value : "";
+    }
     try {
       sessionStorage.setItem(storageKey, JSON.stringify(draft));
     } catch {
@@ -414,6 +490,44 @@
   });
 
   phoneField?.addEventListener("countrychange", saveDraft);
+  categoryGroup?.addEventListener("change", saveDraft);
+  otherField?.addEventListener("input", saveDraft);
+  otherToggle?.addEventListener("change", () => {
+    // Ao marcar Outros, o campo recém-revelado só mostra erro após um envio.
+    if (otherField instanceof HTMLInputElement && otherField.classList.contains("is-invalid")) {
+      showFieldError(otherField, validateField(otherField));
+    }
+  });
+
+  const continueToConfirmation = () => {
+    hasAttemptedSubmit = true;
+    if (phoneInput && phoneField instanceof HTMLInputElement && phoneField.value.trim()) {
+      phoneField.value = phoneInput.getNumber();
+    }
+    const invalidFields = validateFields(validationFields.filter((field) => detailsStep.contains(field)));
+    if (invalidFields.length) {
+      showSignupAlert("Revise os campos destacados antes de continuar.");
+      focusFirstInvalidField(invalidFields);
+      return;
+    }
+    saveDraft();
+    showStep(confirmStep, { focus: true });
+  };
+
+  if (usesSteps) {
+    nextButton.hidden = false;
+    if (backButton) backButton.hidden = false;
+    nextButton.addEventListener("click", continueToConfirmation);
+    backButton?.addEventListener("click", () => {
+      clearSignupAlert();
+      showStep(detailsStep, { focus: true });
+    });
+    // Um envio sem JavaScript pode voltar com erros somente na última etapa.
+    const startsOnConfirmation =
+      !detailsStep.querySelector("[data-field-error-for]") &&
+      confirmStep.querySelector("[data-field-error-for]");
+    showStep(startsOnConfirmation ? confirmStep : detailsStep);
+  }
   validationFields.forEach((field) => {
     const eventName = field.name === "terms_accepted" ? "change" : "input";
     field.addEventListener(eventName, () => {
@@ -444,6 +558,11 @@
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (isSubmitting) return;
+    // Enter em um campo da etapa de dados avança em vez de enviar o cadastro.
+    if (usesSteps && !detailsStep.hidden) {
+      continueToConfirmation();
+      return;
+    }
     hasAttemptedSubmit = true;
     if (phoneInput && phoneField instanceof HTMLInputElement && phoneField.value.trim()) {
       phoneField.value = phoneInput.getNumber();
