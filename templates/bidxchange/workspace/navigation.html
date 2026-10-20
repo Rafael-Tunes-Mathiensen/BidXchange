@@ -13,5 +13,6 @@
   <p class="workspace-nav__label">Organização</p>
   <a class="nav-link {% if active_section == 'team' %}is-active{% endif %}" href="{% url workspace_routes.team %}" {% if active_section == 'team' %}aria-current="page"{% endif %}>Equipe e acessos</a>
   <a class="nav-link {% if active_section == 'support' %}is-active{% endif %}" href="{% url workspace_routes.support %}" {% if active_section == 'support' %}aria-current="page"{% endif %}>Suporte</a>
+  {% if user.is_staff %}<a class="nav-link {% if active_section == 'support-admin' %}is-active{% endif %}" href="{% url workspace_routes.support_admin %}" {% if active_section == 'support-admin' %}aria-current="page"{% endif %}>Chamados</a>{% endif %}
   {% if user.is_staff %}<a class="nav-link {% if active_section == 'reports' %}is-active{% endif %}" href="{% url workspace_routes.reports %}" {% if active_section == 'reports' %}aria-current="page"{% endif %}>Relatórios</a>{% endif %}
 </nav>

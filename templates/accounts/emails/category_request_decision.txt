@@ -1,0 +1,11 @@
+{% autoescape off %}
+Olá, {{ requester.get_short_name|default:requester.email }}.
+
+{% if support_request.category_decision == "APPROVED" %}Seu pedido foi aprovado e a categoria "{{ category.name }}" já está disponível no BidXchange.{% elif support_request.category_decision == "APPROVED_WITH_CHANGES" %}Seu pedido "{{ support_request.requested_category_name }}" foi aprovado com ajustes para seguir o padrão da plataforma. A categoria foi criada como "{{ category.name }}".{% if category.description %}
+
+Produtos: {{ category.description }}{% endif %}{% else %}Seu pedido da categoria "{{ support_request.requested_category_name }}" foi recusado.{% endif %}
+{% if reason %}
+Mensagem da equipe: {{ reason }}
+{% endif %}
+Se precisar de ajuda, abra um novo chamado no suporte BidXchange.
+{% endautoescape %}

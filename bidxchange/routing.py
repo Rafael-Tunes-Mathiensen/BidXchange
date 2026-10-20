@@ -39,6 +39,7 @@ WORKSPACE_ROUTE_KEYS = (
     "poll-detail",
     "team",
     "support",
+    "support-admin",
     "reports",
     "notifications",
     "notification-open",

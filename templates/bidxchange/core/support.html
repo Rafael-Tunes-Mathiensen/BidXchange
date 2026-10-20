@@ -9,9 +9,22 @@
       <h2>Nova solicitação</h2>
       <form class="d-grid gap-3" method="post">
         {% csrf_token %}
-        {% for field in support_form %}
-          {% include "bidxchange/workspace/form_field.html" with field=field %}
-        {% endfor %}
+        {% if support_form.kind %}
+          {% include "bidxchange/workspace/form_field.html" with field=support_form.kind %}
+          <div class="d-grid gap-3" data-support-kind="CATEGORY">
+            {% include "bidxchange/workspace/form_field.html" with field=support_form.requested_category_name %}
+            {% include "bidxchange/workspace/form_field.html" with field=support_form.requested_category_products %}
+          </div>
+          <div class="d-grid gap-3" data-support-kind="GENERAL">
+            {% include "bidxchange/workspace/form_field.html" with field=support_form.subject %}
+            {% include "bidxchange/workspace/form_field.html" with field=support_form.description %}
+          </div>
+          {% include "bidxchange/workspace/form_field.html" with field=support_form.response_email %}
+        {% else %}
+          {% for field in support_form %}
+            {% include "bidxchange/workspace/form_field.html" with field=field %}
+          {% endfor %}
+        {% endif %}
         <button class="btn btn-primary" type="submit">Enviar solicitação</button>
       </form>
     </section>
@@ -19,7 +32,7 @@
       <p class="eyebrow">Histórico</p><h2>Seus chamados</h2>
       {% if support_requests %}<ol>
         {% for item in support_requests %}
-          <li><strong>{{ item.subject }}</strong><small>{{ item.get_status_display }} · {{ item.created_at|date:"d/m/Y H:i" }}</small>{% if item.response %}<p>{{ item.response }}</p>{% endif %}</li>
+          <li><strong>{{ item.subject }}</strong><small>{% if item.kind == "CATEGORY" %}{{ item.get_kind_display }} · {% if item.category_decision %}{{ item.get_category_decision_display }}{% else %}Em análise{% endif %}{% else %}{{ item.get_status_display }}{% endif %} · {{ item.created_at|date:"d/m/Y H:i" }}</small>{% if item.response %}<p>{{ item.response }}</p>{% endif %}</li>
         {% endfor %}
       </ol>{% else %}
         {% include "accounts/partials/empty_state.html" with empty_icon="support" empty_compact=True empty_title="Nenhum chamado aberto" empty_message="Quando você enviar uma solicitação, o andamento ficará organizado aqui." %}

@@ -59,6 +59,15 @@ class SupportRequest(UUIDTimeStampedModel):
         ANSWERED = "ANSWERED", "Respondida"
         CLOSED = "CLOSED", "Encerrada"
 
+    class Kind(models.TextChoices):
+        GENERAL = "GENERAL", "Suporte geral"
+        CATEGORY = "CATEGORY", "Adicionar Categoria"
+
+    class CategoryDecision(models.TextChoices):
+        APPROVED = "APPROVED", "Aprovada"
+        APPROVED_WITH_CHANGES = "APPROVED_WITH_CHANGES", "Editada e aprovada"
+        REJECTED = "REJECTED", "Recusada"
+
     requester = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -78,6 +87,24 @@ class SupportRequest(UUIDTimeStampedModel):
     )
     response = models.TextField(blank=True)
     responded_at = models.DateTimeField(blank=True, null=True)
+    kind = models.CharField(max_length=20, choices=Kind, default=Kind.GENERAL)
+    # Dados propostos pelo fornecedor em pedidos de nova categoria.
+    requested_category_name = models.CharField(max_length=100, blank=True)
+    requested_category_products = models.TextField(blank=True)
+    category_decision = models.CharField(
+        max_length=30, choices=CategoryDecision, blank=True
+    )
+    created_category = models.ForeignKey(
+        "bidxchange.Category",
+        on_delete=models.SET_NULL,
+        related_name="support_requests",
+        blank=True,
+        null=True,
+    )
+
+    @property
+    def is_pending_category_review(self) -> bool:
+        return self.kind == self.Kind.CATEGORY and not self.category_decision
 
     class Meta:
         db_table = "core_supportrequest"

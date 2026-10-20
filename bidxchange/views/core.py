@@ -1,8 +1,10 @@
 """Visão geral, notificações, suporte e relatórios autenticados."""
 
+import uuid
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.exceptions import ObjectDoesNotExist
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.http import Http404
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -11,7 +13,9 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
 from accounts.membership import get_active_membership
-from bidxchange.forms.core import SupportRequestForm
+from accounts.models import Organization
+from bidxchange.forms.core import CategoryRequestReviewForm, SupportRequestForm
+from bidxchange.models import SupportRequest
 from bidxchange.routing import workspace_reverse
 from bidxchange.selectors import core as core_selectors
 from bidxchange.services import core as core_service
@@ -107,6 +111,12 @@ class SupportView(WorkspaceView):
     page_title = "Suporte"
     page_description = "Registre e acompanhe solicitações de suporte."
 
+    def allows_category_request(self) -> bool:
+        membership = get_active_membership(self.request)
+        return bool(
+            membership and membership.organization.kind == Organization.Kind.SUPPLIER
+        )
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update(
@@ -118,7 +128,8 @@ class SupportView(WorkspaceView):
                     self,
                     "support_form",
                     SupportRequestForm(
-                        initial={"response_email": self.request.user.email}
+                        initial={"response_email": self.request.user.email},
+                        allow_category_request=self.allows_category_request(),
                     ),
                 ),
             }
@@ -126,7 +137,9 @@ class SupportView(WorkspaceView):
         return context
 
     def post(self, request, *args, **kwargs):
-        form = SupportRequestForm(request.POST)
+        form = SupportRequestForm(
+            request.POST, allow_category_request=self.allows_category_request()
+        )
         if not form.is_valid():
             self.support_form = form
             return self.render_to_response(self.get_context_data())
@@ -138,6 +151,77 @@ class SupportView(WorkspaceView):
         messages.success(request, "Solicitação de suporte registrada.")
         membership = get_active_membership(request)
         return redirect(workspace_reverse(membership.organization, "support"))
+
+
+class SupportAdminView(StaffWorkspaceView):
+    """Fila de chamados de todas as organizações para a equipe BidXchange."""
+
+    template_name = "bidxchange/core/support_admin.html"
+    active_section = "support-admin"
+    page_title = "Chamados de suporte"
+    page_description = (
+        "Todas as solicitações recebidas, incluindo pedidos de novas categorias."
+    )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        kind = self.request.GET.get("tipo", "")
+        if kind not in SupportRequest.Kind.values:
+            kind = ""
+        page, page_query_prefix = paginate(
+            self.request,
+            core_selectors.list_all_support_requests(
+                kind=kind,
+                pending_only=self.request.GET.get("pendentes") == "1",
+            ),
+        )
+        review_errors = getattr(self, "review_errors", {})
+        for item in page.object_list:
+            item.review_form = review_errors.get(item.pk) or CategoryRequestReviewForm(
+                initial={
+                    "name": item.requested_category_name,
+                    "products": item.requested_category_products,
+                },
+                prefix=str(item.pk),
+            )
+        context.update(
+            {
+                "support_requests": page.object_list,
+                "page_obj": page,
+                "page_query_prefix": page_query_prefix,
+                "kind_filter": kind,
+                "pending_filter": self.request.GET.get("pendentes") == "1",
+                "kind_choices": SupportRequest.Kind.choices,
+            }
+        )
+        return context
+
+    def post(self, request, *args, **kwargs):
+        try:
+            request_id = uuid.UUID(request.POST.get("support_request", ""))
+        except ValueError as exc:
+            raise Http404 from exc
+        form = CategoryRequestReviewForm(request.POST, prefix=str(request_id))
+        if form.is_valid():
+            try:
+                core_service.review_category_request(
+                    support_request_id=request_id,
+                    reviewer=request.user,
+                    approve=form.cleaned_data["decision"] == form.APPROVE,
+                    name=form.cleaned_data["name"],
+                    products=form.cleaned_data["products"],
+                    reason=form.cleaned_data["reason"],
+                    ip_address=request.META.get("REMOTE_ADDR") or None,
+                )
+            except SupportRequest.DoesNotExist as exc:
+                raise Http404 from exc
+            except ValidationError as exc:
+                form.add_error(None, exc)
+            else:
+                messages.success(request, "Pedido de categoria analisado.")
+                return redirect(request.get_full_path())
+        self.review_errors = {request_id: form}
+        return self.render_to_response(self.get_context_data(), status=400)
 
 
 class ReportsView(StaffWorkspaceView):

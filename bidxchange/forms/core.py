@@ -1,15 +1,118 @@
 from django import forms
 
-from bidxchange.models import SupportRequest
+from bidxchange.models import Category, SupportRequest
 
 
 class SupportRequestForm(forms.ModelForm):
+    """Chamado de suporte; fornecedores também podem pedir uma nova categoria."""
+
     class Meta:
         model = SupportRequest
-        fields = ("subject", "description", "response_email")
+        fields = (
+            "kind",
+            "subject",
+            "requested_category_name",
+            "requested_category_products",
+            "description",
+            "response_email",
+        )
         labels = {
+            "kind": "Tipo de solicitação",
             "subject": "Assunto",
+            "requested_category_name": "Nome da categoria",
+            "requested_category_products": "Produtos da categoria",
             "description": "Descrição",
             "response_email": "E-mail para resposta",
         }
-        widgets = {"description": forms.Textarea(attrs={"rows": 5})}
+        help_texts = {
+            "requested_category_products": (
+                "Liste os produtos ou serviços da categoria, um por linha."
+            ),
+        }
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 5}),
+            "requested_category_products": forms.Textarea(attrs={"rows": 4}),
+        }
+
+    def __init__(self, *args, allow_category_request=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.allow_category_request = allow_category_request
+        if not allow_category_request:
+            for name in (
+                "kind",
+                "requested_category_name",
+                "requested_category_products",
+            ):
+                del self.fields[name]
+            return
+        self.fields["kind"].choices = SupportRequest.Kind.choices
+        # Assunto e descrição são derivados do pedido de categoria quando vazios.
+        self.fields["subject"].required = False
+        self.fields["description"].required = False
+
+    def clean(self):
+        cleaned_data = super().clean()
+        kind = cleaned_data.get("kind") or SupportRequest.Kind.GENERAL
+        cleaned_data["kind"] = kind
+        if kind == SupportRequest.Kind.CATEGORY:
+            name = (cleaned_data.get("requested_category_name") or "").strip()
+            products = (cleaned_data.get("requested_category_products") or "").strip()
+            if not name:
+                self.add_error(
+                    "requested_category_name", "Informe o nome da categoria."
+                )
+            elif Category.objects.filter(name__iexact=name).exists():
+                self.add_error("requested_category_name", "Essa categoria já existe.")
+            if not products:
+                self.add_error(
+                    "requested_category_products",
+                    "Informe os produtos que a categoria contém.",
+                )
+            cleaned_data["requested_category_name"] = name
+            cleaned_data["requested_category_products"] = products
+            if not cleaned_data.get("subject"):
+                cleaned_data["subject"] = f"Adicionar Categoria: {name}"[:150]
+            if not cleaned_data.get("description"):
+                cleaned_data["description"] = products
+        else:
+            cleaned_data["requested_category_name"] = ""
+            cleaned_data["requested_category_products"] = ""
+            for name in ("subject", "description"):
+                if not cleaned_data.get(name) and name not in self.errors:
+                    self.add_error(name, "Este campo é obrigatório.")
+        return cleaned_data
+
+
+class CategoryRequestReviewForm(forms.Form):
+    """Revisão da equipe BidXchange sobre um pedido de nova categoria."""
+
+    APPROVE = "approve"
+    REJECT = "reject"
+
+    decision = forms.ChoiceField(
+        choices=((APPROVE, "Aprovar"), (REJECT, "Recusar")),
+        widget=forms.HiddenInput,
+    )
+    name = forms.CharField(label="Nome da categoria", max_length=100, required=False)
+    products = forms.CharField(
+        label="Produtos",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    reason = forms.CharField(
+        label="Mensagem ao fornecedor",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        decision = cleaned_data.get("decision")
+        cleaned_data["name"] = (cleaned_data.get("name") or "").strip()
+        cleaned_data["products"] = (cleaned_data.get("products") or "").strip()
+        cleaned_data["reason"] = (cleaned_data.get("reason") or "").strip()
+        if decision == self.APPROVE and not cleaned_data["name"]:
+            self.add_error("name", "Informe o nome da categoria.")
+        if decision == self.REJECT and not cleaned_data["reason"]:
+            self.add_error("reason", "Explique ao fornecedor o motivo da recusa.")
+        return cleaned_data
