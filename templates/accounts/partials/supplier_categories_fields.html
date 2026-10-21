@@ -1,5 +1,4 @@
-{% load ui_forms %}
-{% with categories=form.supplier_categories other=form.other_supplier_category %}
+{% with categories=form.supplier_categories %}
 <div class="supplier-categories" data-supplier-categories>
   <div class="supplier-category-options" id="{{ categories.auto_id }}" role="group" aria-labelledby="{{ legend_id }}"{% if categories.errors %} aria-invalid="true" aria-describedby="{{ categories.auto_id }}_error"{% endif %}>
     {% for option in categories %}
@@ -14,10 +13,5 @@
     </label>
   </div>
   <div id="{{ categories.auto_id }}_error" data-field-feedback-container="{{ categories.auto_id }}" aria-live="polite">{% for error in categories.errors %}<p class="field-error" data-field-error-for="{{ categories.auto_id }}">{{ error }}</p>{% endfor %}</div>
-  <div class="supplier-category-other" data-supplier-other-field>
-    <label class="form-label" for="{{ other.id_for_label }}">{{ other.label }}</label>
-    {{ other|bootstrap_field }}
-    <div id="{{ other.auto_id }}_error" data-field-feedback-container="{{ other.id_for_label }}" aria-live="polite">{% for error in other.errors %}<p class="field-error" data-field-error-for="{{ other.id_for_label }}">{{ error }}</p>{% endfor %}</div>
-  </div>
 </div>
 {% endwith %}

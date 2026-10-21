@@ -15,7 +15,6 @@
 {% block extra_scripts %}
   {{ block.super }}
   <script src="{% static 'accounts/vendor/intl-tel-input/js/intlTelInputWithUtils.min.js' %}" defer></script>
-  {% if form.has_supplier_categories %}<script src="{% static 'accounts/js/supplier-categories.js' %}" defer></script>{% endif %}
   <script src="{% static 'accounts/js/signup-draft.js' %}" defer></script>
 {% endblock %}
 

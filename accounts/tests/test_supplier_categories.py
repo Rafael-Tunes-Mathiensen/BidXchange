@@ -31,20 +31,18 @@ class SupplierCategorySignupTests(ImmediateEmailDeliveryMixin, TestCase):
         self.assertContains(response, "<i>03</i> Produtos e serviços", html=False)
         self.assertContains(response, "Materiais esportivos")
         self.assertContains(response, 'name="has_other_supplier_category"')
-        self.assertContains(response, "supplier-categories.js")
+        self.assertNotContains(response, 'name="other_supplier_category"')
 
     def test_institution_page_has_no_category_step(self):
         response = self.client.get(reverse("accounts:signup-institution"))
 
         self.assertNotIn("supplier_categories", response.context["form"].fields)
         self.assertNotContains(response, "Produtos e serviços")
-        self.assertNotContains(response, "supplier-categories.js")
 
     def test_supplier_signup_persists_multiple_categories_and_other(self):
         response = self.post_supplier(
             supplier_categories=[str(self.sports.pk), str(self.technology.pk)],
             has_other_supplier_category="on",
-            other_supplier_category="  Instrumentos musicais  ",
         )
 
         self.assertEqual(response.status_code, 201)
@@ -53,7 +51,7 @@ class SupplierCategorySignupTests(ImmediateEmailDeliveryMixin, TestCase):
             set(organization.supplier_categories.values_list("category_id", flat=True)),
             {self.sports.pk, self.technology.pk},
         )
-        self.assertEqual(organization.other_supplier_category, "Instrumentos musicais")
+        self.assertEqual(organization.other_supplier_category, "Outros")
 
     def test_supplier_signup_requires_a_category_or_other(self):
         response = self.post_supplier()
@@ -62,15 +60,12 @@ class SupplierCategorySignupTests(ImmediateEmailDeliveryMixin, TestCase):
         self.assertIn("supplier_categories", response.json()["errors"])
         self.assertFalse(Organization.objects.exists())
 
-    def test_other_option_requires_description(self):
-        response = self.post_supplier(
-            has_other_supplier_category="on", other_supplier_category="   "
-        )
+    def test_other_option_alone_is_enough(self):
+        response = self.post_supplier(has_other_supplier_category="on")
 
-        self.assertEqual(response.status_code, 422)
-        errors = response.json()["errors"]
-        self.assertIn("other_supplier_category", errors)
-        self.assertNotIn("supplier_categories", errors)
+        self.assertEqual(response.status_code, 201)
+        organization = Organization.objects.get(email="fornecedor@example.com")
+        self.assertEqual(organization.other_supplier_category, "Outros")
 
     def test_other_description_is_ignored_without_other_option(self):
         response = self.post_supplier(
@@ -158,7 +153,6 @@ class SupplierCategoryProfileTests(TestCase):
         form = response.context["profile_form"]
         self.assertEqual(form["supplier_categories"].value(), [self.sports.pk])
         self.assertTrue(form["has_other_supplier_category"].value())
-        self.assertContains(response, "Uniformes de competição")
         self.assertContains(response, "Produtos e serviços")
 
     def test_owner_replaces_categories_and_clears_other(self):

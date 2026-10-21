@@ -5,9 +5,6 @@
 
 {% block extra_scripts %}
   {{ block.super }}
-  {% if profile_form.has_supplier_categories %}
-    <script src="{% static 'accounts/js/supplier-categories.js' %}" defer></script>
-  {% endif %}
 {% endblock %}
 
 {% block workspace_content %}
@@ -42,7 +39,7 @@
           {% if profile_form.has_supplier_categories %}
             <fieldset class="profile-categories">
               <legend id="profile-categories-legend">Produtos e serviços</legend>
-              <p class="form-note">Categorias que sua empresa fornece. Marque Outros para descrever uma atividade fora da lista.</p>
+              <p class="form-note">Categorias que sua empresa fornece. Marque Outros para uma atividade fora da lista.</p>
               {% include "accounts/partials/supplier_categories_fields.html" with form=profile_form legend_id="profile-categories-legend" %}
             </fieldset>
           {% endif %}

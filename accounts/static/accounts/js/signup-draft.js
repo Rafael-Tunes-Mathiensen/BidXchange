@@ -35,7 +35,6 @@
     "cnpj",
     "phone",
     ...addressNames,
-    "other_supplier_category",
     "password1",
     "password2",
     "terms_accepted",
@@ -46,7 +45,6 @@
     ? Array.from(categoryGroup.querySelectorAll('input[name="supplier_categories"]'))
     : [];
   const otherToggle = form.querySelector("[data-supplier-other-toggle]");
-  const otherField = form.elements.namedItem("other_supplier_category");
   const isFormControl = (field) =>
     field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement;
   const fieldByName = (name) =>
@@ -56,8 +54,8 @@
     .map((name) => form.elements.namedItem(name))
     .filter(isFormControl);
   if (categoryGroup) {
-    const otherIndex = validationFields.indexOf(otherField);
-    validationFields.splice(otherIndex === -1 ? validationFields.length : otherIndex, 0, categoryGroup);
+    const passwordIndex = validationFields.indexOf(form.elements.namedItem("password1"));
+    validationFields.splice(passwordIndex === -1 ? validationFields.length : passwordIndex, 0, categoryGroup);
   }
   const detailsStep = form.querySelector('[data-signup-step="details"]');
   const confirmStep = form.querySelector('[data-signup-step="confirm"]');
@@ -177,17 +175,10 @@
     if (field === categoryGroup) {
       return categoryInputs.some((input) => input.checked) || otherIsSelected()
         ? []
-        : ["Selecione ao menos uma categoria ou descreva outra em Outros."];
+        : ["Selecione ao menos uma categoria ou marque Outros."];
     }
     const value = field.name.startsWith("password") ? field.value : field.value.trim();
     const errors = [];
-
-    if (field.name === "other_supplier_category") {
-      if (otherIsSelected() && !value) {
-        errors.push("Descreva o produto ou serviço que sua empresa oferece.");
-      }
-      return errors;
-    }
 
     if (field.name === "terms_accepted") {
       if (!(field instanceof HTMLInputElement) || !field.checked) {
@@ -347,9 +338,6 @@
       otherToggle.checked = true;
       otherToggle.dispatchEvent(new Event("change"));
     }
-    if (otherField instanceof HTMLInputElement && !otherField.value && typeof draft?.other_supplier_category === "string") {
-      otherField.value = draft.other_supplier_category;
-    }
   } catch {
     // O formulário continua disponível sem armazenamento da sessão.
   }
@@ -424,7 +412,6 @@
     if (categoryGroup) {
       draft.supplier_categories = categoryInputs.filter((input) => input.checked).map((input) => input.value);
       draft.has_other_supplier_category = otherIsSelected();
-      draft.other_supplier_category = otherField instanceof HTMLInputElement ? otherField.value : "";
     }
     try {
       sessionStorage.setItem(storageKey, JSON.stringify(draft));
@@ -491,13 +478,7 @@
 
   phoneField?.addEventListener("countrychange", saveDraft);
   categoryGroup?.addEventListener("change", saveDraft);
-  otherField?.addEventListener("input", saveDraft);
-  otherToggle?.addEventListener("change", () => {
-    // Ao marcar Outros, o campo recém-revelado só mostra erro após um envio.
-    if (otherField instanceof HTMLInputElement && otherField.classList.contains("is-invalid")) {
-      showFieldError(otherField, validateField(otherField));
-    }
-  });
+  otherToggle?.addEventListener("change", saveDraft);
 
   const continueToConfirmation = () => {
     hasAttemptedSubmit = true;

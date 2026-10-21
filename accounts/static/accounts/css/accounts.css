@@ -1950,15 +1950,6 @@ textarea).auth-character-limit-rejected,
   border-color: var(--danger);
 }
 
-.supplier-category-other {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.supplier-category-other[hidden] {
-  display: none;
-}
-
 .profile-categories {
   display: grid;
   gap: 0.75rem;

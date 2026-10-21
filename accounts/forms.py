@@ -123,7 +123,6 @@ class AddressForm(forms.Form):
 SUPPLIER_CATEGORY_FIELDS = (
     "supplier_categories",
     "has_other_supplier_category",
-    "other_supplier_category",
 )
 
 
@@ -141,17 +140,6 @@ class SupplierCategoriesFormMixin(forms.Form):
         required=False,
         widget=forms.CheckboxInput(
             attrs={"class": "form-check-input", "data-supplier-other-toggle": ""}
-        ),
-    )
-    other_supplier_category = forms.CharField(
-        label="Descreva o que sua empresa oferece",
-        max_length=Organization._meta.get_field("other_supplier_category").max_length,
-        required=False,
-        widget=forms.TextInput(
-            attrs={
-                "placeholder": "Ex.: instrumentos musicais",
-                "data-supplier-other": "",
-            }
         ),
     )
 
@@ -179,13 +167,11 @@ class SupplierCategoriesFormMixin(forms.Form):
         if not self.has_supplier_categories:
             return data
         has_other = bool(data.get("has_other_supplier_category"))
-        other = (data.get("other_supplier_category") or "").strip() if has_other else ""
-        data["other_supplier_category"] = other
-        if has_other and not other and "other_supplier_category" not in self.errors:
-            self.add_error(
-                "other_supplier_category",
-                "Descreva o produto ou serviço que sua empresa oferece.",
-            )
+        # Preserve a descrição já salva; novas marcações guardam apenas "Outros".
+        previous = getattr(
+            getattr(self, "instance", None), "other_supplier_category", ""
+        )
+        data["other_supplier_category"] = (previous or "Outros") if has_other else ""
         if (
             not data.get("supplier_categories")
             and not has_other
@@ -193,7 +179,7 @@ class SupplierCategoriesFormMixin(forms.Form):
         ):
             self.add_error(
                 "supplier_categories",
-                "Selecione ao menos uma categoria ou descreva outra em Outros.",
+                "Selecione ao menos uma categoria ou marque Outros.",
             )
         return data
 
@@ -425,9 +411,6 @@ class OrganizationProfileForm(
             self.initial.setdefault(
                 "has_other_supplier_category",
                 bool(self.instance.other_supplier_category),
-            )
-            self.initial.setdefault(
-                "other_supplier_category", self.instance.other_supplier_category
             )
         for name in ADDRESS_FIELDS:
             self.fields[name].required = (
