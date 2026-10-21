@@ -289,3 +289,32 @@ class TeamInvitation(UUIDTimeStampedModel):
 
     def __str__(self) -> str:
         return f"Convite para {self.email} - {self.organization}"
+
+
+class EmailOutbox(UUIDTimeStampedModel):
+    """Mensagem transacional gravada com a operação e entregue por retentativas."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendente"
+        SENT = "sent", "Enviado"
+        FAILED = "failed", "Falhou"
+
+    recipient = models.EmailField(max_length=ACCOUNT_EMAIL_MAX_LENGTH)
+    subject = models.CharField(max_length=255)
+    text_body = models.TextField(blank=True)
+    html_body = models.TextField(blank=True)
+    status = models.CharField(
+        max_length=10, choices=Status, default=Status.PENDING, db_index=True
+    )
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField()
+    locked_until = models.DateTimeField(blank=True, null=True)
+    sent_at = models.DateTimeField(blank=True, null=True)
+    last_error = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        indexes = [models.Index(fields=["status", "next_attempt_at"])]
+
+    def __str__(self) -> str:
+        return f"E-mail {self.status} para {self.recipient}"

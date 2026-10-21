@@ -73,11 +73,10 @@ def send_account_email_verification(*, user, site_origin: str) -> bool:
                 seconds=getattr(settings, "EMAIL_VERIFICATION_TIMEOUT", 86_400)
             ),
         )
-    confirmation_url = _absolute_url(
-        site_origin,
-        reverse("accounts:email-confirm", kwargs={"token": raw_token}),
-    )
-    try:
+        confirmation_url = _absolute_url(
+            site_origin,
+            reverse("accounts:email-confirm", kwargs={"token": raw_token}),
+        )
         send_templated_email(
             subject="Confirme seu e-mail | BidXchange",
             recipient=user.email,
@@ -88,9 +87,6 @@ def send_account_email_verification(*, user, site_origin: str) -> bool:
                 "expires_at": verification.expires_at,
             },
         )
-    except Exception:
-        verification.delete()
-        raise
     return True
 
 
@@ -185,11 +181,10 @@ def send_organization_email_verification(
             ),
         )
 
-    confirmation_url = _absolute_url(
-        site_origin,
-        reverse("accounts:organization-email-confirm", kwargs={"token": raw_token}),
-    )
-    try:
+        confirmation_url = _absolute_url(
+            site_origin,
+            reverse("accounts:organization-email-confirm", kwargs={"token": raw_token}),
+        )
         send_templated_email(
             subject="Confirme o novo e-mail da organização | BidXchange",
             recipient=email,
@@ -200,9 +195,6 @@ def send_organization_email_verification(
                 "expires_at": verification.expires_at,
             },
         )
-    except Exception:
-        verification.delete()
-        raise
     return True
 
 

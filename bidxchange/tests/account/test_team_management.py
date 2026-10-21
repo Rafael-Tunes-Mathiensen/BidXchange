@@ -15,6 +15,7 @@ from accounts.models import (
     OrganizationMembership,
     TeamInvitation,
 )
+from accounts.tests.mixins import ImmediateEmailDeliveryMixin
 from bidxchange.models import (
     AuditEvent,
     Category,
@@ -28,8 +29,9 @@ from bidxchange.models import (
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
-class TeamManagementTests(TestCase):
+class TeamManagementTests(ImmediateEmailDeliveryMixin, TestCase):
     def setUp(self):
+        super().setUp()
         self.owner = get_user_model().objects.create_user(
             email="owner@example.com", full_name="Owner", password="test-password"
         )

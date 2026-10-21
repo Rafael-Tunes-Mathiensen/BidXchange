@@ -14,11 +14,12 @@ from accounts.models import (
     OrganizationMembership,
 )
 from accounts.services.tokens import digest_token
+from accounts.tests.mixins import ImmediateEmailDeliveryMixin
 from bidxchange.models import AuditEvent
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
-class SignupFlowTests(TestCase):
+class SignupFlowTests(ImmediateEmailDeliveryMixin, TestCase):
     @staticmethod
     def signup_data(*, email, cnpj="04.252.011/0001-10"):
         return {

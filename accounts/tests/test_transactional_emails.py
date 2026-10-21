@@ -4,10 +4,13 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from accounts.tests.mixins import ImmediateEmailDeliveryMixin
+
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
-class PasswordResetEmailTests(TestCase):
+class PasswordResetEmailTests(ImmediateEmailDeliveryMixin, TestCase):
     def setUp(self):
+        super().setUp()
         cache.clear()
         self.user = get_user_model().objects.create_user(
             email="recuperacao@example.com",
