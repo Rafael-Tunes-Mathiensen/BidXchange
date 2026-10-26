@@ -78,15 +78,18 @@ class QuoteForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         now = timezone.localtime()
+        minimum = now + timedelta(hours=1)
+        if minimum.second or minimum.microsecond:
+            minimum = minimum.replace(second=0, microsecond=0) + timedelta(minutes=1)
         self.fields["closes_at"].widget.attrs.update(
             {
-                "min": (now + timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M"),
+                "min": minimum.strftime("%Y-%m-%dT%H:%M"),
                 "max": (now + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M"),
             }
         )
         self.fields[
             "closes_at"
-        ].help_text = "Cotações podem permanecer abertas por no máximo 30 dias."
+        ].help_text = "O encerramento deve estar entre 1 hora e 30 dias no futuro."
         self.fields["category"].queryset = Category.objects.filter(is_active=True)
         selected_unit = self.initial.get("unit")
         known_units = {value for value, _label in UNIT_CHOICES}
@@ -97,9 +100,9 @@ class QuoteForm(forms.ModelForm):
     def clean_closes_at(self):
         closes_at = self.cleaned_data["closes_at"]
         now = timezone.now()
-        if closes_at <= now + timedelta(minutes=5):
+        if closes_at < now + timedelta(hours=1):
             raise forms.ValidationError(
-                "O encerramento deve ocorrer pelo menos 5 minutos no futuro."
+                "O encerramento deve ocorrer pelo menos 1 hora no futuro."
             )
         if closes_at > now + timedelta(days=30):
             raise forms.ValidationError("O prazo máximo da cotação é de 30 dias.")
@@ -163,13 +166,11 @@ class QuoteWizardForm(QuoteForm):
             ),
             "closes_at": (
                 "Receber propostas até",
-                "Escolha data e horário entre 5 minutos e 30 dias a partir de agora, "
-                "no horário de Brasília.",
+                "De 1 hora a 30 dias, no horário de Brasília.",
             ),
             "delivery_deadline": (
                 "Entrega até",
-                "A entrega deve ocorrer na mesma data ou depois do encerramento "
-                "do recebimento de propostas.",
+                "Na mesma data ou após o encerramento das propostas.",
             ),
         }
         for name, (label, help_text) in guidance.items():
@@ -187,6 +188,7 @@ class QuoteWizardForm(QuoteForm):
             "e entrega incluída."
         )
         self.fields["quantity"].widget.attrs["inputmode"] = "decimal"
+        self.fields["description"].widget.attrs["rows"] = 3
         self.fields["category"].empty_label = "Selecione uma categoria"
 
     def clean_quantity(self):

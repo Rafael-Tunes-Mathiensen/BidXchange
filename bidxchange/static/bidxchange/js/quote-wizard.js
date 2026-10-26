@@ -46,7 +46,7 @@
     const next = form.querySelector("[data-wizard-next]");
     const discard = form.querySelector("[data-wizard-discard]");
     const draftField = form.elements.namedItem("wizard_draft_id");
-    if (steps.length !== 5 || !controls || !progress || !actions || !back || !next || !draftField) return;
+    if (steps.length !== 3 || !controls || !progress || !actions || !back || !next || !draftField) return;
     if (!validDraftId(draftField.value)) draftField.value = newDraftId();
 
     const fields = Object.fromEntries(fieldsToSave.map((name) => [name, form.elements.namedItem(name)]));
@@ -89,19 +89,22 @@
     const save = () => {
       if (!shouldPersist || !storageAvailable) return;
       try {
-        window.sessionStorage.setItem(key, JSON.stringify({ version: 1, draftId: draftField.value, updatedAt: Date.now(), step: current, values: snapshot() }));
-        storageMessage("Progresso salvo nesta aba por até 24 horas. A cotação ainda não foi enviada.");
+        window.sessionStorage.setItem(key, JSON.stringify({ version: 2, draftId: draftField.value, updatedAt: Date.now(), step: current, values: snapshot() }));
+        storageMessage("Preenchimento salvo nesta aba por até 24 h. Ainda não enviado.");
       } catch { storageFailure(); }
     };
     const readSaved = (raw) => {
       let saved;
       try { saved = JSON.parse(raw); } catch { return null; }
       const age = Date.now() - saved?.updatedAt;
-      return saved?.version === 1 && validDraftId(saved.draftId) && Number.isFinite(saved.updatedAt)
+      const legacy = saved?.version === 1;
+      const valid = [1, 2].includes(saved?.version) && validDraftId(saved.draftId) && Number.isFinite(saved.updatedAt)
         && age >= 0 && age < lifetime && Number.isInteger(saved.step)
-        && saved.step >= 0 && saved.step < steps.length && saved.values
-        && fieldsToSave.every((name) => typeof saved.values[name] === "string" && saved.values[name].length <= 50000)
-        ? saved : null;
+        && saved.step >= 0 && saved.step < (legacy ? 5 : steps.length) && saved.values
+        && fieldsToSave.every((name) => typeof saved.values[name] === "string" && saved.values[name].length <= 50000);
+      if (!valid) return null;
+      // Preserve progress from the former Necessidade / Especificações / Quantidade steps.
+      return { ...saved, step: legacy ? [0, 0, 0, 1, 2][saved.step] : saved.step };
     };
     const restore = (saved) => {
       fieldsToSave.forEach((name) => { fields[name].value = saved.values[name]; });
@@ -173,10 +176,10 @@
         field.setCustomValidity(field.required && !field.value.trim() ? "Preencha este campo para continuar." : "");
       });
       const now = Date.now();
-      fields.closes_at.min = localDateTime(new Date(Math.ceil((now + 300001) / 60000) * 60000));
+      fields.closes_at.min = localDateTime(new Date(Math.ceil((now + 3600000) / 60000) * 60000));
       fields.closes_at.max = localDateTime(new Date(now + 30 * 86400000));
       if (fields.closes_at.value) {
-        if (fields.closes_at.value < fields.closes_at.min) fields.closes_at.setCustomValidity("O encerramento deve ocorrer pelo menos 5 minutos no futuro.");
+        if (fields.closes_at.value < fields.closes_at.min) fields.closes_at.setCustomValidity("O encerramento deve ocorrer pelo menos 1 hora no futuro.");
         else if (fields.closes_at.value > fields.closes_at.max) fields.closes_at.setCustomValidity("O prazo máximo da cotação é de 30 dias.");
       }
       fields.delivery_deadline.min = fields.closes_at.value.slice(0, 10);
@@ -226,6 +229,8 @@
       back.disabled = current === 0;
       next.hidden = current === steps.length - 1;
       actions.hidden = current !== steps.length - 1;
+      const publishNote = form.querySelector("[data-wizard-publish-note]");
+      if (publishNote) publishNote.hidden = actions.hidden;
       if (status) status.textContent = `Etapa ${current + 1} de ${steps.length} · ${steps[current].dataset.stepTitle}`;
       review();
       if (focus) steps[current].querySelector("h2")?.focus({ preventScroll: false });

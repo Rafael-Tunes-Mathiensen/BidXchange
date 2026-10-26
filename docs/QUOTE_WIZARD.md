@@ -1,7 +1,7 @@
 # Assistente de criação de cotações
 
-A página `/instituicao/cotacoes/nova/` organiza o preenchimento em cinco etapas:
-necessidade, especificações, quantidade, prazos e revisão. A edição de rascunhos
+A página `/instituicao/cotacoes/nova/` organiza o preenchimento em três etapas:
+pedido, prazos e revisão. A edição de rascunhos
 existentes mantém seu formulário atual.
 
 Os controles permanecem no mesmo formulário. O JavaScript valida a etapa antes
@@ -13,24 +13,23 @@ continuam disponíveis em um formulário completo.
 
 | Etapa | Conteúdo |
 | --- | --- |
-| Necessidade | Nome da cotação e categoria. |
-| Especificações | Descrição, requisitos e orientação sobre o que detalhar. |
-| Quantidade | Quantidade, unidade de medida e unidade personalizada quando necessária. |
+| Pedido | Nome, categoria, descrição, quantidade e unidade de medida, incluindo unidade personalizada quando necessária. |
 | Prazos | Encerramento das propostas, limite de entrega e urgência. |
-| Revisão | Resumo dos dados, atalhos para editar e ações de salvar rascunho ou publicar. |
+| Revisão | Tabela com os dados, atalhos para editar o pedido ou os prazos e ações de salvar rascunho ou publicar. |
 
-Cinco indicadores circulares ficam centralizados acima dos campos. A etapa
+Três indicadores com número e nome ficam alinhados acima dos campos. A etapa
 atual tem destaque visual e `aria-current="step"`; o texto de status informa sua
 posição e nome. Os botões “Voltar” e “Continuar” ficam nas extremidades da
 navegação. Os indicadores também permitem mudar de etapa, validando os campos
 anteriores antes de avançar. Na revisão, “Continuar” dá lugar às ações finais.
 
-No desktop, os campos ficam à esquerda e a ilustração com orientação à direita.
-Em telas estreitas, a orientação passa para baixo dos campos e os indicadores
-mantêm seus números e nomes acessíveis, mesmo sem os rótulos visuais. Os erros
+No desktop, os campos relacionados compartilham a mesma linha. Em telas
+estreitas, eles se empilham e os indicadores mantêm seus números e nomes.
+As dicas e os exemplos ficam em blocos expansíveis; as regras essenciais dos
+prazos continuam junto aos campos. A revisão usa uma tabela com rótulos e valores
+alinhados, adaptada à largura disponível. A página não utiliza ilustrações. Os erros
 aparecem junto ao campo e o primeiro campo inválido recebe foco. Ao trocar de
-etapa, o foco vai para seu título. As transições respeitam a preferência por
-movimento reduzido.
+etapa, o foco vai para seu título, com espaço para o cabeçalho fixo.
 
 ## Recuperação do preenchimento
 
@@ -39,6 +38,11 @@ com validade de até 24 horas desde a última gravação. Guarda os campos e a e
 atual, permitindo recarregar ou retornar ao assistente na mesma aba. Fechar a aba,
 limpar os dados do navegador ou encerrar esse armazenamento pode remover o
 progresso. Ele não substitui um rascunho salvo no banco.
+
+Os registros anteriores de cinco etapas continuam recuperáveis: necessidade,
+especificações e quantidade correspondem a Pedido; prazos e revisão mantêm
+suas funções no novo fluxo. Os campos e o identificador do preenchimento são
+preservados ao converter o registro temporário para a versão 2.
 
 Dados de uma resposta atual a um POST inválido têm prioridade sobre o
 armazenamento temporário. Ao retornar pelo histórico a um POST antigo, uma
@@ -75,17 +79,11 @@ ativo do Django, informado pelo template; a configuração atual é
 mesmo quando o navegador usa outro fuso. Nenhuma cotação incompleta é criada ao
 avançar etapas. Não há migrations, novas dependências ou variáveis de ambiente.
 
-## Ilustrações
+O encerramento deve ocorrer pelo menos uma hora no futuro e, no máximo, em
+30 dias. O campo de data e hora arredonda o mínimo para o primeiro minuto que
+atenda à regra. A mesma validação vale para criação e edição de rascunhos,
+inclusive sem JavaScript. Horários escolhidos anteriormente não são ajustados
+automaticamente: caso deixem de atender ao mínimo, o usuário precisa revisá-los.
 
-SVGs originais obtidos em 05/09/2026 no Storyset, estilo Rafiki, armazenados em
-`bidxchange/static/bidxchange/images/quote-wizard/`:
-
-- [Online document](https://storyset.com/illustration/online-document/rafiki)
-- [Checklist](https://storyset.com/illustration/checklist/rafiki)
-- [Time management](https://storyset.com/illustration/time-management/rafiki)
-
-Os recursos são usados sob a licença gratuita com atribuição descrita nas páginas
-de origem. Como esta página de trabalho não possui o rodapé público, o crédito
-“Ilustrações por Storyset” aparece discretamente ao final do assistente, com link
-para [Storyset](https://storyset.com). As ilustrações são decorativas (`alt=""`);
-as orientações permanecem em texto acessível. Os SVGs não foram alterados.
+Os arquivos de ilustração existentes foram preservados para os outros fluxos
+que os utilizam; esta tela deixou de carregá-los.
