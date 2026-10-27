@@ -2,7 +2,7 @@
 {% block email_title %}Pedido de categoria | BidXchange{% endblock %}
 {% block preheader %}Seu pedido de nova categoria foi analisado.{% endblock %}
 {% block eyebrow %}Suporte · categorias{% endblock %}
-{% block heading %}Pedido de categoria {{ support_request.get_category_decision_display|lower }}{% endblock %}
+{% block heading %}{{ heading }}{% endblock %}
 {% block email_content %}
   <p style="margin:0 0 16px;">Olá, {{ requester.get_short_name|default:requester.email }}.</p>
   {% if support_request.category_decision == "APPROVED" %}

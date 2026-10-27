@@ -1,6 +1,6 @@
 from django import forms
 
-from bidxchange.models import Category, SupportRequest
+from bidxchange.models import Category, SupportRequest, normalize_multiline
 
 
 class SupportRequestForm(forms.ModelForm):
@@ -56,7 +56,9 @@ class SupportRequestForm(forms.ModelForm):
         cleaned_data["kind"] = kind
         if kind == SupportRequest.Kind.CATEGORY:
             name = (cleaned_data.get("requested_category_name") or "").strip()
-            products = (cleaned_data.get("requested_category_products") or "").strip()
+            products = normalize_multiline(
+                cleaned_data.get("requested_category_products")
+            )
             if not name:
                 self.add_error(
                     "requested_category_name", "Informe o nome da categoria."
@@ -109,10 +111,32 @@ class CategoryRequestReviewForm(forms.Form):
         cleaned_data = super().clean()
         decision = cleaned_data.get("decision")
         cleaned_data["name"] = (cleaned_data.get("name") or "").strip()
-        cleaned_data["products"] = (cleaned_data.get("products") or "").strip()
+        cleaned_data["products"] = normalize_multiline(cleaned_data.get("products"))
         cleaned_data["reason"] = (cleaned_data.get("reason") or "").strip()
         if decision == self.APPROVE and not cleaned_data["name"]:
             self.add_error("name", "Informe o nome da categoria.")
         if decision == self.REJECT and not cleaned_data["reason"]:
             self.add_error("reason", "Explique ao fornecedor o motivo da recusa.")
         return cleaned_data
+
+
+class SupportAnswerForm(forms.Form):
+    """Resposta da equipe BidXchange a um chamado de suporte geral."""
+
+    ANSWER = "answer"
+    CLOSE = "close"
+
+    decision = forms.ChoiceField(
+        choices=((ANSWER, "Responder"), (CLOSE, "Responder e encerrar")),
+        widget=forms.HiddenInput,
+    )
+    response = forms.CharField(
+        label="Resposta ao solicitante",
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+    def clean_response(self):
+        response = self.cleaned_data["response"].strip()
+        if not response:
+            raise forms.ValidationError("Escreva a resposta ao solicitante.")
+        return response

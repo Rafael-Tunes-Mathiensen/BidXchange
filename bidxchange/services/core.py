@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from accounts.emails import send_templated_email
-from bidxchange.models import Category, SupportRequest
+from bidxchange.models import Category, SupportRequest, normalize_multiline
 from bidxchange.selectors.core import list_notifications
 from bidxchange.services.audit import record_audit
 
@@ -58,6 +58,15 @@ def create_support_request(
     return support_request
 
 
+CATEGORY_DECISION_HEADINGS = {
+    SupportRequest.CategoryDecision.APPROVED: "Pedido de categoria aprovado",
+    SupportRequest.CategoryDecision.APPROVED_WITH_CHANGES: (
+        "Pedido de categoria aprovado com ajustes"
+    ),
+    SupportRequest.CategoryDecision.REJECTED: "Pedido de categoria recusado",
+}
+
+
 def _unique_category_slug(name: str) -> str:
     base = slugify(name)[:110] or "categoria"
     slug, suffix = base, 2
@@ -96,14 +105,15 @@ def review_category_request(
     decision = SupportRequest.CategoryDecision
     if approve:
         name = name.strip()
-        products = products.strip()
+        products = normalize_multiline(products)
         if not name:
             raise ValidationError("Informe o nome da categoria.")
         if Category.objects.filter(name__iexact=name).exists():
             raise ValidationError(f"A categoria “{name}” já existe.")
         edited = (
             name != support_request.requested_category_name.strip()
-            or products != support_request.requested_category_products.strip()
+            or products
+            != normalize_multiline(support_request.requested_category_products)
         )
         category = Category.objects.create(
             name=name,
@@ -149,8 +159,8 @@ def review_category_request(
     )
     send_templated_email(
         subject=(
-            "Pedido de categoria "
-            f"{support_request.get_category_decision_display().lower()} | BidXchange"
+            f"{CATEGORY_DECISION_HEADINGS[support_request.category_decision]}"
+            " | BidXchange"
         ),
         recipient=support_request.response_email,
         template_name="category_request_decision",
@@ -159,6 +169,66 @@ def review_category_request(
             "requester": support_request.requester,
             "category": category,
             "reason": reason,
+            "heading": CATEGORY_DECISION_HEADINGS[support_request.category_decision],
+        },
+    )
+    return support_request
+
+
+@transaction.atomic
+def answer_support_request(
+    *,
+    support_request_id,
+    responder,
+    response: str,
+    close: bool = False,
+    ip_address: str | None = None,
+):
+    """Registre a resposta da equipe a um chamado geral e envie-a por e-mail."""
+
+    if not responder.is_staff:
+        raise PermissionDenied
+    support_request = (
+        SupportRequest.objects.select_for_update()
+        .select_related("requester")
+        .get(pk=support_request_id, kind=SupportRequest.Kind.GENERAL)
+    )
+    if support_request.status == SupportRequest.Status.CLOSED:
+        raise ValidationError("Este chamado já foi encerrado.")
+    response = response.strip()
+    if not response:
+        raise ValidationError("Escreva a resposta ao solicitante.")
+
+    support_request.response = response
+    support_request.responded_at = timezone.now()
+    support_request.assigned_to = responder
+    support_request.status = (
+        SupportRequest.Status.CLOSED if close else SupportRequest.Status.ANSWERED
+    )
+    support_request.save(
+        update_fields=[
+            "response",
+            "responded_at",
+            "assigned_to",
+            "status",
+            "updated_at",
+        ]
+    )
+    record_audit(
+        actor=responder,
+        action="support.answered",
+        target_type="core.SupportRequest",
+        target_id=support_request.pk,
+        metadata={"status": support_request.status},
+        ip_address=ip_address,
+    )
+    send_templated_email(
+        subject=f"Resposta ao chamado “{support_request.subject}” | BidXchange",
+        recipient=support_request.response_email,
+        template_name="support_request_answer",
+        context={
+            "support_request": support_request,
+            "requester": support_request.requester,
         },
     )
     return support_request

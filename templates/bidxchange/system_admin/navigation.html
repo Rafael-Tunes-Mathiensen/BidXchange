@@ -1,0 +1,5 @@
+<nav class="workspace-nav nav flex-column" aria-label="Navegação da administração">
+  <p class="workspace-nav__label">Administração</p>
+  <a class="nav-link {% if active_section == 'support-admin' %}is-active{% endif %}" href="{% url 'core:admin-support' %}" {% if active_section == 'support-admin' %}aria-current="page"{% endif %}>Chamados</a>
+  <a class="nav-link {% if active_section == 'reports' %}is-active{% endif %}" href="{% url 'core:admin-reports' %}" {% if active_section == 'reports' %}aria-current="page"{% endif %}>Relatórios</a>
+</nav>

@@ -50,6 +50,12 @@ class Notification(UUIDTimeStampedModel):
         return self.title
 
 
+def normalize_multiline(value: str) -> str:
+    """Padronize quebras de linha vindas de textareas e remova bordas vazias."""
+
+    return "\n".join(line.rstrip() for line in (value or "").splitlines()).strip()
+
+
 class SupportRequest(UUIDTimeStampedModel):
     """Solicitação de suporte registrada e acompanhada pela administração."""
 
