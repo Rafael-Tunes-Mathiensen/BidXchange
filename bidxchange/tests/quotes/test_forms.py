@@ -63,6 +63,29 @@ class QuoteFormTests(TestCase):
                         self.assertIn("1 hora", form.errors["closes_at"][0])
 
     @patch("bidxchange.forms.quotes.timezone.now")
+    def test_closing_has_no_maximum_in_both_forms(self, now_mock):
+        now = datetime(2026, 10, 26, 12, tzinfo=UTC)
+        now_mock.return_value = now
+        for form_class in (QuoteForm, QuoteWizardForm):
+            for days in (31, 365):
+                with self.subTest(form=form_class.__name__, days=days):
+                    closing = timezone.localtime(now + timedelta(days=days))
+                    form = form_class(
+                        data={
+                            "title": "Materiais especiais",
+                            "category": str(self.category.pk),
+                            "description": "Itens para teste.",
+                            "quantity": "50",
+                            "unit": "unidades",
+                            "urgency": "NORMAL",
+                            "closes_at": closing.strftime("%Y-%m-%dT%H:%M"),
+                            "delivery_deadline": closing.strftime("%Y-%m-%d"),
+                        }
+                    )
+                    self.assertTrue(form.is_valid(), form.errors)
+                    self.assertNotIn("max", form.fields["closes_at"].widget.attrs)
+
+    @patch("bidxchange.forms.quotes.timezone.now")
     def test_minimum_attribute_rounds_up_without_changing_selected_values(
         self, now_mock
     ):

@@ -177,10 +177,8 @@
       });
       const now = Date.now();
       fields.closes_at.min = localDateTime(new Date(Math.ceil((now + 3600000) / 60000) * 60000));
-      fields.closes_at.max = localDateTime(new Date(now + 30 * 86400000));
       if (fields.closes_at.value) {
         if (fields.closes_at.value < fields.closes_at.min) fields.closes_at.setCustomValidity("O encerramento deve ocorrer pelo menos 1 hora no futuro.");
-        else if (fields.closes_at.value > fields.closes_at.max) fields.closes_at.setCustomValidity("O prazo máximo da cotação é de 30 dias.");
       }
       fields.delivery_deadline.min = fields.closes_at.value.slice(0, 10);
       if (fields.delivery_deadline.value && fields.closes_at.value

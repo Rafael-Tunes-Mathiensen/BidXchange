@@ -79,8 +79,8 @@ ativo do Django, informado pelo template; a configuração atual é
 mesmo quando o navegador usa outro fuso. Nenhuma cotação incompleta é criada ao
 avançar etapas. Não há migrations, novas dependências ou variáveis de ambiente.
 
-O encerramento deve ocorrer pelo menos uma hora no futuro e, no máximo, em
-30 dias. O campo de data e hora arredonda o mínimo para o primeiro minuto que
+O encerramento deve ocorrer pelo menos uma hora no futuro, sem prazo máximo.
+O campo de data e hora arredonda o mínimo para o primeiro minuto que
 atenda à regra. A mesma validação vale para criação e edição de rascunhos,
 inclusive sem JavaScript. Horários escolhidos anteriormente não são ajustados
 automaticamente: caso deixem de atender ao mínimo, o usuário precisa revisá-los.

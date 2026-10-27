@@ -271,7 +271,7 @@ test("unidade personalizada é obrigatória somente para Outra e aparece como te
   } finally { app.dom.window.close(); }
 });
 
-test("prazos vencidos, além de 30 dias e entrega anterior impedem avanço e envio", async () => {
+test("prazo mínimo e entrega anterior impedem avanço e envio, sem prazo máximo", async () => {
   const app = await wizard({ initial: values() });
   try {
     app.set("closes_at", localDate(new Date(Date.now() + 120000)));
@@ -279,8 +279,13 @@ test("prazos vencidos, além de 30 dias e entrega anterior impedem avanço e env
     assert.equal(app.steps[1].hidden, false);
     assert.match(app.form.elements.closes_at.validationMessage, /1 hora/);
     app.set("closes_at", localDate(new Date(Date.now() + 31 * 86400000)));
+    app.set("delivery_deadline", localDate(new Date(Date.now() + 32 * 86400000)).slice(0, 10));
     app.click("[data-wizard-next]");
-    assert.match(app.form.elements.closes_at.validationMessage, /30 dias/);
+    assert.equal(app.steps[2].hidden, false);
+    assert.equal(app.form.elements.closes_at.max, "");
+    assert.equal(app.form.elements.closes_at.validationMessage, "");
+    assert.equal(app.submit().defaultPrevented, false);
+    app.click("[data-wizard-back]");
     app.set("closes_at", values().closes_at);
     app.set("delivery_deadline", localDate(new Date()).slice(0, 10));
     app.click("[data-wizard-next]");

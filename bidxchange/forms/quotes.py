@@ -84,12 +84,11 @@ class QuoteForm(forms.ModelForm):
         self.fields["closes_at"].widget.attrs.update(
             {
                 "min": minimum.strftime("%Y-%m-%dT%H:%M"),
-                "max": (now + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M"),
             }
         )
         self.fields[
             "closes_at"
-        ].help_text = "O encerramento deve estar entre 1 hora e 30 dias no futuro."
+        ].help_text = "O encerramento deve ocorrer pelo menos 1 hora no futuro."
         self.fields["category"].queryset = Category.objects.filter(is_active=True)
         selected_unit = self.initial.get("unit")
         known_units = {value for value, _label in UNIT_CHOICES}
@@ -104,8 +103,6 @@ class QuoteForm(forms.ModelForm):
             raise forms.ValidationError(
                 "O encerramento deve ocorrer pelo menos 1 hora no futuro."
             )
-        if closes_at > now + timedelta(days=30):
-            raise forms.ValidationError("O prazo máximo da cotação é de 30 dias.")
         return closes_at
 
     def clean(self):
@@ -166,7 +163,7 @@ class QuoteWizardForm(QuoteForm):
             ),
             "closes_at": (
                 "Receber propostas até",
-                "De 1 hora a 30 dias, no horário de Brasília.",
+                "Pelo menos 1 hora no futuro, no horário de Brasília.",
             ),
             "delivery_deadline": (
                 "Entrega até",
