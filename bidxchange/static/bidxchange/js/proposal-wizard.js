@@ -121,6 +121,14 @@
       status.textContent = `Etapa ${current + 1} de 3 · Revise os campos indicados.`;
       first.focus();
     }
+    if (!first && !form.querySelector('[aria-invalid="true"]')) {
+      const notice = form.querySelector('[data-form-status][data-form-status-source="client-validation"]');
+      if (notice) {
+        notice.hidden = true;
+        notice.textContent = "";
+        delete notice.dataset.formStatusSource;
+      }
+    }
     return !first;
   };
   const go = (index) => {

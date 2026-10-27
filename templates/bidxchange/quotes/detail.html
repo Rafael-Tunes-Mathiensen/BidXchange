@@ -27,8 +27,8 @@
   <header class="page-heading">
     <div>
       <p class="eyebrow">{{ quote.get_status_display }}</p>
-      <h1>{{ quote.title }}</h1>
-      <p>{{ page_description }}</p>
+      <h1>{% if can_submit_proposal %}{% if current_proposal %}Atualizar proposta{% else %}Enviar proposta{% endif %}{% else %}{{ quote.title }}{% endif %}</h1>
+      {% if not can_submit_proposal %}<p>{{ page_description }}</p>{% endif %}
     </div>
     <div class="button-row d-flex flex-wrap align-items-center gap-2">
       {% if can_manage_quote and quote.status == "DRAFT" %}<a class="btn btn-primary" href="{% url 'institution:quote-update' quote.id %}">Editar e publicar</a>{% endif %}
@@ -42,9 +42,11 @@
     </div>
   </header>
 
-  <section class="summary-strip{% if can_submit_proposal %} proposal-quote-summary{% endif %}" aria-label="Resumo da cotação" data-live-resource="quotes proposals">
+  {% if not can_submit_proposal %}
+  <section class="summary-strip" aria-label="Resumo da cotação" data-live-resource="quotes proposals">
     {% for label, value in facts %}<div><p>{{ label }}</p><strong class="summary-strip__compact">{{ value }}</strong></div>{% endfor %}
   </section>
+  {% endif %}
 
   {% if can_submit_proposal %}
     {% include "bidxchange/quotes/proposal_wizard.html" %}

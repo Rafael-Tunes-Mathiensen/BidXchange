@@ -141,6 +141,41 @@ class ProposalViewRulesTests(TestCase):
         self.assertContains(response, 'value="R$ 0,00"', status_code=422)
         self.assertTrue(response.context["proposal_form"]["amount"].errors)
 
+    def test_submission_context_keeps_quote_facts_accessible_without_duplication(self):
+        self.client.force_login(self.supplier_owner)
+        detail_url = reverse(
+            "supplier:quote-detail", kwargs={"quote_id": self.quote.pk}
+        )
+        for updating in (True, False):
+            with self.subTest(updating=updating):
+                if not updating:
+                    self.proposal.status = Proposal.Status.SUPERSEDED
+                    self.proposal.save(update_fields=["status"])
+                response = self.client.get(detail_url)
+                self.assertContains(
+                    response, 'class="proposal-context-details"', count=1
+                )
+                self.assertContains(response, self.quote.description, count=1)
+                self.assertNotContains(response, 'class="summary-strip"')
+                self.assertNotContains(response, 'class="proposal-desktop-scope"')
+                heading = "Atualizar proposta" if updating else "Enviar proposta"
+                self.assertContains(response, f"<h1>{heading}</h1>", html=True)
+                scope = (
+                    response.content.decode()
+                    .split('<details class="proposal-context-details">', 1)[1]
+                    .split("</details>", 1)[0]
+                )
+                for label, value in response.context["facts"]:
+                    self.assertIn(f"<dt>{label}</dt>", scope)
+                    self.assertIn(str(value), scope)
+                self.assertIn(self.quote.get_urgency_display(), scope)
+                self.assertIn(str(self.quote.institution), scope)
+                self.assertContains(response, f'action="{self.submit_url()}"')
+                self.assertContains(response, 'name="csrfmiddlewaretoken"')
+                for name in ProposalForm.Meta.fields:
+                    self.assertContains(response, f'name="{name}"', count=1)
+                self.assertContains(response, "<noscript>")
+
     def assert_no_new_proposal(self):
         self.assertEqual(
             Proposal.objects.filter(quote=self.quote, supplier=self.supplier).count(),

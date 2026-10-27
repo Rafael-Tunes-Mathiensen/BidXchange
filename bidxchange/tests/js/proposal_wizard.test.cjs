@@ -171,3 +171,60 @@ test("erro assíncrono revela campo oculto; falha de rede permite nova tentativa
   await settle();
   assert.equal(calls, 2);
 });
+
+
+test("avanço válido remove o aviso de validação cliente após corrigir campos", async t => {
+  const a = await app(t, { integrated: true });
+  const status = a.form.querySelector("[data-form-status]");
+  a.click("[data-proposal-next]");
+  assert.equal(status.hidden, false);
+  assert.match(status.textContent, /Revise o campo indicado/);
+  fillOffer(a);
+  a.click("[data-proposal-next]");
+  assert.equal(a.visible(), 1);
+  assert.equal(status.hidden, true);
+  a.click("[data-proposal-next]");
+  assert.equal(status.hidden, false);
+  a.set("payment_terms", "30 dias");
+  a.click("[data-proposal-next]");
+  assert.equal(a.visible(), 2);
+  assert.equal(status.hidden, true);
+  assert.equal(status.textContent, "");
+});
+
+test("validação e avanço preservam avisos do servidor, rede e CSRF", async t => {
+  for (const scenario of ["html", "server", "network", "csrf"]) {
+    await t.test(scenario, async t => {
+      const a = await app(t, { integrated: true });
+      const status = a.form.querySelector("[data-form-status]");
+      fillAll(a);
+      a.click('[data-proposal-goto="2"]');
+      if (scenario === "html") {
+        status.textContent = "A cotação foi encerrada. Os dados foram preservados.";
+        status.hidden = false;
+      } else {
+        a.window.fetch = async () => {
+          if (scenario === "network") throw Error("Offline");
+          return scenario === "csrf"
+            ? { status: 403, ok: false, json: async () => ({ error: { code: "csrf_failed" } }) }
+            : { status: 422, ok: false, json: async () => ({ errors: { payment_terms: [{ message: "Condição recusada" }] } }) };
+        };
+        a.submit();
+        await settle();
+      }
+      const message = status.textContent;
+      assert.equal(status.hidden, false);
+      assert.notEqual(message, "");
+      a.click('[data-proposal-goto="0"]');
+      a.set("amount", "0");
+      a.click("[data-proposal-next]");
+      assert.equal(a.visible(), 0);
+      assert.equal(status.textContent, message);
+      fillAll(a);
+      a.click('[data-proposal-goto="2"]');
+      assert.equal(a.visible(), 2);
+      assert.equal(status.hidden, false);
+      assert.equal(status.textContent, message);
+    });
+  }
+});
