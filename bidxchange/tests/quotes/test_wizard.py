@@ -108,6 +108,22 @@ class QuoteWizardTests(TestCase):
         )
         self.assertFalse(Quote.objects.exists())
 
+    def test_creation_groups_the_request_and_reviews_every_field_in_a_table(self):
+        response = self.client.get(self.url)
+
+        self.assertContains(response, "data-wizard-step ", count=3)
+        self.assertContains(response, 'aria-label="Etapa 1: Pedido"')
+        self.assertContains(response, 'aria-label="Etapa 2: Prazos"')
+        self.assertContains(response, 'aria-label="Etapa 3: Revisão"')
+        self.assertContains(response, '<table class="table quote-review-table">')
+        for name in QuoteWizardForm.Meta.fields:
+            self.assertContains(response, f'data-review-field="{name}"', count=1)
+        self.assertNotContains(response, "quote-wizard-guide")
+        self.assertNotContains(response, "Ilustrações por Storyset")
+        self.assertContains(
+            response, '<details class="quote-wizard-guidance">', count=2
+        )
+
     def test_storage_context_is_isolated_by_user_and_organization(self):
         self.select_organization(self.other_institution)
         response = self.client.get(self.url)
