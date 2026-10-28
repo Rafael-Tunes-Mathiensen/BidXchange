@@ -1,21 +1,25 @@
-/* Keep the public composition on one axis without scaling controls or artwork. */
-@media (min-width: 1400px) {
-  .landing-page .hero,
-  .landing-page .statement,
-  .landing-page .process,
-  .landing-page .clarity,
-  .landing-page > footer {
-    padding-inline: var(--public-gutter);
-  }
+/* Keep the first content below the fixed navigation, including at browser zoom. */
+.landing-page .hero {
+  padding-block-start: calc(var(--landing-header-height, 131px) + 16px);
+}
 
-  .landing-page .hero-grid,
+@media (min-width: 992px) and (max-height: 760px) {
+  .landing-page .hero h1 {
+    font-size: clamp(64px, 6vw, 88px);
+  }
+}
+
+/* Widen the editorial sections while preserving their original outer gutters. */
+@media (min-width: 1400px) {
   .landing-page .statement-inner,
   .landing-page .process-inner,
   .landing-page .clarity-inner {
-    width: 100%;
-    max-width: var(--public-content);
+    width: min(100%, clamp(1180px, calc(57.6923vw + 372.3077px), 1480px));
   }
+}
 
+/* Keep the original type and compact scene on desktops with little height. */
+@media (min-width: 1400px) and (min-height: 761px) {
   .landing-page .hero h1 {
     font-size: clamp(106.4px, calc(3.3846vw + 59.0154px), 124px);
   }
@@ -31,19 +35,6 @@
     font-size: clamp(15px, calc(0.5769vw + 6.9231px), 18px);
   }
 
-  .landing-page .audience:first-child {
-    padding-left: var(--public-gutter);
-    padding-right: 55px;
-  }
-
-  .landing-page .audience:last-child {
-    padding-left: 55px;
-    padding-right: var(--public-gutter);
-  }
-}
-
-/* Retain the compact scene when a wide desktop has little vertical room. */
-@media (min-width: 1400px) and (min-height: 761px) {
   .landing-page .paper-scene {
     width: min(100%, clamp(580px, calc(15.3846vw + 364.6154px), 660px));
   }

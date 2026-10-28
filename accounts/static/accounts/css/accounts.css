@@ -1118,7 +1118,9 @@
   .auth-page .auth-shell--login .auth-form-card {
     inset-block-start: auto;
   }
+}
 
+@media (min-width: 1400px) and (min-height: 761px) {
   .auth-page .auth-story__lead {
     font-size: clamp(1.1rem, calc(0.4615vw + 11.1385px), 1.25rem);
   }
