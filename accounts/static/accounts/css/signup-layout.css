@@ -4,6 +4,12 @@
   padding: 0.75rem 0 0;
 }
 
+@media (min-width: 1400px) {
+  .auth-page--registration .auth-form-side > .site-footer {
+    width: min(100%, clamp(570px, calc(13.4615vw + 381.5385px), 640px));
+  }
+}
+
 .auth-page--registration .site-footer__inner {
   display: grid;
   width: 100%;
