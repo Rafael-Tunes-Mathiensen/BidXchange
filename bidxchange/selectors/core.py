@@ -163,6 +163,21 @@ def list_support_requests(user):
     return SupportRequest.objects.filter(requester=user)
 
 
+def list_all_support_requests(*, kind: str = "", pending_only: bool = False):
+    """Fila completa de chamados para a equipe BidXchange."""
+
+    queryset = SupportRequest.objects.select_related(
+        "requester", "assigned_to", "created_category"
+    ).order_by("-created_at", "-pk")
+    if kind:
+        queryset = queryset.filter(kind=kind)
+    if pending_only:
+        queryset = queryset.filter(
+            kind=SupportRequest.Kind.CATEGORY, category_decision=""
+        )
+    return queryset
+
+
 def get_report_rows():
     return (
         {

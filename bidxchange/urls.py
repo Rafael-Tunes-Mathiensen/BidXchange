@@ -1,9 +1,11 @@
 """Rotas públicas e transversais do BidXchange."""
 
 from django.urls import path
+from django.views.generic import RedirectView
 
 from accounts import public_views
 
+from .views.system_admin import ReportsView, SupportAdminView
 from .views.workspace import (
     WorkspaceEntryView,
     WorkspaceSectionEntryView,
@@ -50,6 +52,21 @@ urlpatterns = [
         "mensagens/",
         WorkspaceSectionEntryView.as_view(route_name="chat-inbox"),
         name="legacy-chat",
+    ),
+    path(
+        "administracao/",
+        RedirectView.as_view(pattern_name="core:admin-support"),
+        name="admin-home",
+    ),
+    path(
+        "administracao/chamados/",
+        SupportAdminView.as_view(),
+        name="admin-support",
+    ),
+    path(
+        "administracao/relatorios/",
+        ReportsView.as_view(),
+        name="admin-reports",
     ),
     path("health/", public_views.health_check, name="health-check"),
     path("termos/", public_views.TermsView.as_view(), name="terms"),

@@ -1,0 +1,17 @@
+{% with categories=form.supplier_categories %}
+<div class="supplier-categories" data-supplier-categories>
+  <div class="supplier-category-options" id="{{ categories.auto_id }}" role="group" aria-labelledby="{{ legend_id }}"{% if categories.errors %} aria-invalid="true" aria-describedby="{{ categories.auto_id }}_error"{% endif %}>
+    {% for option in categories %}
+      <label class="supplier-category-option" for="{{ option.id_for_label }}">
+        {{ option.tag }}
+        <span>{{ option.choice_label }}</span>
+      </label>
+    {% endfor %}
+    <label class="supplier-category-option" for="{{ form.has_other_supplier_category.id_for_label }}">
+      {{ form.has_other_supplier_category }}
+      <span>{{ form.has_other_supplier_category.label }}</span>
+    </label>
+  </div>
+  <div id="{{ categories.auto_id }}_error" data-field-feedback-container="{{ categories.auto_id }}" aria-live="polite">{% for error in categories.errors %}<p class="field-error" data-field-error-for="{{ categories.auto_id }}">{{ error }}</p>{% endfor %}</div>
+</div>
+{% endwith %}

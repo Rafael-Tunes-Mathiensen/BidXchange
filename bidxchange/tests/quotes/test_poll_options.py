@@ -255,7 +255,9 @@ class PollOptionConstraintMigrationTests(TransactionTestCase):
             phone="+5511977770002",
             address="Rua do Fornecedor, 3",
         )
-        category = Category.objects.create(
+        category = self.historical_apps.get_model(
+            "bidxchange", "Category"
+        ).objects.create(
             name="Categoria da migration",
             slug="categoria-da-migration",
         )

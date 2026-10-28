@@ -12,7 +12,6 @@ from bidxchange.views.core import (
     NotificationMarkAllReadView,
     NotificationOpenView,
     NotificationsView,
-    ReportsView,
     SupportView,
 )
 from bidxchange.views.profile import ProfileView
@@ -242,15 +241,6 @@ urlpatterns = [
             )
         ),
         name="support",
-    ),
-    path(
-        "relatorios/",
-        protected(
-            ReportsView.as_view(
-                template_name="bidxchange/institution/core/reports.html"
-            )
-        ),
-        name="reports",
     ),
     path(
         "conta/perfil/",

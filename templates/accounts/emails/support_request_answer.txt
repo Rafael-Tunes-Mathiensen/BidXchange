@@ -1,0 +1,9 @@
+{% autoescape off %}Olá, {{ requester.get_short_name|default:requester.email }}.
+
+A equipe BidXchange respondeu ao chamado "{{ support_request.subject }}":
+
+{{ support_request.response }}
+{% if support_request.status == "CLOSED" %}
+O chamado foi encerrado. Se precisar de mais ajuda, abra um novo chamado.
+{% endif %}
+Você também encontra esta resposta no histórico de chamados do BidXchange.{% endautoescape %}

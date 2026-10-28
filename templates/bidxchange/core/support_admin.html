@@ -1,0 +1,126 @@
+{% extends "bidxchange/core/workspace_base.html" %}
+
+{% block title %}Chamados de suporte | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <header class="page-heading"><div><p class="eyebrow">Administração</p><h1>{{ page_title }}</h1><p>{{ page_description }}</p></div></header>
+
+  <form class="support-filters" method="get" aria-label="Filtrar chamados">
+    <div>
+      <label class="form-label" for="support-kind-filter">Tipo</label>
+      <select class="form-select" id="support-kind-filter" name="tipo">
+        <option value="">Todos</option>
+        {% for value, label in kind_choices %}<option value="{{ value }}" {% if kind_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-check">
+      <input class="form-check-input" type="checkbox" id="support-pending-filter" name="pendentes" value="1" {% if pending_filter %}checked{% endif %}>
+      <label class="form-check-label" for="support-pending-filter">Somente categorias pendentes</label>
+    </div>
+    <button class="btn btn-outline-secondary" type="submit">Filtrar</button>
+  </form>
+
+  {% if support_requests %}
+    <div class="d-grid gap-3">
+      {% for item in support_requests %}
+        <article class="form-surface support-ticket support-ticket--{{ item.state_tone }}" aria-labelledby="support-{{ item.pk }}-title">
+          <header class="support-ticket__header">
+            <div class="support-ticket__heading">
+              <p class="eyebrow">{{ item.get_kind_display }}</p>
+              <h2 id="support-{{ item.pk }}-title">{{ item.subject }}</h2>
+              <p class="support-ticket__meta">{{ item.requester.full_name|default:item.requester.email }} · {{ item.response_email }} · aberto em {{ item.created_at|date:"d/m/Y H:i" }}</p>
+            </div>
+            <span class="badge status-badge--{{ item.state_tone }} support-ticket__status">{{ item.state_label }}</span>
+          </header>
+
+          {% if item.kind == "CATEGORY" %}
+            <section class="support-block" aria-labelledby="support-{{ item.pk }}-request">
+              <h3 class="support-block__title" id="support-{{ item.pk }}-request">Pedido do fornecedor</h3>
+              <dl class="support-facts">
+                <dt>Categoria solicitada</dt>
+                <dd><strong>{{ item.requested_category_name }}</strong></dd>
+                <dt>Produtos</dt>
+                <dd>{{ item.requested_category_products|linebreaksbr }}</dd>
+              </dl>
+            </section>
+
+            {% if item.category_decision %}
+              <section class="support-block support-block--{{ item.state_tone }}" aria-labelledby="support-{{ item.pk }}-decision">
+                <h3 class="support-block__title" id="support-{{ item.pk }}-decision">Decisão da equipe</h3>
+                <p class="support-block__meta"><strong>{{ item.state_label }}</strong>{% if item.assigned_to %} por {{ item.assigned_to.full_name|default:item.assigned_to.email }}{% endif %}{% if item.responded_at %} em {{ item.responded_at|date:"d/m/Y H:i" }}{% endif %}</p>
+                <dl class="support-facts">
+                  {% if item.created_category %}
+                    <dt>Categoria criada</dt>
+                    <dd><strong>{{ item.created_category.name }}</strong>{% if item.name_adjusted %}<span class="badge status-badge--info support-facts__flag">Nome ajustado</span>{% endif %}</dd>
+                    <dt>Produtos cadastrados</dt>
+                    <dd>{{ item.created_category.description|linebreaksbr }}{% if item.products_adjusted %}<span class="badge status-badge--info support-facts__flag">Produtos ajustados</span>{% endif %}</dd>
+                  {% endif %}
+                  {% if item.category_decision == "REJECTED" %}
+                    <dt>Motivo enviado ao fornecedor</dt>
+                    <dd>{{ item.response|linebreaksbr }}</dd>
+                  {% elif item.response and item.response != item.get_category_decision_display %}
+                    <dt>Mensagem ao fornecedor</dt>
+                    <dd>{{ item.response|linebreaksbr }}</dd>
+                  {% endif %}
+                </dl>
+              </section>
+            {% else %}
+              {% with form=item.review_form %}
+                <section class="support-block" aria-labelledby="support-{{ item.pk }}-review">
+                  <h3 class="support-block__title" id="support-{{ item.pk }}-review">Analisar pedido</h3>
+                  <form class="d-grid gap-3" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="support_request" value="{{ item.pk }}">
+                    {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}</div>{% endif %}
+                    {% include "bidxchange/workspace/form_field.html" with field=form.name %}
+                    {% include "bidxchange/workspace/form_field.html" with field=form.products %}
+                    {% include "bidxchange/workspace/form_field.html" with field=form.reason %}
+                    <p class="form-text mt-0">Ajuste nome e produtos para o padrão antes de aprovar; se forem alterados, o fornecedor será avisado de que o pedido foi editado e aprovado. A mensagem é obrigatória para recusar.</p>
+                    <div class="d-flex flex-wrap gap-2">
+                      <button class="btn btn-primary" type="submit" name="{{ form.prefix }}-decision" value="approve">Aprovar e criar categoria</button>
+                      <button class="btn btn-outline-secondary" type="submit" name="{{ form.prefix }}-decision" value="reject">Recusar</button>
+                    </div>
+                  </form>
+                </section>
+              {% endwith %}
+            {% endif %}
+          {% else %}
+            <section class="support-block" aria-labelledby="support-{{ item.pk }}-message">
+              <h3 class="support-block__title" id="support-{{ item.pk }}-message">Mensagem do solicitante</h3>
+              <p class="mb-0">{{ item.description|linebreaksbr }}</p>
+            </section>
+            {% if item.response %}
+              <section class="support-block support-block--{{ item.state_tone }}" aria-labelledby="support-{{ item.pk }}-answer">
+                <h3 class="support-block__title" id="support-{{ item.pk }}-answer">Resposta da equipe</h3>
+                <p class="support-block__meta">{% if item.assigned_to %}Por {{ item.assigned_to.full_name|default:item.assigned_to.email }}{% endif %}{% if item.responded_at %} em {{ item.responded_at|date:"d/m/Y H:i" }}{% endif %}</p>
+                <p class="mb-0">{{ item.response|linebreaksbr }}</p>
+              </section>
+            {% endif %}
+            {% if item.status != "CLOSED" %}
+              {% with form=item.answer_form %}
+                <section class="support-block" aria-labelledby="support-{{ item.pk }}-reply">
+                  <h3 class="support-block__title" id="support-{{ item.pk }}-reply">{% if item.response %}Nova resposta{% else %}Responder{% endif %}</h3>
+                  <form class="d-grid gap-3" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="support_request" value="{{ item.pk }}">
+                    <input type="hidden" name="form" value="answer">
+                    {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}</div>{% endif %}
+                    {% include "bidxchange/workspace/form_field.html" with field=form.response %}
+                    <p class="form-text mt-0">A resposta é enviada por e-mail para {{ item.response_email }} e aparece no histórico do solicitante.</p>
+                    <div class="d-flex flex-wrap gap-2">
+                      <button class="btn btn-primary" type="submit" name="{{ form.prefix }}-decision" value="answer">Responder</button>
+                      <button class="btn btn-outline-secondary" type="submit" name="{{ form.prefix }}-decision" value="close">Responder e encerrar</button>
+                    </div>
+                  </form>
+                </section>
+              {% endwith %}
+            {% endif %}
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+    {% include "bidxchange/workspace/pagination.html" %}
+  {% else %}
+    {% include "accounts/partials/empty_state.html" with empty_icon="support" empty_compact=True empty_title="Nenhum chamado encontrado" empty_message="As solicitações enviadas pelas organizações aparecerão aqui." %}
+  {% endif %}
+{% endblock %}
