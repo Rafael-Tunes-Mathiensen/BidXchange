@@ -1,4 +1,7 @@
+from unittest import mock
+
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -110,6 +113,27 @@ class CategoryRequestTests(SupportTestBase):
 
         self.assertContains(response, "Adicionar Categoria: Papelaria")
         self.assertContains(response, "Aprovar e criar categoria")
+
+    def test_approve_race_on_unique_name_returns_form_error(self):
+        self.request_category()
+        support_request = SupportRequest.objects.get()
+
+        with mock.patch.object(
+            Category.objects, "create", side_effect=IntegrityError("unique")
+        ):
+            response = self.review(
+                support_request,
+                decision="approve",
+                name="Papelaria",
+                products="Caneta",
+            )
+
+        self.assertEqual(response.status_code, 400)
+        support_request.refresh_from_db()
+        self.assertEqual(support_request.category_decision, "")
+        self.assertFalse(
+            EmailOutbox.objects.filter(recipient="fornecedor@example.com").exists()
+        )
 
     def test_approve_creates_category_and_emails_supplier(self):
         self.request_category()

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.text import slugify
 
@@ -115,11 +115,16 @@ def review_category_request(
             or products
             != normalize_multiline(support_request.requested_category_products)
         )
-        category = Category.objects.create(
-            name=name,
-            slug=_unique_category_slug(name),
-            description=products,
-        )
+        try:
+            # Savepoint: uma corrida por nome/slug não pode invalidar a transação.
+            with transaction.atomic():
+                category = Category.objects.create(
+                    name=name,
+                    slug=_unique_category_slug(name),
+                    description=products,
+                )
+        except IntegrityError as exc:
+            raise ValidationError(f"A categoria “{name}” já existe.") from exc
         support_request.created_category = category
         support_request.category_decision = (
             decision.APPROVED_WITH_CHANGES if edited else decision.APPROVED

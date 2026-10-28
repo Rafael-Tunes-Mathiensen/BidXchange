@@ -12,7 +12,14 @@ SUPPLIER_CATEGORIES = (
 def create_categories(apps, schema_editor):
     category_model = apps.get_model("bidxchange", "Category")
     for name, slug in SUPPLIER_CATEGORIES:
-        category_model.objects.get_or_create(slug=slug, defaults={"name": name})
+        # Nome e slug são únicos: não recrie categorias já existentes sob
+        # outro slug ou com outra capitalização.
+        if (
+            category_model.objects.filter(slug=slug).exists()
+            or category_model.objects.filter(name__iexact=name).exists()
+        ):
+            continue
+        category_model.objects.create(name=name, slug=slug)
 
 
 class Migration(migrations.Migration):
