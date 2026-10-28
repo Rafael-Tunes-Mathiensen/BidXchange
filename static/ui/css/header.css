@@ -29,6 +29,10 @@
 .site-header .offcanvas-header { border-bottom: 1px solid var(--border); }
 .site-header .offcanvas-title { margin: 0; font-size: 1.5rem; }
 
+@media (min-width: 1400px) {
+  .site-header { padding-inline: var(--public-gutter); }
+}
+
 @media (min-width: 992px) {
   .site-header .navigation { margin-left: auto; }
   .site-header .offcanvas-body { align-items: center; }

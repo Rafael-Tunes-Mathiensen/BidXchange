@@ -1106,6 +1106,24 @@
   width: min(570px, 100%);
 }
 
+@media (min-width: 1400px) {
+  .auth-page .auth-form-card {
+    width: min(100%, clamp(430px, calc(13.4615vw + 241.5385px), 500px));
+  }
+
+  .auth-page .auth-form-card--wide {
+    width: min(100%, clamp(570px, calc(13.4615vw + 381.5385px), 640px));
+  }
+
+  .auth-page .auth-shell--login .auth-form-card {
+    inset-block-start: auto;
+  }
+
+  .auth-page .auth-story__lead {
+    font-size: clamp(1.1rem, calc(0.4615vw + 11.1385px), 1.25rem);
+  }
+}
+
 .auth-form-card__header {
   margin-bottom: 2rem;
 }

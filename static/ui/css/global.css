@@ -114,6 +114,18 @@ h3 {
   min-height: 150px;
 }
 
+/* Public layouts grow from the existing desktop measure to a bounded wide canvas. */
+@media (min-width: 1400px) {
+  :root {
+    --public-content: clamp(1180px, calc(57.6923vw + 372.3077px), 1480px);
+    --public-gutter: max(22px, calc((100% - var(--public-content)) / 2));
+  }
+
+  body:has(> .site-header) > .site-footer .site-footer__inner {
+    width: var(--public-content);
+  }
+}
+
 .brand-logo {
   align-items: center;
   gap: 0.62rem;
