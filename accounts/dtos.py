@@ -61,6 +61,8 @@ class OrganizationRegistrationDTO:
     district: str
     city: str
     state: str
+    supplier_category_ids: tuple[UUID, ...] = ()
+    other_supplier_category: str = ""
 
     @classmethod
     def from_cleaned_data(
@@ -74,6 +76,10 @@ class OrganizationRegistrationDTO:
             phone=cleaned_data["phone"],
             address=format_address(cleaned_data),
             terms_accepted=bool(cleaned_data["terms_accepted"]),
+            supplier_category_ids=tuple(
+                category.pk for category in cleaned_data.get("supplier_categories", ())
+            ),
+            other_supplier_category=cleaned_data.get("other_supplier_category", ""),
             **{name: cleaned_data[name] for name in ADDRESS_FIELDS},
         )
 

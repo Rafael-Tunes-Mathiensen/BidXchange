@@ -196,7 +196,7 @@ class TeamManagementTests(ImmediateEmailDeliveryMixin, TestCase):
             response.context["workspace_membership"].organization, supplier
         )
 
-    def test_platform_admin_does_not_receive_organization_switcher(self):
+    def test_platform_admin_only_uses_admin_area(self):
         supplier = Organization.objects.create(
             kind=Organization.Kind.SUPPLIER,
             legal_name="Fornecedor Administrativo",
@@ -220,18 +220,22 @@ class TeamManagementTests(ImmediateEmailDeliveryMixin, TestCase):
             follow=True,
         )
 
-        dashboard = response
+        self.assertRedirects(response, reverse("core:admin-support"))
         self.assertEqual(
-            dashboard.context["workspace_membership"].organization,
-            self.organization,
-        )
-        self.assertEqual(
-            dashboard.context["workspace_privilege"],
+            response.context["workspace_privilege"],
             "Administrador do sistema",
         )
-        self.assertTrue(dashboard.context["can_view_reports"])
-        self.assertContains(dashboard, reverse("institution:reports"))
-        self.assertNotContains(dashboard, "workspace-organization-switcher")
+        self.assertNotContains(response, "workspace-organization-switcher")
+        for route_name in (
+            "institution:dashboard",
+            "institution:quote-create",
+            "institution:support",
+            "supplier:proposal-list",
+        ):
+            self.assertRedirects(
+                self.client.get(reverse(route_name)),
+                reverse("core:admin-support"),
+            )
 
     def test_member_cannot_manage_team(self):
         self.client.force_login(self.member)

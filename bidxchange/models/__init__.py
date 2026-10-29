@@ -1,7 +1,7 @@
 """Modelos persistentes do app BidXchange."""
 
 from .chat import Conversation, Message
-from .core import AuditEvent, Notification, SupportRequest
+from .core import AuditEvent, Notification, SupportRequest, normalize_multiline
 from .proposals import Proposal, SupplierReview
 from .quotes import (
     Category,
@@ -30,4 +30,5 @@ __all__ = [
     "SupplierCategory",
     "SupplierReview",
     "SupportRequest",
+    "normalize_multiline",
 ]

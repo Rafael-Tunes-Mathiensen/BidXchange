@@ -131,6 +131,11 @@ class Organization(UUIDTimeStampedModel):
     state = models.CharField(
         "UF", max_length=2, blank=True, choices=[(uf, uf) for uf in BRAZIL_STATES]
     )
+    # Complementa as categorias de bidxchange.SupplierCategory quando nenhuma
+    # opção do catálogo descreve o fornecedor.
+    other_supplier_category = models.CharField(
+        "outra categoria de fornecimento", max_length=100, blank=True
+    )
     is_verified = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
 

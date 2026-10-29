@@ -6,7 +6,7 @@
   <div class="workspace-shell">
     <aside class="workspace-sidebar offcanvas-lg offcanvas-start" id="workspace-navigation" tabindex="-1" aria-label="{% block workspace_navigation_label %}Navegação do espaço de trabalho{% endblock %}">
       <div class="workspace-sidebar__header d-flex align-items-center justify-content-center position-relative">
-        <a class="workspace-brand" href="{% url workspace_routes.dashboard %}" aria-label="{% block workspace_brand_label %}BidXchange — painel{% endblock %}">
+        <a class="workspace-brand" href="{% block workspace_home_url %}{% url workspace_routes.dashboard %}{% endblock %}" aria-label="{% block workspace_brand_label %}BidXchange — painel{% endblock %}">
           {% include "accounts/partials/brand_logo.html" with brand_variant="workspace" %}
         </a>
         <button class="workspace-menu-close btn-close d-lg-none position-absolute end-0 p-3" type="button" data-bs-dismiss="offcanvas" data-bs-target="#workspace-navigation" aria-label="Fechar navegação"></button>
@@ -14,10 +14,10 @@
       <div class="workspace-sidebar__content offcanvas-body d-flex flex-column p-0">
       {% block workspace_navigation %}{% include "bidxchange/workspace/navigation.html" %}{% endblock %}
       <div class="workspace-sidebar__footer mt-auto">
-        <a href="{% url workspace_routes.profile %}">
+        {% block workspace_account %}<a href="{% url workspace_routes.profile %}">
           <span class="avatar" aria-hidden="true">{{ user.full_name|default:user.email|slice:':1'|upper }}</span>
           <span><strong>{{ user.full_name|default:user.email }}</strong><small>{{ workspace_privilege }}</small></span>
-        </a>
+        </a>{% endblock %}
         <form action="{% url 'accounts:logout' %}" method="post">
           {% csrf_token %}
           <button class="btn btn-link btn-sm" type="submit">Sair com segurança</button>
@@ -33,6 +33,7 @@
           <span class="workspace-context__dot" aria-hidden="true"></span>
           <span>{% block workspace_context %}{{ workspace_membership.organization|default:"Ambiente da organização" }}{% endblock %}</span>
         </div>
+        {% block workspace_topbar_actions %}
           {% if workspace_memberships|length > 1 and not user.is_superuser %}
             <form class="workspace-organization-switcher ms-auto" action="{% url workspace_routes.organization_switch %}" method="post">
               {% csrf_token %}
@@ -53,6 +54,7 @@
           </a>
           <a class="topbar-profile" href="{% url workspace_routes.profile %}"><span class="avatar" aria-hidden="true">{{ user.full_name|default:user.email|slice:':1'|upper }}</span><span>Perfil</span></a>
         </nav>
+        {% endblock %}
       </header>
       <main id="conteudo" class="workspace-main">
         {% include "accounts/partials/messages.html" %}

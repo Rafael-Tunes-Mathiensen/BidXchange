@@ -1,3 +1,45 @@
+/* Keep the first content below the fixed navigation, including at browser zoom. */
+.landing-page .hero {
+  padding-block-start: calc(var(--landing-header-height, 131px) + 16px);
+}
+
+@media (min-width: 992px) and (max-height: 760px) {
+  .landing-page .hero h1 {
+    font-size: clamp(64px, 6vw, 88px);
+  }
+}
+
+/* Widen the editorial sections while preserving their original outer gutters. */
+@media (min-width: 1400px) {
+  .landing-page .statement-inner,
+  .landing-page .process-inner,
+  .landing-page .clarity-inner {
+    width: min(100%, clamp(1180px, calc(57.6923vw + 372.3077px), 1480px));
+  }
+}
+
+/* Keep the original type and compact scene on desktops with little height. */
+@media (min-width: 1400px) and (min-height: 761px) {
+  .landing-page .hero h1 {
+    font-size: clamp(106.4px, calc(3.3846vw + 59.0154px), 124px);
+  }
+
+  .landing-page .hero-description {
+    max-width: 520px;
+    font-size: clamp(18px, calc(0.3846vw + 12.6154px), 20px);
+  }
+
+  .landing-page .process-intro p,
+  .landing-page .step p,
+  .landing-page .clarity-copy p {
+    font-size: clamp(15px, calc(0.5769vw + 6.9231px), 18px);
+  }
+
+  .landing-page .paper-scene {
+    width: min(100%, clamp(580px, calc(15.3846vw + 364.6154px), 660px));
+  }
+}
+
 .landing-page section[id] {
       scroll-margin-top: 5.25rem;
     }

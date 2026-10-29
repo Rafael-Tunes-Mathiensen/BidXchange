@@ -48,7 +48,6 @@ class WorkspaceView(LoginRequiredMixin, TemplateView):
                 "workspace_membership": membership,
                 "workspace_memberships": list_available_memberships(self.request.user),
                 "workspace_privilege": privilege,
-                "can_view_reports": self.request.user.is_staff,
                 "unread_count": self.get_unread_count(membership),
                 "workspace_base_template": (
                     f"bidxchange/{self.request.resolver_match.namespace}/base.html"
@@ -98,13 +97,35 @@ class SectionView(WorkspaceView):
         return context
 
 
-class StaffWorkspaceView(WorkspaceView):
-    """Exija autenticação e privilégio de equipe no servidor."""
+SYSTEM_ADMIN_BASE_TEMPLATE = "bidxchange/system_admin/base.html"
+
+
+class SystemAdminView(LoginRequiredMixin, TemplateView):
+    """Base da área da equipe BidXchange, sem recursos de organizações."""
+
+    active_section = ""
+    page_title = "Administração"
+    page_description = ""
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated and not request.user.is_staff:
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(
+            {
+                "active_section": self.active_section,
+                "page_title": self.page_title,
+                "page_description": self.page_description,
+                "workspace_privilege": "Administrador do sistema",
+                "workspace_base_template": SYSTEM_ADMIN_BASE_TEMPLATE,
+                # O canal em tempo real recusa contas da equipe.
+                "ENABLE_REALTIME": False,
+            }
+        )
+        return context
 
 
 class WorkspaceEntryView(LoginRequiredMixin, TemplateView):
@@ -129,6 +150,8 @@ class WorkspaceUnavailableView(LoginRequiredMixin, TemplateView):
     template_name = "bidxchange/workspace/unavailable.html"
 
     def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated and get_active_membership(request) is not None:
+        if request.user.is_authenticated and (
+            request.user.is_staff or get_active_membership(request) is not None
+        ):
             return redirect_to_workspace(request)
         return super().dispatch(request, *args, **kwargs)

@@ -1,4 +1,4 @@
-"""Visão geral, notificações, suporte e relatórios autenticados."""
+"""Visão geral, notificações e suporte das organizações."""
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -11,12 +11,13 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
 from accounts.membership import get_active_membership
+from accounts.models import Organization
 from bidxchange.forms.core import SupportRequestForm
 from bidxchange.routing import workspace_reverse
 from bidxchange.selectors import core as core_selectors
 from bidxchange.services import core as core_service
 from bidxchange.views.pagination import paginate
-from bidxchange.views.workspace import StaffWorkspaceView, WorkspaceView
+from bidxchange.views.workspace import WorkspaceView
 
 
 class DashboardView(WorkspaceView):
@@ -107,6 +108,12 @@ class SupportView(WorkspaceView):
     page_title = "Suporte"
     page_description = "Registre e acompanhe solicitações de suporte."
 
+    def allows_category_request(self) -> bool:
+        membership = get_active_membership(self.request)
+        return bool(
+            membership and membership.organization.kind == Organization.Kind.SUPPLIER
+        )
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update(
@@ -118,7 +125,8 @@ class SupportView(WorkspaceView):
                     self,
                     "support_form",
                     SupportRequestForm(
-                        initial={"response_email": self.request.user.email}
+                        initial={"response_email": self.request.user.email},
+                        allow_category_request=self.allows_category_request(),
                     ),
                 ),
             }
@@ -126,7 +134,9 @@ class SupportView(WorkspaceView):
         return context
 
     def post(self, request, *args, **kwargs):
-        form = SupportRequestForm(request.POST)
+        form = SupportRequestForm(
+            request.POST, allow_category_request=self.allows_category_request()
+        )
         if not form.is_valid():
             self.support_form = form
             return self.render_to_response(self.get_context_data())
@@ -138,23 +148,3 @@ class SupportView(WorkspaceView):
         messages.success(request, "Solicitação de suporte registrada.")
         membership = get_active_membership(request)
         return redirect(workspace_reverse(membership.organization, "support"))
-
-
-class ReportsView(StaffWorkspaceView):
-    template_name = "bidxchange/workspace/section.html"
-    active_section = "reports"
-    page_title = "Relatórios e auditoria"
-    page_description = "Indicadores administrativos calculados em tempo real."
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context.update(
-            {
-                "eyebrow": "Administração",
-                "columns": ("Indicador", "Valor", "Atualização", "Fonte"),
-                "rows": core_selectors.get_report_rows(),
-                "is_demonstrative": False,
-                "section_base_template": context["workspace_base_template"],
-            }
-        )
-        return context

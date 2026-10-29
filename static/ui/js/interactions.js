@@ -232,6 +232,19 @@
     unit.addEventListener("change", sync);
   };
 
+  const setupSupportKind = () => {
+    const kind = document.querySelector("#id_kind");
+    const groups = [...document.querySelectorAll("[data-support-kind]")];
+    if (!kind || groups.length === 0) return;
+    const sync = () => {
+      groups.forEach((group) => {
+        group.hidden = group.dataset.supportKind !== kind.value;
+      });
+    };
+    sync();
+    kind.addEventListener("change", sync);
+  };
+
   const setupPollVisualization = () => {
     const options = [...document.querySelectorAll(".poll-option[data-votes]")];
     if (options.length === 0) return;
@@ -275,6 +288,7 @@
       setupRelativeTimes,
       setupNotificationFilters,
       setupUnitSelection,
+      setupSupportKind,
       setupPollVisualization,
       setupTableScrollFeedback,
     ].forEach((setup) => {

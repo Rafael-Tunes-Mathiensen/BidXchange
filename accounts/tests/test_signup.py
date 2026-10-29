@@ -197,6 +197,8 @@ class SignupFlowTests(ImmediateEmailDeliveryMixin, TestCase):
                 "district": "Sé",
                 "city": "São Paulo",
                 "state": "SP",
+                "has_other_supplier_category": "on",
+                "other_supplier_category": "Instrumentos musicais",
                 "password1": "Senha-Segura-Cadastro-2026!",
                 "password2": "Senha-Segura-Cadastro-2026!",
                 "terms_accepted": "on",
@@ -354,7 +356,13 @@ class SignupFlowTests(ImmediateEmailDeliveryMixin, TestCase):
         for route in ("signup-institution", "signup-supplier"):
             with self.subTest(route=route):
                 response = self.client.get(reverse(f"accounts:{route}"))
-                self.assertNotContains(response, "data-signup-step")
+                # Sem JavaScript, todas as etapas permanecem visíveis; somente o
+                # fornecedor recebe a etapa de categorias.
+                self.assertNotContains(response, 'data-signup-step="confirm" hidden')
+                self.assertEqual(
+                    "data-signup-next" in response.content.decode(),
+                    route == "signup-supplier",
+                )
                 self.assertNotContains(response, "signup-wizard.css")
                 self.assertContains(response, "Endereço da organização")
                 self.assertNotContains(response, 'data-field-error-for="id_password1"')
