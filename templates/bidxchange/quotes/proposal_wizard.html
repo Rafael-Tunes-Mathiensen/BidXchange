@@ -1,55 +1,59 @@
-<details class="proposal-mobile-scope">
-  <summary>Ver escopo da cotação</summary>
-  {% include "bidxchange/quotes/proposal_scope.html" %}
-</details>
-<section class="proposal-wizard" aria-labelledby="proposal-title">
-  <h2 id="proposal-title">{% if current_proposal %}Atualizar proposta{% else %}Enviar proposta{% endif %}</h2>
+<section class="proposal-context" aria-labelledby="proposal-context-title" data-live-resource="quotes proposals">
+  <div class="proposal-context-heading">
+    <div>
+      <h2 id="proposal-context-title">{{ quote.title }}</h2>
+      <p class="proposal-context-meta">{{ quote.institution }} · {{ quantity_display }}</p>
+    </div>
+    <p class="proposal-context-deadline">Propostas até <strong>{{ quote.closes_at|date:"d/m/Y" }}, às {{ quote.closes_at|date:"H:i" }}</strong></p>
+  </div>
+  <details class="proposal-context-details">
+    <summary>Ver escopo e prazos da cotação</summary>
+    {% include "bidxchange/quotes/proposal_scope.html" %}
+  </details>
+</section>
+<section class="proposal-wizard" aria-label="Formulário de proposta">
   {% if current_proposal %}<p class="form-note">Uma atualização preserva a proposta anterior no histórico.</p>{% endif %}
   <form method="post" action="{% url 'supplier:proposal-submit' quote.id %}" data-proposal-wizard data-async-form data-form-name="proposta">
     {% csrf_token %}
     <ol class="proposal-progress" data-proposal-progress aria-label="Etapas da proposta" hidden>
       <li><button type="button" data-proposal-goto="0"><span class="proposal-progress-dot" aria-hidden="true">1</span><span>Valor e entrega</span><small data-proposal-step-error hidden>Revise os campos</small></button></li>
-      <li><button type="button" data-proposal-goto="1"><span class="proposal-progress-dot" aria-hidden="true">2</span><span>Condições comerciais</span><small data-proposal-step-error hidden>Revise os campos</small></button></li>
+      <li><button type="button" data-proposal-goto="1"><span class="proposal-progress-dot" aria-hidden="true">2</span><span>Condições</span><small data-proposal-step-error hidden>Revise os campos</small></button></li>
       <li><button type="button" data-proposal-goto="2"><span class="proposal-progress-dot" aria-hidden="true">3</span><span>Revisão</span></button></li>
     </ol>
     <div class="form-status" data-form-status role="status" aria-live="polite"{% if not proposal_form.non_field_errors %} hidden{% endif %}>{{ proposal_form.non_field_errors }}</div>
     <noscript><p class="form-note">Preencha os campos abaixo. A navegação por etapas e a revisão interativa precisam de JavaScript. Use reais, por exemplo R$ 1.234,56.</p></noscript>
-    <div class="proposal-layout">
-      <div class="proposal-fields">
-        <fieldset class="proposal-step" data-proposal-step>
-          <legend class="visually-hidden">Valor e entrega</legend>
-          <h3 tabindex="-1">Qual é a sua oferta?</h3>
-          <p class="form-note">Informe o valor total e quando poderá entregar.</p>
+    <div class="proposal-fields">
+      <fieldset class="proposal-step" data-proposal-step>
+        <legend class="visually-hidden">Valor e entrega</legend>
+        <h3 tabindex="-1">Qual é a sua oferta?</h3>
+        <p class="form-note">Informe o valor para {{ quantity_display }} e a data em que poderá entregar.</p>
+        <div class="proposal-offer-fields">
           {% include "bidxchange/workspace/form_field.html" with field=proposal_form.amount %}
           {% include "bidxchange/workspace/form_field.html" with field=proposal_form.delivery_date %}
-        </fieldset>
-        <fieldset class="proposal-step" data-proposal-step>
-          <legend class="visually-hidden">Condições comerciais</legend>
-          <h3 tabindex="-1">Quais são as condições?</h3>
-          <p class="form-note">Detalhe o pagamento e o que está incluído na oferta.</p>
-          {% include "bidxchange/workspace/form_field.html" with field=proposal_form.payment_terms %}
-          {% include "bidxchange/workspace/form_field.html" with field=proposal_form.brand %}
-          {% include "bidxchange/workspace/form_field.html" with field=proposal_form.notes %}
-          {% include "bidxchange/workspace/form_field.html" with field=proposal_form.issues_tax_document %}
-        </fieldset>
-        <fieldset class="proposal-step" data-proposal-step hidden>
-          <legend class="visually-hidden">Revisão</legend>
-          <h3 tabindex="-1">Confira antes de enviar</h3>
-          <p class="form-note">Revise os dados que serão enviados à instituição.</p>
-          <dl class="proposal-review">
-            <div><dt>Valor total</dt><dd data-proposal-review="amount"></dd><button class="btn btn-link" type="button" data-proposal-edit="amount">Editar<span class="visually-hidden"> valor total</span></button></div>
-            <div><dt>Entrega</dt><dd data-proposal-review="delivery_date"></dd><button class="btn btn-link" type="button" data-proposal-edit="delivery_date">Editar<span class="visually-hidden"> entrega</span></button></div>
-            <div><dt>Pagamento</dt><dd data-proposal-review="payment_terms"></dd><button class="btn btn-link" type="button" data-proposal-edit="payment_terms">Editar<span class="visually-hidden"> pagamento</span></button></div>
-            <div><dt>Marca ou fabricante</dt><dd data-proposal-review="brand"></dd><button class="btn btn-link" type="button" data-proposal-edit="brand">Editar<span class="visually-hidden"> marca ou fabricante</span></button></div>
-            <div><dt>Observações</dt><dd data-proposal-review="notes"></dd><button class="btn btn-link" type="button" data-proposal-edit="notes">Editar<span class="visually-hidden"> observações</span></button></div>
-            <div><dt>Documento fiscal</dt><dd data-proposal-review="issues_tax_document"></dd><button class="btn btn-link" type="button" data-proposal-edit="issues_tax_document">Editar<span class="visually-hidden"> documento fiscal</span></button></div>
-          </dl>
-        </fieldset>
-      </div>
-      <aside class="proposal-desktop-scope" aria-label="Contexto da cotação">
-        <p class="eyebrow">Contexto da cotação</p>
-        {% include "bidxchange/quotes/proposal_scope.html" %}
-      </aside>
+        </div>
+      </fieldset>
+      <fieldset class="proposal-step" data-proposal-step>
+        <legend class="visually-hidden">Condições comerciais</legend>
+        <h3 tabindex="-1">Quais são as condições?</h3>
+        <p class="form-note">Detalhe o pagamento e o que está incluído na oferta.</p>
+        {% include "bidxchange/workspace/form_field.html" with field=proposal_form.payment_terms %}
+        {% include "bidxchange/workspace/form_field.html" with field=proposal_form.brand %}
+        {% include "bidxchange/workspace/form_field.html" with field=proposal_form.notes %}
+        {% include "bidxchange/workspace/form_field.html" with field=proposal_form.issues_tax_document %}
+      </fieldset>
+      <fieldset class="proposal-step" data-proposal-step hidden>
+        <legend class="visually-hidden">Revisão</legend>
+        <h3 tabindex="-1">Confira antes de enviar</h3>
+        <p class="form-note">Estes dados serão enviados a {{ quote.institution }}.</p>
+        <dl class="proposal-review">
+          <div><dt>Valor total</dt><dd data-proposal-review="amount"></dd><button class="btn btn-link" type="button" data-proposal-edit="amount">Editar<span class="visually-hidden"> valor total</span></button></div>
+          <div><dt>Entrega</dt><dd data-proposal-review="delivery_date"></dd><button class="btn btn-link" type="button" data-proposal-edit="delivery_date">Editar<span class="visually-hidden"> entrega</span></button></div>
+          <div><dt>Pagamento</dt><dd data-proposal-review="payment_terms"></dd><button class="btn btn-link" type="button" data-proposal-edit="payment_terms">Editar<span class="visually-hidden"> pagamento</span></button></div>
+          <div><dt>Marca ou fabricante</dt><dd data-proposal-review="brand"></dd><button class="btn btn-link" type="button" data-proposal-edit="brand">Editar<span class="visually-hidden"> marca ou fabricante</span></button></div>
+          <div><dt>Observações</dt><dd data-proposal-review="notes"></dd><button class="btn btn-link" type="button" data-proposal-edit="notes">Editar<span class="visually-hidden"> observações</span></button></div>
+          <div><dt>Documento fiscal</dt><dd data-proposal-review="issues_tax_document"></dd><button class="btn btn-link" type="button" data-proposal-edit="issues_tax_document">Editar<span class="visually-hidden"> documento fiscal</span></button></div>
+        </dl>
+      </fieldset>
     </div>
     <footer class="proposal-controls">
       <a class="btn btn-outline-secondary" href="{% url 'supplier:quote-list' %}" data-proposal-exit>Voltar às cotações</a>
