@@ -1,0 +1,198 @@
+.auth-page--registration .auth-form-side > .site-footer {
+  width: min(570px, 100%);
+  margin-top: 1rem;
+  padding: 0.75rem 0 0;
+}
+
+@media (min-width: 1400px) {
+  .auth-page--registration .auth-form-side > .site-footer {
+    width: min(100%, clamp(570px, calc(13.4615vw + 381.5385px), 640px));
+  }
+}
+
+.auth-page--registration .site-footer__inner {
+  display: grid;
+  width: 100%;
+  min-height: 0;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0;
+}
+
+.auth-page--registration .site-footer__inner > div {
+  grid-row: span 2;
+}
+
+.auth-page--registration .site-footer .brand-logo__asset {
+  width: 3rem;
+  height: 3rem;
+}
+
+.auth-page--registration .site-footer nav {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 0.25rem 0.75rem;
+}
+
+.auth-page--registration .site-footer__attribution {
+  grid-column: 2;
+  text-align: left;
+}
+
+.auth-page--registration .site-footer a {
+  font-size: 0.75rem;
+}
+
+@media (min-width: 992px) {
+  .auth-page--registration {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .auth-shell--signup {
+    height: 100dvh;
+    min-height: 0;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+
+  .auth-shell--signup .auth-story {
+    height: 100%;
+    min-height: 0;
+    padding: clamp(1.5rem, 3vh, 2rem) clamp(2rem, 4vw, 4rem);
+  }
+
+  .auth-shell--signup .auth-story > .auth-brand {
+    flex-shrink: 0;
+    margin-bottom: 0;
+  }
+
+  .auth-shell--signup .auth-story .brand-logo__asset {
+    width: 6rem;
+    height: 6rem;
+  }
+
+  .auth-shell--signup .auth-story__content {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    margin: 0;
+    padding-block: 1rem;
+  }
+
+  .auth-shell--signup .auth-kicker {
+    margin-bottom: 0.75rem;
+  }
+
+  .auth-shell--signup .auth-story h1 {
+    margin-bottom: 1rem;
+    font-size: clamp(2.5rem, 3.8vw, 4rem);
+  }
+
+  .auth-shell--signup .auth-story__lead {
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  .auth-shell--signup .auth-story__illustration {
+    position: relative;
+    width: 100%;
+    min-height: 0;
+    flex: 1;
+    margin-top: 1rem;
+  }
+
+  .auth-shell--signup .auth-story__illustration img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    object-position: center;
+  }
+
+  .auth-shell--signup .auth-trust {
+    flex-shrink: 0;
+    margin-top: 0;
+    padding-top: 1rem;
+  }
+
+  .auth-shell--signup .auth-form-side {
+    display: flex;
+    min-height: 0;
+    overflow-y: auto;
+    flex-direction: column;
+    align-items: center;
+    padding: clamp(2rem, 4vw, 4rem);
+    padding-bottom: 1.25rem;
+    scrollbar-color: var(--muted) var(--surface);
+    scrollbar-gutter: stable;
+  }
+
+  .auth-shell--signup .auth-form-card,
+  .auth-shell--signup .site-footer {
+    flex-shrink: 0;
+  }
+}
+
+/* A altura compacta a composição, sem remover a rolagem independente. */
+@media (min-width: 992px) and (max-height: 760px) {
+  .auth-shell--signup .auth-story {
+    padding-block: 1rem;
+  }
+
+  .auth-shell--signup .auth-story .brand-logo__asset {
+    width: 4rem;
+    height: 4rem;
+  }
+
+  .auth-shell--signup .auth-story__content {
+    padding-block: 0.75rem;
+  }
+
+  .auth-shell--signup .auth-kicker,
+  .auth-shell--signup .auth-story h1,
+  .auth-shell--signup .auth-story__lead {
+    margin-bottom: 0.5rem;
+  }
+
+  .auth-shell--signup .auth-story h1 {
+    font-size: clamp(1.75rem, 4.5vh, 2.5rem);
+  }
+
+  .auth-shell--signup .auth-story__lead {
+    font-size: 0.875rem;
+  }
+
+  .auth-shell--signup .auth-story__illustration {
+    margin-top: 0.5rem;
+  }
+
+  .auth-shell--signup .auth-trust {
+    padding-top: 0.75rem;
+  }
+}
+
+/* Uma única rolagem é reservada a telas estreitas, inclusive com zoom. */
+@media (width < 992px) {
+  .auth-shell--signup {
+    display: block;
+  }
+
+  .auth-shell--signup .auth-story {
+    display: none;
+  }
+
+  .auth-shell--signup .auth-form-side {
+    min-height: 100svh;
+    padding: 1.5rem clamp(1.25rem, 5vw, 3rem) 2rem;
+  }
+
+  .auth-shell--signup .auth-mobile-brand {
+    display: block;
+    margin-bottom: 1.75rem;
+  }
+}

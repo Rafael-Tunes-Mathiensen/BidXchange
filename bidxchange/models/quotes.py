@@ -12,6 +12,7 @@ from bidxchange.models.base import UUIDTimeStampedModel
 class Category(UUIDTimeStampedModel):
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=120, unique=True)
+    description = models.TextField("produtos", blank=True)
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -102,6 +103,8 @@ class Quote(UUIDTimeStampedModel):
         null=True,
     )
     closed_at = models.DateTimeField(blank=True, null=True)
+    # Critérios de escolha definidos pela instituição; vazio usa os sugeridos.
+    decision_preferences = models.JSONField(blank=True, null=True)
 
     class Meta:
         db_table = "quotes_quote"

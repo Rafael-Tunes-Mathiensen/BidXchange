@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Organization, OrganizationMembership
@@ -100,6 +101,82 @@ class PollOptionTests(TestCase):
             actor=self.user,
         )
 
+    def test_new_poll_suggests_the_selected_quote_title(self):
+        self.client.force_login(self.user)
+        other_quote = Quote.objects.get(pk=self.quote.pk)
+        other_quote.pk = None
+        other_quote.title = "Outra cotação: notebooks e acessórios"
+        other_quote.save()
+        Proposal.objects.create(
+            quote=other_quote,
+            supplier=self.first_supplier,
+            submitted_by=self.user,
+            amount="100.00",
+            delivery_date=other_quote.delivery_deadline,
+            payment_terms="30 dias",
+            issues_tax_document=True,
+        )
+
+        for quote in (self.quote, other_quote):
+            with self.subTest(quote=quote.title):
+                response = self.client.get(
+                    reverse("institution:poll-create", kwargs={"quote_id": quote.pk})
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    response.context["poll_form"]["title"].value(), quote.title
+                )
+                self.assertContains(response, f'value="{quote.title}"')
+        self.assertFalse(InternalPoll.objects.exists())
+
+    def test_poll_saves_edited_title_without_changing_quote(self):
+        self.client.force_login(self.user)
+        original_title = self.quote.title
+        response = self.client.post(
+            reverse("institution:poll-create", kwargs={"quote_id": self.quote.pk}),
+            {
+                "title": "Análise técnica das propostas",
+                "description": "Decisão da equipe.",
+                "closes_at": (timezone.localtime() + timedelta(days=1)).strftime(
+                    "%Y-%m-%dT%H:%M"
+                ),
+                "participants": [str(self.membership.pk)],
+            },
+        )
+
+        poll = InternalPoll.objects.get(quote=self.quote)
+        self.assertRedirects(
+            response,
+            reverse("institution:poll-detail", kwargs={"poll_id": poll.pk}),
+        )
+        self.assertEqual(poll.title, "Análise técnica das propostas")
+        self.quote.refresh_from_db()
+        self.assertEqual(self.quote.title, original_title)
+
+    def test_invalid_poll_preserves_submitted_title_including_blank(self):
+        self.client.force_login(self.user)
+        for title in ("Título editado pelo usuário", ""):
+            with self.subTest(title=title):
+                response = self.client.post(
+                    reverse(
+                        "institution:poll-create", kwargs={"quote_id": self.quote.pk}
+                    ),
+                    {
+                        "title": title,
+                        "closes_at": "2020-01-01T10:00",
+                        "participants": [str(self.membership.pk)],
+                    },
+                )
+
+                self.assertEqual(response.status_code, 200)
+                form = response.context["poll_form"]
+                self.assertEqual(form["title"].value(), title)
+                self.assertIn("closes_at", form.errors)
+                if not title:
+                    self.assertIn("title", form.errors)
+        self.assertFalse(InternalPoll.objects.exists())
+
     def test_homonymous_suppliers_create_distinct_poll_options(self):
         poll = self.create_poll()
 
@@ -144,6 +221,8 @@ class PollOptionConstraintMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         self.latest_migrations = executor.loader.graph.leaf_nodes()
         executor.migrate(self.migrate_from)
+        # Campos adicionados depois de 0005 ainda não existem no banco.
+        self.historical_apps = executor.loader.project_state(self.migrate_from).apps
 
     def tearDown(self):
         MigrationExecutor(connection).migrate(self.latest_migrations)
@@ -176,15 +255,18 @@ class PollOptionConstraintMigrationTests(TransactionTestCase):
             phone="+5511977770002",
             address="Rua do Fornecedor, 3",
         )
-        category = Category.objects.create(
+        category = self.historical_apps.get_model(
+            "bidxchange", "Category"
+        ).objects.create(
             name="Categoria da migration",
             slug="categoria-da-migration",
         )
         now = timezone.now()
-        quote = Quote.objects.create(
-            institution=institution,
-            category=category,
-            created_by=user,
+        HistoricalQuote = self.historical_apps.get_model("bidxchange", "Quote")
+        quote = HistoricalQuote.objects.create(
+            institution_id=institution.pk,
+            category_id=category.pk,
+            created_by_id=user.pk,
             title="Cotação legada",
             description="Dados já existentes antes da migration.",
             quantity=Decimal("1.000"),
@@ -195,7 +277,7 @@ class PollOptionConstraintMigrationTests(TransactionTestCase):
             status=Quote.Status.OPEN,
         )
         proposal = Proposal.objects.create(
-            quote=quote,
+            quote_id=quote.pk,
             supplier=supplier,
             submitted_by=user,
             amount="100.00",
@@ -204,7 +286,7 @@ class PollOptionConstraintMigrationTests(TransactionTestCase):
             issues_tax_document=True,
         )
         poll = InternalPoll.objects.create(
-            quote=quote,
+            quote_id=quote.pk,
             created_by=user,
             title="Votação legada",
             description="Preservação de votos.",

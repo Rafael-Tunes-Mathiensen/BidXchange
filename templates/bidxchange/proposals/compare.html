@@ -28,15 +28,17 @@
 
   {% if proposals %}
     {{ comparison_data|json_script:"proposal-comparison-data" }}
+    {{ decision_preferences|json_script:"proposal-decision-preferences" }}
 
-    <section class="comparison-priorities" aria-labelledby="priorities-title">
+    <section class="comparison-priorities" aria-labelledby="priorities-title" data-criteria-url="{{ criteria_url }}" data-csrf-token="{{ csrf_token }}"{% if can_edit_criteria %} data-can-edit-criteria{% endif %}>
       <div class="comparison-priorities__intro">
-        <p class="eyebrow">Minha análise</p>
+        <p class="eyebrow">Critérios da instituição</p>
         <h2 id="priorities-title">Defina pesos e limites objetivos</h2>
         <p>
           A importância define quanto cada critério contribui para a recomendação.
           Os limites são independentes dos pesos e retiram do ranking apenas as
-          propostas que ultrapassarem uma condição definida por você.
+          propostas que ultrapassarem uma condição definida pela instituição.
+          A melhor proposta exibida na cotação segue estes mesmos critérios.
         </p>
       </div>
 
@@ -52,7 +54,7 @@
           </div>
           <label>
             Importância
-            <select class="form-select" data-criterion-weight="invoice" aria-label="Importância de documento fiscal">
+            <select class="form-select" data-criterion-weight="invoice"{% if not can_edit_criteria %} disabled{% endif %} aria-label="Importância de documento fiscal">
               <option value="3" selected>Máxima</option>
               <option value="2">Alta</option>
               <option value="1">Média</option>
@@ -60,7 +62,7 @@
             </select>
           </label>
           <label class="criterion-constraint criterion-constraint--checkbox form-check d-flex align-items-center gap-2 p-0">
-            <input class="form-check-input m-0" type="checkbox" data-constraint-invoice aria-label="Exigir emissão de nota fiscal" checked>
+            <input class="form-check-input m-0" type="checkbox" data-constraint-invoice{% if not can_edit_criteria %} disabled{% endif %} aria-label="Exigir emissão de nota fiscal" checked>
             <span>Exigir nota fiscal</span>
           </label>
         </article>
@@ -76,7 +78,7 @@
           </div>
           <label>
             Importância
-            <select class="form-select" data-criterion-weight="price" aria-label="Importância de melhor preço">
+            <select class="form-select" data-criterion-weight="price"{% if not can_edit_criteria %} disabled{% endif %} aria-label="Importância de melhor preço">
               <option value="3">Máxima</option>
               <option value="2" selected>Alta</option>
               <option value="1">Média</option>
@@ -85,7 +87,7 @@
           </label>
           <label class="criterion-constraint">
             Valor máximo <span class="criterion-constraint__optional">(opcional)</span>
-            <input class="form-control" type="number" min="0.01" step="0.01" inputmode="decimal" data-constraint-max-amount aria-describedby="max-amount-help" placeholder="Ex.: 15000,00">
+            <input class="form-control" type="number" min="0.01" step="0.01" inputmode="decimal" data-constraint-max-amount{% if not can_edit_criteria %} disabled{% endif %} aria-describedby="max-amount-help" placeholder="Ex.: 15000,00">
             <small id="max-amount-help">Retira apenas propostas acima desse teto.</small>
           </label>
         </article>
@@ -101,7 +103,7 @@
           </div>
           <label>
             Importância
-            <select class="form-select" data-criterion-weight="delivery" aria-label="Importância de entrega mais rápida">
+            <select class="form-select" data-criterion-weight="delivery"{% if not can_edit_criteria %} disabled{% endif %} aria-label="Importância de entrega mais rápida">
               <option value="3">Máxima</option>
               <option value="2">Alta</option>
               <option value="1" selected>Média</option>
@@ -110,7 +112,7 @@
           </label>
           <label class="criterion-constraint">
             Entrega até <span class="criterion-constraint__optional">(opcional)</span>
-            <input class="form-control" type="date" data-constraint-delivery-by aria-describedby="delivery-by-help">
+            <input class="form-control" type="date" data-constraint-delivery-by{% if not can_edit_criteria %} disabled{% endif %} aria-describedby="delivery-by-help">
             <small id="delivery-by-help">Retira apenas propostas com entrega posterior.</small>
           </label>
         </article>
@@ -120,11 +122,13 @@
         <p data-preference-status>
           <span class="live-dot" aria-hidden="true"></span>
           <span>
-            <strong data-preference-status-label>Análise pronta</strong>
-            <small data-preference-status-detail>Salva somente neste navegador; ao selecionar, um retrato será registrado na auditoria.</small>
+            <strong data-preference-status-label>Critérios da cotação</strong>
+            <small data-preference-status-detail>{% if can_edit_criteria %}Salvos nesta cotação e aplicados à melhor proposta em todas as telas.{% else %}Definidos pela instituição; somente perfis de solicitação ou aprovação podem alterá-los em cotações abertas.{% endif %}</small>
           </span>
         </p>
-        <button class="btn btn-link btn-sm" type="button" data-reset-ranking>Restaurar critérios sugeridos</button>
+        {% if can_edit_criteria %}
+          <button class="btn btn-link btn-sm" type="button" data-reset-ranking>Restaurar critérios sugeridos</button>
+        {% endif %}
       </div>
     </section>
 

@@ -5,10 +5,21 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import (
     AuthenticationForm,
+    PasswordResetForm,
     UserChangeForm,
     UserCreationForm,
 )
+from django.template.loader import render_to_string
 
+from accounts.services.outbox import enqueue_email
+from bidxchange.models import Category
+
+from .address import (
+    ADDRESS_FIELDS,
+    BRAZIL_STATES,
+    format_address,
+    normalize_postal_code,
+)
 from .models import Organization, OrganizationMembership, TeamInvitation
 
 MANAGEABLE_ROLE_CHOICES = (
@@ -64,7 +75,118 @@ def normalize_phone(value: str) -> str:
     )
 
 
-class OrganizationSignupForm(UserCreationForm):
+class AddressForm(forms.Form):
+    postal_code = forms.CharField(
+        label="CEP",
+        max_length=9,
+        validators=[normalize_postal_code],
+        widget=forms.TextInput(
+            attrs={
+                "data-input-mask": "cep",
+                "inputmode": "numeric",
+                "autocomplete": "postal-code",
+                "placeholder": "01001-000",
+            }
+        ),
+    )
+    street = forms.CharField(
+        label="Logradouro",
+        max_length=150,
+        widget=forms.TextInput(attrs={"autocomplete": "address-line1"}),
+    )
+    number = forms.CharField(
+        label="Número", max_length=20, help_text="Se não houver número, informe S/N."
+    )
+    complement = forms.CharField(
+        label="Complemento",
+        max_length=100,
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "address-line2"}),
+    )
+    district = forms.CharField(label="Bairro", max_length=100)
+    city = forms.CharField(
+        label="Cidade",
+        max_length=100,
+        widget=forms.TextInput(attrs={"autocomplete": "address-level2"}),
+    )
+    state = forms.ChoiceField(
+        label="UF",
+        choices=[("", "Selecione a UF")] + [(uf, uf) for uf in BRAZIL_STATES],
+        widget=forms.Select(attrs={"autocomplete": "address-level1"}),
+    )
+
+    def clean_postal_code(self):
+        value = self.cleaned_data["postal_code"]
+        return normalize_postal_code(value) if value else ""
+
+
+SUPPLIER_CATEGORY_FIELDS = (
+    "supplier_categories",
+    "has_other_supplier_category",
+)
+
+
+class SupplierCategoriesFormMixin(forms.Form):
+    """Colete as categorias atendidas por um fornecedor, com opção livre."""
+
+    supplier_categories = forms.ModelMultipleChoiceField(
+        label="Categorias de produtos e serviços",
+        queryset=Category.objects.none(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
+    )
+    has_other_supplier_category = forms.BooleanField(
+        label="Outros",
+        required=False,
+        widget=forms.CheckboxInput(
+            attrs={"class": "form-check-input", "data-supplier-other-toggle": ""}
+        ),
+    )
+
+    def setup_supplier_category_fields(self, *, enabled: bool):
+        if not enabled:
+            for name in SUPPLIER_CATEGORY_FIELDS:
+                self.fields.pop(name, None)
+            return
+        self.fields["supplier_categories"].queryset = Category.objects.filter(
+            is_active=True
+        )
+
+    @property
+    def has_supplier_categories(self) -> bool:
+        return "supplier_categories" in self.fields
+
+    @property
+    def organization_fields(self):
+        """Campos cadastrais, sem a seção de categorias renderizada à parte."""
+
+        return [field for field in self if field.name not in SUPPLIER_CATEGORY_FIELDS]
+
+    def clean(self):
+        data = super().clean()
+        if not self.has_supplier_categories:
+            return data
+        has_other = bool(data.get("has_other_supplier_category"))
+        # Preserve a descrição já salva; novas marcações guardam apenas "Outros".
+        previous = getattr(
+            getattr(self, "instance", None), "other_supplier_category", ""
+        )
+        data["other_supplier_category"] = (previous or "Outros") if has_other else ""
+        if (
+            not data.get("supplier_categories")
+            and not has_other
+            and "supplier_categories" not in self.errors
+        ):
+            self.add_error(
+                "supplier_categories",
+                "Selecione ao menos uma categoria ou marque Outros.",
+            )
+        return data
+
+
+class OrganizationSignupForm(
+    SupplierCategoriesFormMixin, AddressForm, UserCreationForm
+):
     """Valide os dados necessários para cadastrar uma organização."""
 
     PENDING_EMAIL_ERROR_CODE = "pending_email_verification"
@@ -99,10 +221,6 @@ class OrganizationSignupForm(UserCreationForm):
         max_length=Organization._meta.get_field("phone").max_length,
         required=True,
     )
-    address = forms.CharField(
-        label="Endereço",
-        max_length=Organization._meta.get_field("address").max_length,
-    )
     terms_accepted = forms.BooleanField(
         label="Li e aceito os Termos de Uso e a Política de Privacidade.",
         error_messages={
@@ -122,7 +240,8 @@ class OrganizationSignupForm(UserCreationForm):
             "trade_name",
             "cnpj",
             "phone",
-            "address",
+            *ADDRESS_FIELDS,
+            *SUPPLIER_CATEGORY_FIELDS,
             "password1",
             "password2",
             "terms_accepted",
@@ -131,6 +250,9 @@ class OrganizationSignupForm(UserCreationForm):
     def __init__(self, *args, organization_kind, **kwargs):
         super().__init__(*args, **kwargs)
         self.organization_kind = organization_kind
+        self.setup_supplier_category_fields(
+            enabled=organization_kind == Organization.Kind.SUPPLIER
+        )
         for field in self.fields.values():
             field.widget.attrs.pop("autofocus", None)
         self.fields["full_name"].widget.attrs.update(
@@ -156,14 +278,10 @@ class OrganizationSignupForm(UserCreationForm):
                 "inputmode": "tel",
             }
         )
-        self.fields["address"].widget.attrs.update(
-            {
-                "autocomplete": "street-address",
-                "placeholder": "Rua Alvorada, 254",
-            }
-        )
         self.fields["password1"].widget.attrs.setdefault("autocomplete", "new-password")
         self.fields["password2"].widget.attrs.setdefault("autocomplete", "new-password")
+        # As regras continuam no servidor; a interface mostra somente erros ativos.
+        self.fields["password1"].help_text = ""
         self.fields["password2"].help_text = ""
 
     def clean_email(self):
@@ -204,6 +322,32 @@ class EmailAuthenticationForm(AuthenticationForm):
     )
 
 
+class OutboxPasswordResetForm(PasswordResetForm):
+    """Enfileire o e-mail de recuperação em vez de enviá-lo de forma síncrona."""
+
+    def send_mail(
+        self,
+        subject_template_name,
+        email_template_name,
+        context,
+        from_email,
+        to_email,
+        html_email_template_name=None,
+    ):
+        subject = "".join(render_to_string(subject_template_name, context).splitlines())
+        html_body = (
+            render_to_string(html_email_template_name, context)
+            if html_email_template_name
+            else ""
+        )
+        enqueue_email(
+            recipient=to_email,
+            subject=subject,
+            text_body=render_to_string(email_template_name, context),
+            html_body=html_body,
+        )
+
+
 class EmailVerificationResendForm(forms.Form):
     """Valide o endereço sem revelar o estado da conta correspondente."""
 
@@ -227,12 +371,21 @@ class AdminUserChangeForm(UserChangeForm):
         fields = "__all__"
 
 
-class OrganizationProfileForm(forms.ModelForm):
+class OrganizationProfileForm(
+    SupplierCategoriesFormMixin, AddressForm, forms.ModelForm
+):
     """Atualize os dados operacionais da organização sem alterar seu CNPJ."""
 
     class Meta:
         model = Organization
-        fields = ("legal_name", "trade_name", "email", "phone", "address")
+        fields = (
+            "legal_name",
+            "trade_name",
+            "email",
+            "phone",
+            "address",
+            *ADDRESS_FIELDS,
+        )
         labels = {
             "legal_name": "Razão social",
             "trade_name": "Nome fantasia",
@@ -243,6 +396,37 @@ class OrganizationProfileForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.order_fields(self.Meta.fields)
+        is_supplier = self.instance.kind == Organization.Kind.SUPPLIER
+        self.setup_supplier_category_fields(enabled=is_supplier)
+        if is_supplier:
+            self.initial.setdefault(
+                "supplier_categories",
+                list(
+                    self.instance.supplier_categories.values_list(
+                        "category_id", flat=True
+                    )
+                ),
+            )
+            self.initial.setdefault(
+                "has_other_supplier_category",
+                bool(self.instance.other_supplier_category),
+            )
+        for name in ADDRESS_FIELDS:
+            self.fields[name].required = (
+                bool(self.instance.postal_code) and name != "complement"
+            )
+        if self.instance.postal_code:
+            self.fields["address"].disabled = True
+            self.fields[
+                "address"
+            ].help_text = "Resumo atualizado a partir dos campos de endereço abaixo."
+        else:
+            self.fields[
+                "postal_code"
+            ].help_text = (
+                "Para atualizar o endereço antigo, preencha todos os campos abaixo."
+            )
         self.fields[
             "email"
         ].help_text = "A troca só entra em vigor após a confirmação no novo endereço."
@@ -253,6 +437,22 @@ class OrganizationProfileForm(forms.ModelForm):
     def clean_phone(self):
         return normalize_phone(self.cleaned_data["phone"].strip())
 
+    def clean(self):
+        data = super().clean()
+        if self.instance.postal_code or any(data.get(name) for name in ADDRESS_FIELDS):
+            for name in ADDRESS_FIELDS:
+                if (
+                    name != "complement"
+                    and not data.get(name)
+                    and name not in self.errors
+                ):
+                    self.add_error(
+                        name, "Este campo é obrigatório para atualizar o endereço."
+                    )
+            if not any(name in self.errors for name in ADDRESS_FIELDS):
+                data["address"] = format_address(data)
+        return data
+
 
 class TeamMemberAddForm(forms.Form):
     """Convide um e-mail, exista ou não uma conta para ele."""
@@ -262,7 +462,11 @@ class TeamMemberAddForm(forms.Form):
         max_length=TeamInvitation._meta.get_field("email").max_length,
         help_text="Enviaremos um convite seguro para este endereço.",
     )
-    role = forms.ChoiceField(label="Cargo", choices=MANAGEABLE_ROLE_CHOICES)
+    role = forms.ChoiceField(
+        label="Cargo",
+        choices=MANAGEABLE_ROLE_CHOICES,
+        help_text="Define o que a pessoa pode fazer nesta organização.",
+    )
 
     def __init__(self, *args, organization=None, **kwargs):
         super().__init__(*args, **kwargs)

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from django.conf import settings
-from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
+
+from accounts.models import EmailOutbox
+from accounts.services.outbox import enqueue_email
 
 
 def send_templated_email(
@@ -13,18 +14,20 @@ def send_templated_email(
     recipient: str,
     template_name: str,
     context: dict,
-) -> int:
-    """Envie uma mensagem multipart, mantendo texto simples como alternativa."""
+) -> EmailOutbox:
+    """Enfileire uma mensagem multipart, mantendo texto simples como alternativa.
+
+    Chame dentro da transação que gera o conteúdo: a entrega só acontece após o
+    commit e falhas de SMTP não desfazem nem invalidam a operação.
+    """
 
     text_body = render_to_string(
         f"accounts/emails/{template_name}.txt", context
     ).strip()
     html_body = render_to_string(f"accounts/emails/{template_name}.html", context)
-    message = EmailMultiAlternatives(
+    return enqueue_email(
+        recipient=recipient,
         subject=subject,
-        body=text_body,
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        to=[recipient],
+        text_body=text_body,
+        html_body=html_body,
     )
-    message.attach_alternative(html_body, "text/html")
-    return message.send(fail_silently=False)

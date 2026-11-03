@@ -216,26 +216,27 @@ def notify_team_access_change(*, membership, action: str) -> Notification:
         organization=organization,
         role=membership.get_role_display(),
     )
-    notification = Notification.objects.create(
-        recipient=membership.user,
-        title=message["title"],
-        description=description,
-        kind=f"team.membership_{action}",
-        target_url=(
-            workspace_reverse(organization, "dashboard")
-            if action == "reactivated"
-            else ""
-        ),
-    )
-    send_templated_email(
-        subject=message["email_subject"],
-        recipient=membership.user.email,
-        template_name="team_membership_status",
-        context={
-            "member": membership.user,
-            "organization": organization,
-            "description": description,
-            "heading": message["email_heading"],
-        },
-    )
+    with transaction.atomic():
+        notification = Notification.objects.create(
+            recipient=membership.user,
+            title=message["title"],
+            description=description,
+            kind=f"team.membership_{action}",
+            target_url=(
+                workspace_reverse(organization, "dashboard")
+                if action == "reactivated"
+                else ""
+            ),
+        )
+        send_templated_email(
+            subject=message["email_subject"],
+            recipient=membership.user.email,
+            template_name="team_membership_status",
+            context={
+                "member": membership.user,
+                "organization": organization,
+                "description": description,
+                "heading": message["email_heading"],
+            },
+        )
     return notification

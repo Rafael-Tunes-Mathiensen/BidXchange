@@ -15,6 +15,8 @@ WORKSPACE_NAMESPACES = {
     Organization.Kind.SUPPLIER: "supplier",
 }
 
+SYSTEM_ADMIN_HOME = "core:admin-support"
+
 WORKSPACE_ROUTE_KEYS = (
     "dashboard",
     "quote-list",
@@ -31,6 +33,7 @@ WORKSPACE_ROUTE_KEYS = (
     "chat-thread",
     "favorites",
     "favorite-toggle",
+    "favorite-remove",
     "ratings",
     "rating-create",
     "votes",
@@ -38,7 +41,6 @@ WORKSPACE_ROUTE_KEYS = (
     "poll-detail",
     "team",
     "support",
-    "reports",
     "notifications",
     "notification-open",
     "notifications-read-all",
@@ -76,6 +78,8 @@ def workspace_routes(namespace: str) -> dict[str, str]:
 def workspace_entry_url(request) -> str:
     """Resolva a entrada pós-login, inclusive para contas ainda sem organização."""
 
+    if request.user.is_staff:
+        return reverse(SYSTEM_ADMIN_HOME)
     membership = get_active_membership(request)
     if membership is not None:
         return workspace_reverse(membership.organization, "dashboard")
@@ -85,6 +89,8 @@ def workspace_entry_url(request) -> str:
 def redirect_to_workspace(request, route_name: str = "dashboard"):
     """Redirecione o usuário para a área de sua organização ativa."""
 
+    if request.user.is_staff:
+        return redirect(SYSTEM_ADMIN_HOME)
     membership = get_active_membership(request)
     if membership is None:
         return redirect(workspace_entry_url(request))
@@ -99,6 +105,9 @@ def organization_workspace_required(organization_kind):
         def wrapped(request, *args, **kwargs):
             if not request.user.is_authenticated:
                 return redirect_to_login(request.get_full_path())
+            # A equipe BidXchange opera somente pela área de administração.
+            if request.user.is_staff:
+                return redirect(SYSTEM_ADMIN_HOME)
             membership = get_active_membership(request)
             if membership is None or membership.organization.kind != organization_kind:
                 raise PermissionDenied

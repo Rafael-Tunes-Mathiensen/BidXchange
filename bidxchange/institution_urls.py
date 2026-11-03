@@ -12,18 +12,19 @@ from bidxchange.views.core import (
     NotificationMarkAllReadView,
     NotificationOpenView,
     NotificationsView,
-    ReportsView,
     SupportView,
 )
 from bidxchange.views.profile import ProfileView
 from bidxchange.views.proposal_review import RatingCreateView, RatingsView
 from bidxchange.views.proposals import (
     ProposalCompareView,
+    ProposalCriteriaView,
     ProposalDetailView,
     ProposalListView,
     ProposalSelectView,
 )
 from bidxchange.views.quote_engagement import (
+    FavoriteRemoveView,
     FavoritesView,
     FavoriteToggleView,
     PollCreateView,
@@ -119,6 +120,11 @@ urlpatterns = [
         name="proposal-compare",
     ),
     path(
+        "propostas/comparar/<uuid:quote_id>/criterios/",
+        protected(ProposalCriteriaView.as_view()),
+        name="proposal-criteria",
+    ),
+    path(
         "propostas/<uuid:proposal_id>/",
         protected(
             ProposalDetailView.as_view(
@@ -145,6 +151,11 @@ urlpatterns = [
         "fornecedores/favoritos/<uuid:supplier_id>/alternar/",
         protected(FavoriteToggleView.as_view()),
         name="favorite-toggle",
+    ),
+    path(
+        "fornecedores/favoritos/<uuid:supplier_id>/remover/",
+        protected(FavoriteRemoveView.as_view()),
+        name="favorite-remove",
     ),
     path(
         "fornecedores/avaliacoes/",
@@ -230,15 +241,6 @@ urlpatterns = [
             )
         ),
         name="support",
-    ),
-    path(
-        "relatorios/",
-        protected(
-            ReportsView.as_view(
-                template_name="bidxchange/institution/core/reports.html"
-            )
-        ),
-        name="reports",
     ),
     path(
         "conta/perfil/",

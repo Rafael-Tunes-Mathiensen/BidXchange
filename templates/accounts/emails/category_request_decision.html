@@ -1,0 +1,20 @@
+{% extends "accounts/emails/base.html" %}
+{% block email_title %}Pedido de categoria | BidXchange{% endblock %}
+{% block preheader %}Seu pedido de nova categoria foi analisado.{% endblock %}
+{% block eyebrow %}Suporte · categorias{% endblock %}
+{% block heading %}{{ heading }}{% endblock %}
+{% block email_content %}
+  <p style="margin:0 0 16px;">Olá, {{ requester.get_short_name|default:requester.email }}.</p>
+  {% if support_request.category_decision == "APPROVED" %}
+    <p style="margin:0 0 16px;">Seu pedido foi aprovado e a categoria <strong>{{ category.name }}</strong> já está disponível no BidXchange.</p>
+  {% elif support_request.category_decision == "APPROVED_WITH_CHANGES" %}
+    <p style="margin:0 0 16px;">Seu pedido “{{ support_request.requested_category_name }}” foi aprovado com ajustes para seguir o padrão da plataforma. A categoria foi criada como <strong>{{ category.name }}</strong>.</p>
+    {% if category.description %}<p style="margin:0 0 16px;white-space:pre-line;">Produtos: {{ category.description }}</p>{% endif %}
+  {% else %}
+    <p style="margin:0 0 16px;">Seu pedido da categoria “{{ support_request.requested_category_name }}” foi recusado.</p>
+  {% endif %}
+  {% if reason %}<p style="margin:0;white-space:pre-line;">Mensagem da equipe: {{ reason }}</p>{% endif %}
+{% endblock %}
+{% block email_note %}
+  <p style="margin:0;padding-top:20px;border-top:1px solid #2a3036;font-size:12px;line-height:1.6;color:#7f8992;">Se precisar de ajuda, abra um novo chamado no suporte BidXchange.</p>
+{% endblock %}

@@ -1,14 +1,16 @@
 import uuid
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import Organization, OrganizationMembership
 from accounts.public_views import permission_denied
 from accounts.public_views import server_error as render_500
-from bidxchange.models import Notification
+from bidxchange.models import Category, Notification, Quote
 
 
 class HomeViewTests(TestCase):
@@ -398,9 +400,35 @@ class NavigationAccessTests(TestCase):
         response = self.client.get(reverse("institution:quote-list"))
 
         self.assertNotContains(response, "Dados demonstrativos do layout")
+        self.assertContains(response, "Nova cotação", count=1)
+
+    def test_quote_list_shows_header_action_when_quotes_exist(self):
+        now = timezone.now()
+        category = Category.objects.create(
+            name="Categoria Lista",
+            slug="categoria-lista",
+        )
+        Quote.objects.create(
+            institution=self.organization,
+            category=category,
+            created_by=self.user,
+            title="Cotação existente",
+            description="Descrição da cotação existente.",
+            quantity=1,
+            unit="unidade",
+            opens_at=now - timedelta(hours=1),
+            closes_at=now + timedelta(days=2),
+            delivery_deadline=(now + timedelta(days=5)).date(),
+            status=Quote.Status.OPEN,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("institution:quote-list"))
+
+        self.assertContains(response, "Nova cotação", count=1)
 
     def test_reports_require_staff_permission(self):
-        reports_url = reverse("institution:reports")
+        reports_url = reverse("core:admin-reports")
 
         self.client.force_login(self.user)
         self.assertEqual(self.client.get(reports_url).status_code, 403)
@@ -434,7 +462,7 @@ class NavigationAccessTests(TestCase):
         unavailable = self.client.get(reverse("core:workspace-unavailable"))
         self.assertContains(unavailable, "ainda não possui uma organização ativa")
 
-    def test_staff_account_without_organization_gets_explanation(self):
+    def test_staff_account_without_organization_opens_admin_area(self):
         staff_without_organization = get_user_model().objects.create_user(
             email="staff-sem-organizacao@example.com",
             full_name="Staff sem Organização",
@@ -450,9 +478,9 @@ class NavigationAccessTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, reverse("core:workspace-unavailable"))
+        self.assertRedirects(response, reverse("core:admin-support"))
 
-    def test_staff_account_with_organization_opens_its_workspace(self):
+    def test_staff_account_with_organization_opens_admin_area(self):
         response = self.client.post(
             reverse("accounts:login"),
             {
@@ -461,4 +489,4 @@ class NavigationAccessTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, reverse("institution:dashboard"))
+        self.assertRedirects(response, reverse("core:admin-support"))

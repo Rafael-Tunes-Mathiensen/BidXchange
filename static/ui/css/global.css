@@ -398,7 +398,8 @@ h3 {
   border-top: 1px solid var(--border);
 }
 
-.workspace-sidebar__footer > a {
+.workspace-sidebar__footer > a,
+.workspace-sidebar__footer > .workspace-account {
   display: grid;
   grid-template-columns: 2.1rem minmax(0, 1fr);
   align-items: center;
@@ -726,6 +727,54 @@ h3 {
 .data-table tbody tr:last-child td,
 .data-table tbody tr:last-child th {
   border-bottom: 0;
+}
+
+@media (max-width: 767.98px) {
+  .table-stack thead {
+    display: none;
+  }
+
+  .table-stack,
+  .table-stack tbody,
+  .table-stack tr,
+  .table-stack td {
+    display: block;
+    width: 100%;
+  }
+
+  .table-stack tr {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border, rgb(255 255 255 / 12%));
+  }
+
+  .table-stack tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table-stack td {
+    padding: 0.125rem 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .table-stack td.table-stack__title {
+    color: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .table-stack td.table-stack__status {
+    margin-top: 0.5rem;
+  }
+
+  .table-stack td.table-stack__action {
+    margin-top: 0.75rem;
+  }
+
+  .table-stack .table-stack__action .btn {
+    min-height: 2.75rem;
+  }
 }
 
 .empty-state {

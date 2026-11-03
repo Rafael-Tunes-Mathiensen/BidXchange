@@ -15,6 +15,7 @@
 
 .site-header + main { padding-top: 126px; }
 .landing-page .site-header + main { padding-top: 0; }
+.landing-page { --landing-header-height: calc(clamp(102px, 9vw, 120px) + 11px); }
 .site-header.is-scrolled { box-shadow: var(--shadow-sm); }
 .site-header .navbar-brand { margin: 0; padding: 0; }
 .site-header .brand img { width: clamp(102px, 9vw, 120px); height: auto; opacity: 0.82; }
@@ -42,6 +43,7 @@
 }
 
 @media (max-width: 991.98px) {
+  .landing-page { --landing-header-height: 123px; }
   .site-header {
     padding: 7px max(18px, env(safe-area-inset-right)) 7px max(18px, env(safe-area-inset-left));
   }

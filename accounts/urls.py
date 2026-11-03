@@ -3,6 +3,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
+from .address_views import postal_code_lookup
 from .models import Organization
 from .views import (
     EmailConfirmationView,
@@ -19,6 +20,7 @@ from .views import (
 app_name = "accounts"
 
 urlpatterns = [
+    path("endereco/cep/", postal_code_lookup, name="postal-code-lookup"),
     path(
         "entrar/",
         RateLimitedLoginView.as_view(),

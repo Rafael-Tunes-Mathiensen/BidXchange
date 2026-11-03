@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
+from .address import ADDRESS_FIELDS, format_address
 from .models import OrganizationMembership
 
 
@@ -53,6 +54,15 @@ class OrganizationRegistrationDTO:
     phone: str
     address: str
     terms_accepted: bool
+    postal_code: str
+    street: str
+    number: str
+    complement: str
+    district: str
+    city: str
+    state: str
+    supplier_category_ids: tuple[UUID, ...] = ()
+    other_supplier_category: str = ""
 
     @classmethod
     def from_cleaned_data(
@@ -64,8 +74,13 @@ class OrganizationRegistrationDTO:
             cnpj=cleaned_data["cnpj"],
             email=cleaned_data["email"],
             phone=cleaned_data["phone"],
-            address=cleaned_data["address"],
+            address=format_address(cleaned_data),
             terms_accepted=bool(cleaned_data["terms_accepted"]),
+            supplier_category_ids=tuple(
+                category.pk for category in cleaned_data.get("supplier_categories", ())
+            ),
+            other_supplier_category=cleaned_data.get("other_supplier_category", ""),
+            **{name: cleaned_data[name] for name in ADDRESS_FIELDS},
         )
 
 

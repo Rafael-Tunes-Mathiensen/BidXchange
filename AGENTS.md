@@ -1,29 +1,23 @@
-# Instruções para agentes de IA no BidXchange
+# Instruções para agentes no BidXchange
 
-Estas instruções se aplicam a qualquer agente de IA que leia, altere ou valide
-este repositório, independentemente da ferramenta ou do provedor utilizado.
+Leia este arquivo antes de analisar, alterar ou validar o repositório. O harness
+versionado é a referência normativa do BidXchange; ele não depende de uma skill
+pessoal. Siga [.agents/workflow.md](.agents/workflow.md) para alterações e use o
+[mapa de contexto](.agents/context/map.md) para abrir somente os guias necessários.
 
-## Fluxo obrigatório para alterações
+Antes de editar, confira `git status --short --branch`, defina o comportamento
+observável e preserve mudanças preexistentes. Antes de editar ou criar uma
+branch de trabalho, registre e atribua o pedido no Trello conforme o
+[guia de Trello](.agents/trello.md), usando o conector ou o navegador.
 
-Antes de modificar qualquer arquivo, carregue e leia integralmente a skill
-`bidxchange-change-workflow`. Ela é a fonte normativa para escopo, arquitetura,
-testes, validação, Git e entrega das alterações do BidXchange.
+Preserve os dois apps Django, seus labels, migrations, namespaces de URL e
+nomes de tabelas. Não edite `staticfiles/`, segredos ou artefatos gerados.
+Regras de domínio ficam em models, forms, policies, selectors e services; views
+adaptam HTTP. Use testes proporcionais e nunca afirme que um check passou sem
+executá-lo.
 
-Se a skill não estiver disponível, obtenha-a pelo mecanismo de instalação ou
-carregamento de skills do ambiente a partir de:
-
-```text
-https://github.com/Rafael-Tunes-Mathiensen/MISC/tree/main/skills-codex/Skill-BidXchange/bidxchange-change-workflow
-```
-
-Se o ambiente não conseguir carregar a skill, não altere o projeto. Informe o
-impedimento ao usuário em vez de simular que o fluxo foi aplicado.
-
-## Autoria e acompanhamento
-
-Ao criar ou renomear uma branch, o segmento de autoria definido pela skill deve
-identificar a pessoa real e autenticada responsável pela alteração. Nunca use o
-nome do agente, da ferramenta ou do provedor como autoria.
-
-Quando houver um cartão do Trello associado, atribua-o à mesma pessoa real que
-consta na branch. Não presuma uma identidade fixa para trabalhos futuros.
+Use `python .agents/check.py quick` durante o trabalho e `full` antes de
+entregar quando o ambiente permitir. Não faça commit, push, PR, merge ou deploy
+sem autorização compatível com o pedido; os limites estão no
+[guia de Git e GitHub](.agents/github-workflow.md). Ao preencher uma PR, siga as
+regras de evidências visuais e validação do workflow.

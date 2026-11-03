@@ -26,12 +26,14 @@
     });
   };
 
-  const setFormStatus = (form, message, tone = "danger") => {
+  const setFormStatus = (form, message, tone = "danger", source = "") => {
     const status = form.querySelector("[data-form-status]");
     if (!status) return;
     status.hidden = !message;
     status.textContent = message;
     status.className = `alert alert-${tone}`;
+    if (source) status.dataset.formStatusSource = source;
+    else delete status.dataset.formStatusSource;
   };
 
   const clearServerErrors = (form) => {
@@ -79,6 +81,7 @@
       firstInvalidField ||= field;
     });
     setFormStatus(form, "Revise os campos indicados antes de enviar.");
+    form.dispatchEvent(new CustomEvent("form:errors", { detail: { errors } }));
     firstInvalidField?.focus();
   };
 
@@ -86,7 +89,12 @@
     asyncForms.forEach((form) => {
       form.addEventListener(
         "invalid",
-        () => setFormStatus(form, "Revise o campo indicado antes de enviar."),
+        () => {
+          const status = form.querySelector("[data-form-status]");
+          // Um erro local não substitui orientações do servidor ou da conexão.
+          if (status && !status.hidden && status.dataset.formStatusSource !== "client-validation") return;
+          setFormStatus(form, "Revise o campo indicado antes de enviar.", "danger", "client-validation");
+        },
         true,
       );
       form.addEventListener("submit", async (event) => {
@@ -121,11 +129,14 @@
             return;
           }
           if (!response.ok || !payload.ok) {
+            const errorCode = payload.error?.code;
             setFormStatus(
               form,
-              response.status === 403
-                ? "Sua conta não tem permissão para concluir esta ação."
-                : "Não foi possível enviar agora. Seus dados continuam preenchidos.",
+              errorCode === "csrf_failed"
+                ? "Sua sessão expirou ou o formulário ficou desatualizado. Seus dados continuam preenchidos: copie o que for importante, recarregue a página ou entre novamente e envie outra vez."
+                : response.status === 403
+                  ? "Sua conta não tem permissão para concluir esta ação."
+                  : "Não foi possível enviar agora. Seus dados continuam preenchidos.",
             );
             return;
           }

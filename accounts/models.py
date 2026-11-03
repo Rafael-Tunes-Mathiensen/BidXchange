@@ -9,9 +9,21 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
 
+from accounts.address import BRAZIL_STATES
 from bidxchange.models.base import UUIDTimeStampedModel
 
 ACCOUNT_EMAIL_MAX_LENGTH = 100
+
+
+class AuthenticationRateLimit(models.Model):
+    """Janela compartilhada de tentativas, identificada apenas por digest."""
+
+    key = models.CharField(max_length=96, primary_key=True)
+    attempts = models.PositiveIntegerField(default=0)
+    expires_at = models.DateTimeField(db_index=True)
+
+    def __str__(self) -> str:
+        return f"Limite de autenticação: {self.key}"
 
 
 class UserManager(BaseUserManager):
@@ -104,7 +116,26 @@ class Organization(UUIDTimeStampedModel):
     cnpj = models.CharField(max_length=14, unique=True, validators=[cnpj_validator])
     email = models.EmailField(max_length=ACCOUNT_EMAIL_MAX_LENGTH)
     phone = models.CharField(max_length=16)
-    address = models.CharField(max_length=150)
+    address = models.CharField(max_length=600)
+    # Campos vazios preservam os cadastros anteriores, sem inferir seu endereço.
+    postal_code = models.CharField(
+        max_length=8,
+        blank=True,
+        validators=[RegexValidator(r"^[0-9]{8}$", "Informe um CEP com 8 dígitos.")],
+    )
+    street = models.CharField("logradouro", max_length=150, blank=True)
+    number = models.CharField("número", max_length=20, blank=True)
+    complement = models.CharField("complemento", max_length=100, blank=True)
+    district = models.CharField("bairro", max_length=100, blank=True)
+    city = models.CharField("cidade", max_length=100, blank=True)
+    state = models.CharField(
+        "UF", max_length=2, blank=True, choices=[(uf, uf) for uf in BRAZIL_STATES]
+    )
+    # Complementa as categorias de bidxchange.SupplierCategory quando nenhuma
+    # opção do catálogo descreve o fornecedor.
+    other_supplier_category = models.CharField(
+        "outra categoria de fornecimento", max_length=100, blank=True
+    )
     is_verified = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
 
@@ -263,3 +294,32 @@ class TeamInvitation(UUIDTimeStampedModel):
 
     def __str__(self) -> str:
         return f"Convite para {self.email} - {self.organization}"
+
+
+class EmailOutbox(UUIDTimeStampedModel):
+    """Mensagem transacional gravada com a operação e entregue por retentativas."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendente"
+        SENT = "sent", "Enviado"
+        FAILED = "failed", "Falhou"
+
+    recipient = models.EmailField(max_length=ACCOUNT_EMAIL_MAX_LENGTH)
+    subject = models.CharField(max_length=255)
+    text_body = models.TextField(blank=True)
+    html_body = models.TextField(blank=True)
+    status = models.CharField(
+        max_length=10, choices=Status, default=Status.PENDING, db_index=True
+    )
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField()
+    locked_until = models.DateTimeField(blank=True, null=True)
+    sent_at = models.DateTimeField(blank=True, null=True)
+    last_error = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        indexes = [models.Index(fields=["status", "next_attempt_at"])]
+
+    def __str__(self) -> str:
+        return f"E-mail {self.status} para {self.recipient}"

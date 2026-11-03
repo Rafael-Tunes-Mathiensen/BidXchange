@@ -4,11 +4,12 @@
 
 {% block title %}Cadastro de {{ account_label }} | BidXchange{% endblock %}
 
-{% block body_class %}auth-page{% endblock %}
+{% block body_class %}auth-page auth-page--registration{% endblock %}
 
 {% block extra_styles %}
   <link rel="stylesheet" href="{% static 'accounts/vendor/intl-tel-input/css/intlTelInput.min.css' %}">
   {{ block.super }}
+  <link rel="stylesheet" href="{% static 'accounts/css/signup-layout.css' %}">
 {% endblock %}
 
 {% block extra_scripts %}
@@ -25,11 +26,6 @@
         <p class="auth-kicker"><span></span> Perfil {{ account_label|lower }}</p>
         <h1>Sua organização pronta para <em>negociar.</em></h1>
         <p class="auth-story__lead">Complete os dados principais. As informações cadastrais ajudam a manter o ecossistema seguro e confiável.</p>
-        <ul class="auth-checklist">
-          <li><i>{% include "accounts/partials/icon.html" with icon="check" %}</i><span><strong>Validação institucional</strong><small>Dados da organização verificados.</small></span></li>
-          <li><i>{% include "accounts/partials/icon.html" with icon="check" %}</i><span><strong>Acesso protegido</strong><small>Permissões separadas por usuário.</small></span></li>
-          <li><i>{% include "accounts/partials/icon.html" with icon="check" %}</i><span><strong>Rastreabilidade</strong><small>Histórico completo das negociações.</small></span></li>
-        </ul>
         <div class="auth-story__illustration" aria-hidden="true">
           <img
             src="{% static 'accounts/images/desktop-computer-rafiki.svg' %}"
@@ -39,7 +35,7 @@
           >
         </div>
       </div>
-      <div class="auth-trust"><span><i>01</i> Tipo de conta</span><span class="is-current"><i>02</i> Dados da organização</span></div>
+      <div class="auth-trust"><span><i>01</i> Tipo de conta</span><span class="is-current" data-signup-step-indicator="details"><i>02</i> Dados da organização</span>{% if form.has_supplier_categories %}<span data-signup-step-indicator="confirm"><i>03</i> Produtos e serviços</span>{% endif %}</div>
     </section>
 
     <section class="auth-form-side" aria-labelledby="signup-preview-title">
@@ -48,8 +44,8 @@
         <a class="auth-back" href="{% url 'accounts:signup' %}">← Alterar tipo de conta</a>
         <header class="auth-form-card__header">
           <span class="auth-step">Cadastro</span>
-          <h2 id="signup-preview-title">Dados da {{ organization_type_label }}</h2>
-          <p>Use os dados oficiais da organização e defina o primeiro acesso administrativo.</p>
+          <h2 id="signup-preview-title" tabindex="-1" data-signup-title>Dados da {{ organization_type_label }}</h2>
+          <p data-signup-description>Use os dados oficiais da organização e defina o primeiro acesso administrativo.</p>
         </header>
 
         {% if form.non_field_errors %}
@@ -58,8 +54,9 @@
 
         <div class="alert alert-danger auth-alert auth-signup-alert" role="alert" tabindex="-1" hidden data-signup-alert></div>
 
-        <form class="auth-form auth-form--signup d-grid gap-3" method="post" novalidate data-signup-form data-signup-kind="{{ account_label|lower }}">
+        <form class="auth-form auth-form--signup d-grid gap-3" method="post" novalidate data-signup-form data-signup-kind="{{ account_label|lower }}" data-postal-code-url="{% url 'accounts:postal-code-lookup' %}">
           {% csrf_token %}
+          <div class="auth-signup-step" data-signup-step="details" data-step-title="Dados da {{ organization_type_label }}" data-step-description="Use os dados oficiais da organização e defina o primeiro acesso administrativo.">
           <fieldset class="auth-form-section">
             <legend>Responsável</legend>
             <p>Dados da pessoa que administrará o primeiro acesso.</p>
@@ -98,12 +95,45 @@
                 <div class="form-field-row__feedback-cell">{% include "accounts/partials/signup_field_feedback.html" with field=form.phone %}</div>
               </div>
             </div>
+          </fieldset>
+          <fieldset class="auth-form-section">
+            <legend>Endereço da organização</legend>
+            <p>Informe o CEP para buscar o endereço. Revise os dados e complete o número e o complemento.</p>
             <div class="form-field-row">
-              <div class="auth-field--full">
-                {% include "accounts/partials/signup_field.html" with field=form.address %}
-              </div>
+              {% include "accounts/partials/signup_field.html" with field=form.postal_code %}
               <div class="form-field-row__feedback" aria-live="polite">
-                {% include "accounts/partials/signup_field_feedback.html" with field=form.address %}
+              {% include "accounts/partials/signup_field_feedback.html" with field=form.postal_code %}
+              </div>
+            </div>
+            <p class="auth-form-note" role="status" aria-live="polite" data-postal-code-status></p>
+            <div class="form-field-row">
+              <div class="auth-signup-grid form-field-row__fields row row-cols-1 row-cols-sm-2 g-3">
+                {% include "accounts/partials/signup_field.html" with field=form.street %}
+                {% include "accounts/partials/signup_field.html" with field=form.number %}
+              </div>
+              <div class="form-field-row__feedback form-field-row__feedback--auth" aria-live="polite">
+                <div class="form-field-row__feedback-cell">{% include "accounts/partials/signup_field_feedback.html" with field=form.street %}</div>
+                <div class="form-field-row__feedback-cell">{% include "accounts/partials/signup_field_feedback.html" with field=form.number %}</div>
+              </div>
+            </div>
+            <div class="form-field-row">
+              <div class="auth-signup-grid form-field-row__fields row row-cols-1 row-cols-sm-2 g-3">
+                {% include "accounts/partials/signup_field.html" with field=form.complement %}
+                {% include "accounts/partials/signup_field.html" with field=form.district %}
+              </div>
+              <div class="form-field-row__feedback form-field-row__feedback--auth" aria-live="polite">
+                <div class="form-field-row__feedback-cell">{% include "accounts/partials/signup_field_feedback.html" with field=form.complement %}</div>
+                <div class="form-field-row__feedback-cell">{% include "accounts/partials/signup_field_feedback.html" with field=form.district %}</div>
+              </div>
+            </div>
+            <div class="form-field-row">
+              <div class="auth-signup-grid form-field-row__fields row row-cols-1 row-cols-sm-2 g-3">
+                {% include "accounts/partials/signup_field.html" with field=form.city %}
+                {% include "accounts/partials/signup_field.html" with field=form.state %}
+              </div>
+              <div class="form-field-row__feedback form-field-row__feedback--auth" aria-live="polite">
+                <div class="form-field-row__feedback-cell">{% include "accounts/partials/signup_field_feedback.html" with field=form.city %}</div>
+                <div class="form-field-row__feedback-cell">{% include "accounts/partials/signup_field_feedback.html" with field=form.state %}</div>
               </div>
             </div>
           </fieldset>
@@ -125,6 +155,20 @@
               </div>
             </div>
           </fieldset>
+          {% if form.has_supplier_categories %}
+            <button class="btn btn-primary auth-submit d-flex align-items-center justify-content-between gap-3 w-100" type="button" hidden data-signup-next>Continuar <span aria-hidden="true">{% include "accounts/partials/icon.html" with icon="arrow" %}</span></button>
+          {% endif %}
+          </div>
+
+          <div class="auth-signup-step" data-signup-step="confirm"{% if form.has_supplier_categories %} data-step-title="Produtos e serviços" data-step-description="Conte às instituições o que sua empresa fornece para receber cotações compatíveis."{% endif %}>
+          {% if form.has_supplier_categories %}
+            <button class="auth-back auth-step-back" type="button" hidden data-signup-back>← Voltar aos dados da organização</button>
+            <fieldset class="auth-form-section">
+              <legend id="supplier-categories-legend">Categorias</legend>
+              <p>Selecione todas as categorias que sua empresa atende. Se nenhuma descrever seu negócio, marque Outros. Você poderá alterá-las depois no perfil.</p>
+              {% include "accounts/partials/supplier_categories_fields.html" with legend_id="supplier-categories-legend" %}
+            </fieldset>
+          {% endif %}
 
           <div class="auth-terms-field">
             <div class="form-check">
@@ -137,9 +181,10 @@
             </div>
           </div>
           <button class="btn btn-primary auth-submit d-flex align-items-center justify-content-between gap-3 w-100" type="submit">Criar conta <span aria-hidden="true">{% include "accounts/partials/icon.html" with icon="arrow" %}</span></button>
+          </div>
         </form>
       </div>
+      {% include "accounts/partials/footer.html" with footer_variant="compact" storyset_credit=True storyset_url="https://storyset.com/illustration/desktop-computer/rafiki" storyset_label="Ilustração de computador por Storyset" %}
     </section>
   </main>
-  {% include "accounts/partials/footer.html" with footer_variant="compact" storyset_credit=True storyset_url="https://storyset.com/illustration/desktop-computer/rafiki" storyset_label="Ilustração de computador por Storyset" %}
 {% endblock %}

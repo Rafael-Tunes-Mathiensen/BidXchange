@@ -1,6 +1,6 @@
 """Consultas reutilizáveis do domínio de cotações."""
 
-from django.db.models import Avg, Count, Min, Q
+from django.db.models import Avg, Count, Prefetch
 from django.utils import timezone
 
 from accounts.models import Organization
@@ -12,6 +12,10 @@ from bidxchange.models import (
     PollVote,
     Proposal,
     Quote,
+)
+from bidxchange.services.proposals import (
+    get_best_eligible_proposal,
+    quote_decision_preferences,
 )
 
 
@@ -47,14 +51,28 @@ def list_quotes_for_membership(membership):
         )
     return (
         quotes.select_related("category", "institution")
-        .annotate(
-            best_amount=Min(
-                "proposals__amount",
-                filter=Q(proposals__status=Proposal.Status.ACTIVE),
+        .prefetch_related(
+            Prefetch(
+                "proposals",
+                queryset=Proposal.objects.filter(status=Proposal.Status.ACTIVE),
+                to_attr="active_proposals",
             )
         )
         .order_by("-created_at", "-pk")
     )
+
+
+def get_best_eligible_amount(quote):
+    """Valor da melhor proposta ativa segundo os critérios salvos na cotação."""
+
+    proposals = getattr(quote, "active_proposals", None)
+    if proposals is None:
+        proposals = quote.proposals.filter(status=Proposal.Status.ACTIVE)
+    best_proposal = get_best_eligible_proposal(
+        proposals=proposals,
+        preferences=quote_decision_preferences(quote),
+    )
+    return best_proposal.amount if best_proposal else None
 
 
 def get_quote_for_membership(*, quote_id, membership):
@@ -78,15 +96,26 @@ def get_quote_for_membership(*, quote_id, membership):
 
 
 def get_quote_detail_state(*, quote, organization):
-    active_proposals = quote.proposals.filter(status=Proposal.Status.ACTIVE)
-    metrics = active_proposals.aggregate(
-        active_proposal_count=Count("pk"),
-        best_amount=Min("amount"),
+    active_proposals = list(quote.proposals.filter(status=Proposal.Status.ACTIVE))
+    best_proposal = get_best_eligible_proposal(
+        proposals=active_proposals,
+        preferences=quote_decision_preferences(quote),
     )
+    metrics = {
+        "active_proposal_count": len(active_proposals),
+        "best_amount": best_proposal.amount if best_proposal else None,
+    }
     return {
         **metrics,
         "has_active_proposals": metrics["active_proposal_count"] > 0,
-        "current_proposal": active_proposals.filter(supplier=organization).first(),
+        "current_proposal": next(
+            (
+                proposal
+                for proposal in active_proposals
+                if proposal.supplier_id == organization.id
+            ),
+            None,
+        ),
     }
 
 

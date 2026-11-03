@@ -1,8 +1,9 @@
 import json
 from datetime import timedelta
+from decimal import Decimal
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -101,6 +102,175 @@ class ProposalViewRulesTests(TestCase):
             "notes": "Entrega inclusa.",
             "issues_tax_document": "on",
         }
+
+    def csrf_client(self, user):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(user)
+        client.get(reverse("supplier:quote-detail", kwargs={"quote_id": self.quote.pk}))
+        return client, client.cookies["csrftoken"].value
+
+    def submit_url(self):
+        return reverse("supplier:proposal-submit", kwargs={"quote_id": self.quote.pk})
+
+    def test_localized_amount_is_saved_exactly_and_preserves_offer_history(self):
+        self.client.force_login(self.supplier_owner)
+        response = self.client.post(
+            self.submit_url(), {**self.proposal_payload(), "amount": "R$ 1.234,56"}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.proposal.refresh_from_db()
+        self.assertEqual(self.proposal.status, Proposal.Status.SUPERSEDED)
+        replacement = Proposal.objects.get(
+            quote=self.quote, supplier=self.supplier, status=Proposal.Status.ACTIVE
+        )
+        self.assertEqual(replacement.amount, Decimal("1234.56"))
+
+    def test_supplier_receives_wizard_and_html_error_preserves_commercial_fields(self):
+        self.client.force_login(self.supplier_owner)
+        detail = self.client.get(
+            reverse("supplier:quote-detail", kwargs={"quote_id": self.quote.pk})
+        )
+        self.assertContains(detail, "data-proposal-wizard")
+        self.assertContains(detail, 'value="R$ 1.000,00"')
+        response = self.client.post(
+            self.submit_url(),
+            {**self.proposal_payload(), "amount": "R$ 0,00", "notes": "Não perder"},
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertContains(response, "Não perder", status_code=422)
+        self.assertContains(response, 'value="R$ 0,00"', status_code=422)
+        self.assertTrue(response.context["proposal_form"]["amount"].errors)
+
+    def test_submission_context_keeps_quote_facts_accessible_without_duplication(self):
+        self.client.force_login(self.supplier_owner)
+        detail_url = reverse(
+            "supplier:quote-detail", kwargs={"quote_id": self.quote.pk}
+        )
+        for updating in (True, False):
+            with self.subTest(updating=updating):
+                if not updating:
+                    self.proposal.status = Proposal.Status.SUPERSEDED
+                    self.proposal.save(update_fields=["status"])
+                response = self.client.get(detail_url)
+                self.assertContains(
+                    response, 'class="proposal-context-details"', count=1
+                )
+                self.assertContains(response, self.quote.description, count=1)
+                self.assertNotContains(response, 'class="summary-strip"')
+                self.assertNotContains(response, 'class="proposal-desktop-scope"')
+                heading = "Atualizar proposta" if updating else "Enviar proposta"
+                self.assertContains(response, f"<h1>{heading}</h1>", html=True)
+                scope = (
+                    response.content.decode()
+                    .split('<details class="proposal-context-details">', 1)[1]
+                    .split("</details>", 1)[0]
+                )
+                for label, value in response.context["facts"]:
+                    self.assertIn(f"<dt>{label}</dt>", scope)
+                    self.assertIn(str(value), scope)
+                self.assertIn(self.quote.get_urgency_display(), scope)
+                self.assertIn(str(self.quote.institution), scope)
+                self.assertContains(response, f'action="{self.submit_url()}"')
+                self.assertContains(response, 'name="csrfmiddlewaretoken"')
+                for name in ProposalForm.Meta.fields:
+                    self.assertContains(response, f'name="{name}"', count=1)
+                self.assertContains(response, "<noscript>")
+
+    def assert_no_new_proposal(self):
+        self.assertEqual(
+            Proposal.objects.filter(quote=self.quote, supplier=self.supplier).count(),
+            1,
+        )
+
+    def test_csrf_failures_return_recoverable_json_error(self):
+        client, token = self.csrf_client(self.supplier_requester)
+        payloads = {
+            "ausente": self.proposal_payload(),
+            "inválido": {**self.proposal_payload(), "csrfmiddlewaretoken": "x" * 64},
+        }
+
+        for scenario, payload in payloads.items():
+            with self.subTest(scenario=scenario):
+                response = client.post(
+                    self.submit_url(),
+                    payload,
+                    headers={"accept": "application/json"},
+                )
+
+                self.assertEqual(response.status_code, 403)
+                self.assertEqual(response.json()["error"]["code"], "csrf_failed")
+                self.assertIn(
+                    "Recarregue a página", response.json()["error"]["message"]
+                )
+                self.assertNotIn("CSRF", response.content.decode())
+                self.assertNotIn(token, response.content.decode())
+        self.assert_no_new_proposal()
+
+    def test_csrf_failure_after_new_login_is_distinct_from_permission_denied(self):
+        client, stale_token = self.csrf_client(self.supplier_requester)
+        client.logout()
+        client.force_login(self.supplier_requester)
+
+        response = client.post(
+            self.submit_url(),
+            {**self.proposal_payload(), "csrfmiddlewaretoken": stale_token},
+            headers={"accept": "application/json"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["error"]["code"], "csrf_failed")
+        self.assert_no_new_proposal()
+
+        member_client, member_token = self.csrf_client(self.supplier_member)
+        denied = member_client.post(
+            self.submit_url(),
+            {**self.proposal_payload(), "csrfmiddlewaretoken": member_token},
+            headers={"accept": "application/json"},
+        )
+
+        self.assertEqual(denied.status_code, 403)
+        self.assertEqual(denied.json()["error"]["code"], "permission_denied")
+        self.assert_no_new_proposal()
+
+    def test_csrf_failure_html_explains_recovery_without_technical_reason(self):
+        client, _token = self.csrf_client(self.supplier_requester)
+        detail_url = reverse(
+            "supplier:quote-detail", kwargs={"quote_id": self.quote.pk}
+        )
+
+        response = client.post(
+            self.submit_url(),
+            self.proposal_payload(),
+            headers={"referer": f"http://testserver{detail_url}"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTemplateUsed(response, "accounts/errors/csrf.html")
+        self.assertContains(response, "Formulário expirado", status_code=403)
+        self.assertContains(
+            response, f'href="http://testserver{detail_url}"', status_code=403
+        )
+        self.assertContains(
+            response, f'href="{reverse("accounts:login")}"', status_code=403
+        )
+        self.assertNotContains(response, "CSRF", status_code=403)
+        self.assertNotContains(response, "outro nível de acesso", status_code=403)
+        self.assert_no_new_proposal()
+
+    def test_csrf_failure_ignores_external_referer(self):
+        client, _token = self.csrf_client(self.supplier_requester)
+
+        response = client.post(
+            self.submit_url(),
+            self.proposal_payload(),
+            headers={"referer": "https://malicioso.example/formulario"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertNotContains(response, "malicioso.example", status_code=403)
+        self.assertContains(
+            response, f'href="{reverse("core:workspace-entry")}"', status_code=403
+        )
 
     def test_delivery_date_cannot_exceed_quote_deadline(self):
         form = ProposalForm(

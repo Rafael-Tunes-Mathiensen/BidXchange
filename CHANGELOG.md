@@ -2,6 +2,42 @@
 
 ## Não publicado
 
+## 2.0.0 — 2026-11-03
+
+Primeira versão oficial do BidXchange. As versões 1.x permanecem preservadas
+como histórico de desenvolvimento anterior ao lançamento oficial.
+
+- Consolida o fluxo de cotações, propostas, comparação, votação e negociação
+  privada entre instituições de ensino e fornecedores.
+- Reformula o envio de propostas e simplifica a criação e os prazos das cotações.
+- Adiciona critérios de decisão à comparação de propostas e corrige o cálculo
+  da melhor oferta conforme as preferências da instituição.
+- Amplia o cadastro de fornecedores por categoria, com solicitação e aprovação
+  de novas categorias, e integra a consulta de endereço por CEP.
+- Melhora a gestão da equipe, a apresentação dos cargos e permissões e as ações
+  sobre fornecedores favoritos.
+- Torna o envio de e-mails resiliente com fila persistente e novas tentativas.
+- Compartilha limites de autenticação entre instâncias, encerra WebSockets de
+  sessões inválidas e oferece recuperação amigável para erros de CSRF.
+- Adiciona limpeza de contas inativas, serializa migrations no deploy e ajusta
+  o entrypoint ASGI e o pooling PostgreSQL na Vercel.
+- Corrige layouts públicos, atualiza dependências frontend e consolida o
+  harness de desenvolvimento e integração contínua.
+
+### Atualização
+
+A atualização desde a 1.3.0 inclui as migrations `accounts` 0012 a 0015 e
+`bidxchange` 0007 a 0009. Faça backup do banco e siga
+[docs/VERCEL_DEPLOY.md](docs/VERCEL_DEPLOY.md) para validar os dados e aplicar
+as migrations com `migrate_release`.
+
+Na Vercel, configure `DATABASE_URL` com pooling transacional e
+`DATABASE_MIGRATION_URL` com conexão direta, obrigatória em Production e Preview.
+Confira `CRON_SECRET`, a limpeza de contas pendentes e o processamento da fila
+de e-mails, além das variáveis de e-mail e outbox descritas em `.env.example` e
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Em produção, mantenha Redis com TLS
+quando `ENABLE_REALTIME=true`.
+
 ## 1.3.0 — 2026-09-25
 
 - Pagina cotações, propostas e notificações, preservando a navegação entre páginas.

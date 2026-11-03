@@ -5,12 +5,26 @@ from django.urls import include, path
 from django.views.generic import RedirectView
 
 from accounts import public_views
+from accounts.cron_views import (
+    delete_expired_pending_accounts_cron,
+    send_pending_emails_cron,
+)
 
 handler404 = "accounts.public_views.page_not_found"
 handler403 = "accounts.public_views.permission_denied"
 handler500 = "accounts.public_views.server_error"
 
 urlpatterns = [
+    path(
+        "api/cron/delete-expired-pending-accounts/",
+        delete_expired_pending_accounts_cron,
+        name="delete-expired-pending-accounts-cron",
+    ),
+    path(
+        "api/cron/send-pending-emails/",
+        send_pending_emails_cron,
+        name="send-pending-emails-cron",
+    ),
     path(
         "login/",
         RedirectView.as_view(pattern_name="accounts:login", permanent=False),
@@ -46,6 +60,11 @@ if settings.DEBUG:
                 public_views.permission_denied,
                 {"exception": None},
                 name="403-preview",
+            ),
+            path(
+                "__preview__/csrf/",
+                public_views.csrf_failure,
+                name="csrf-preview",
             ),
             path(
                 "__preview__/500/",

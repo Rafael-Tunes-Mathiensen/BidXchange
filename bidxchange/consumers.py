@@ -5,6 +5,7 @@ from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
 from accounts.membership import ACTIVE_ORGANIZATION_SESSION_KEY
 from accounts.models import OrganizationMembership
+from accounts.services.sessions import has_current_session
 from bidxchange.realtime import audience_group, organization_group, user_group
 
 
@@ -47,6 +48,13 @@ class WorkspaceConsumer(AsyncJsonWebsocketConsumer):
             await self.close(code=4403)
             return
 
+        self.session_key = self.scope["session"].session_key
+        if not await database_sync_to_async(has_current_session)(
+            self.session_key, user.pk
+        ):
+            await self.close(code=4403)
+            return
+
         selected_id = self.scope["session"].get(ACTIVE_ORGANIZATION_SESSION_KEY)
         organization = await active_organization_for(user, selected_id)
         if organization is None:
@@ -66,6 +74,10 @@ class WorkspaceConsumer(AsyncJsonWebsocketConsumer):
         await self.send_json({"type": "connection.ready"})
 
     async def has_current_access(self) -> bool:
+        if not await database_sync_to_async(has_current_session)(
+            self.session_key, self.scope["user"].pk
+        ):
+            return False
         return await has_active_membership(
             self.scope["user"].pk,
             self.organization_id,

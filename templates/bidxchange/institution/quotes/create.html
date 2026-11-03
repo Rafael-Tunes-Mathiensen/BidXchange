@@ -16,13 +16,10 @@
 
 {% block workspace_content %}
   {% get_current_timezone as quote_wizard_timezone %}
-  <!-- Assistente de criação: uma decisão por etapa, no sistema editorial existente.
-       Formulário à esquerda e orientação Rafiki à direita; progresso central e
-       ações nas extremidades. A revisão antecede qualquer publicação. -->
   <div class="quote-wizard-shell">
     <header class="quote-wizard-heading d-flex align-items-center justify-content-between gap-3">
       <h1>Nova cotação</h1>
-      <a class="quote-wizard-exit" href="{% url 'institution:quote-list' %}">Sair do assistente <span aria-hidden="true">&times;</span></a>
+      <a class="quote-wizard-exit" href="{% url 'institution:quote-list' %}">Sair <span aria-hidden="true">&times;</span></a>
     </header>
 
     <form class="quote-wizard" method="post" data-quote-wizard data-storage-key="{{ wizard_storage_key }}" data-bound="{{ wizard_is_bound|yesno:'true,false' }}" data-time-zone="{{ quote_wizard_timezone }}">
@@ -32,13 +29,11 @@
 
       <div class="quote-wizard-progress-wrap">
         <ol class="quote-wizard-progress d-flex list-unstyled p-0" data-wizard-progress aria-label="Etapas da nova cotação" hidden>
-          <li><button type="button" data-wizard-goto="0" aria-label="Etapa 1: Necessidade"><span class="quote-wizard-dot" aria-hidden="true">1</span><span class="quote-wizard-step-label">Necessidade</span></button></li>
-          <li><button type="button" data-wizard-goto="1" aria-label="Etapa 2: Especificações"><span class="quote-wizard-dot" aria-hidden="true">2</span><span class="quote-wizard-step-label">Especificações</span></button></li>
-          <li><button type="button" data-wizard-goto="2" aria-label="Etapa 3: Quantidade"><span class="quote-wizard-dot" aria-hidden="true">3</span><span class="quote-wizard-step-label">Quantidade</span></button></li>
-          <li><button type="button" data-wizard-goto="3" aria-label="Etapa 4: Prazos"><span class="quote-wizard-dot" aria-hidden="true">4</span><span class="quote-wizard-step-label">Prazos</span></button></li>
-          <li><button type="button" data-wizard-goto="4" aria-label="Etapa 5: Revisão"><span class="quote-wizard-dot" aria-hidden="true">5</span><span class="quote-wizard-step-label">Revisão</span></button></li>
+          <li><button type="button" data-wizard-goto="0" aria-label="Etapa 1: Pedido"><span class="quote-wizard-dot" aria-hidden="true">1</span><span>Pedido</span></button></li>
+          <li><button type="button" data-wizard-goto="1" aria-label="Etapa 2: Prazos"><span class="quote-wizard-dot" aria-hidden="true">2</span><span>Prazos</span></button></li>
+          <li><button type="button" data-wizard-goto="2" aria-label="Etapa 3: Revisão"><span class="quote-wizard-dot" aria-hidden="true">3</span><span>Revisão</span></button></li>
         </ol>
-        <p class="quote-wizard-status" data-wizard-status role="status" aria-live="polite" aria-atomic="true">Preencha sua necessidade e revise antes de publicar.</p>
+        <p class="visually-hidden" data-wizard-status role="status" aria-live="polite" aria-atomic="true">Preencha seu pedido e revise antes de publicar.</p>
       </div>
 
       {% if form.non_field_errors %}
@@ -46,125 +41,94 @@
       {% endif %}
       <noscript><p class="alert alert-info">Preencha os campos abaixo e escolha uma ação ao final. A navegação em etapas e a recuperação do preenchimento precisam de JavaScript.</p></noscript>
 
-      <fieldset class="quote-wizard-step" data-wizard-step data-step-title="Necessidade">
-        <legend class="visually-hidden">1. Necessidade</legend>
-        <div class="quote-wizard-layout">
-          <div class="quote-wizard-fields">
-            <h2 tabindex="-1">O que sua instituição precisa?</h2>
-            <p class="quote-wizard-intro">Comece pelo essencial. Um nome claro ajuda os fornecedores a reconhecer o seu pedido.</p>
-            {% include "bidxchange/quotes/wizard_field.html" with field=form.title %}
-            {% include "bidxchange/quotes/wizard_field.html" with field=form.category %}
-          </div>
-          <aside class="quote-wizard-guide" aria-label="Orientação sobre a necessidade">
-            <img src="{% static 'bidxchange/images/quote-wizard/online-document-rafiki.svg' %}" width="500" height="500" alt="" fetchpriority="high">
-            <p><strong>Uma necessidade por cotação.</strong> Agrupe itens iguais. Para produtos ou serviços diferentes, crie cotações separadas.</p>
-          </aside>
+      <fieldset class="quote-wizard-step" data-wizard-step data-step-title="Pedido">
+        <legend class="visually-hidden">1. Pedido</legend>
+        <div class="quote-wizard-section-heading">
+          <h2 tabindex="-1">O que você precisa?</h2>
+          <p>Descreva o pedido e informe a quantidade.</p>
         </div>
-      </fieldset>
-
-      <fieldset class="quote-wizard-step" data-wizard-step data-step-title="Especificações">
-        <legend class="visually-hidden">2. Especificações</legend>
-        <div class="quote-wizard-layout">
-          <div class="quote-wizard-fields">
-            <h2 tabindex="-1">Conte o que faz a diferença.</h2>
-            <p class="quote-wizard-intro">Dê aos fornecedores as informações necessárias para preparar propostas que você consiga comparar.</p>
-            {% include "bidxchange/quotes/wizard_field.html" with field=form.description %}
-            <p class="quote-wizard-example"><strong>O que incluir?</strong> Características, medidas, qualidade esperada e condições de entrega ou execução. Informe o que é obrigatório e o que é apenas uma preferência.</p>
-          </div>
-          <aside class="quote-wizard-guide" aria-label="Orientação sobre as especificações">
-            <img src="{% static 'bidxchange/images/quote-wizard/online-document-rafiki.svg' %}" width="500" height="500" alt="" loading="lazy">
-            <p><strong>Detalhes evitam dúvidas.</strong> Para um serviço, explique o trabalho esperado e onde ele será realizado.</p>
-          </aside>
+        <div class="quote-wizard-field-pair quote-wizard-field-pair--identity">
+          {% include "bidxchange/quotes/wizard_field.html" with field=form.title quiet_help=True %}
+          {% include "bidxchange/quotes/wizard_field.html" with field=form.category quiet_help=True %}
         </div>
-      </fieldset>
-
-      <fieldset class="quote-wizard-step" data-wizard-step data-step-title="Quantidade">
-        <legend class="visually-hidden">3. Quantidade</legend>
-        <div class="quote-wizard-layout">
-          <div class="quote-wizard-fields">
-            <h2 tabindex="-1">De quanto você precisa?</h2>
-            <p class="quote-wizard-intro">A quantidade e a unidade devem representar o mesmo pedido para todos os fornecedores.</p>
-            <div class="quote-wizard-field-pair">
-              {% include "bidxchange/quotes/wizard_field.html" with field=form.quantity %}
-              {% include "bidxchange/quotes/wizard_field.html" with field=form.unit %}
-            </div>
-            <div data-unit-custom>
-              {% include "bidxchange/quotes/wizard_field.html" with field=form.unit_custom %}
-            </div>
-            <p class="quote-wizard-example"><strong>Por exemplo:</strong> para 20 caixas com 10 canetas cada, informe “20 caixas” e descreva o conteúdo de cada caixa nas especificações.</p>
-          </div>
-          <aside class="quote-wizard-guide" aria-label="Orientação sobre a quantidade">
-            <img src="{% static 'bidxchange/images/quote-wizard/checklist-rafiki.svg' %}" width="500" height="500" alt="" loading="lazy">
-            <p><strong>Produtos e serviços cabem aqui.</strong> Você pode usar unidades, caixas, horas, licenças ou informar outra medida.</p>
-          </aside>
+        {% include "bidxchange/quotes/wizard_field.html" with field=form.description quiet_help=True %}
+        <div class="quote-wizard-field-pair">
+          {% include "bidxchange/quotes/wizard_field.html" with field=form.quantity quiet_help=True %}
+          {% include "bidxchange/quotes/wizard_field.html" with field=form.unit quiet_help=True %}
         </div>
+        <div data-unit-custom>
+          {% include "bidxchange/quotes/wizard_field.html" with field=form.unit_custom %}
+        </div>
+        <details class="quote-wizard-guidance">
+          <summary>Dicas e exemplo de preenchimento</summary>
+          <div>
+            <p><strong>Um pedido por cotação.</strong> Use um nome curto, escolha a categoria mais próxima e descreva os requisitos, como medidas, garantia ou instalação.</p>
+            <p><strong>Exemplo:</strong> para 20 caixas com 10 canetas cada, informe <strong>20 caixas</strong> e detalhe o conteúdo na descrição. A quantidade aceita até três casas decimais.</p>
+          </div>
+        </details>
       </fieldset>
 
       <fieldset class="quote-wizard-step" data-wizard-step data-step-title="Prazos">
-        <legend class="visually-hidden">4. Prazos</legend>
-        <div class="quote-wizard-layout">
-          <div class="quote-wizard-fields">
-            <h2 tabindex="-1">Quando você precisa receber?</h2>
-            <p class="quote-wizard-intro">Defina primeiro até quando receber propostas. Depois, informe a data limite para a entrega ou conclusão do serviço.</p>
-            {% include "bidxchange/quotes/wizard_field.html" with field=form.closes_at %}
-            <div class="quote-wizard-field-pair">
-              {% include "bidxchange/quotes/wizard_field.html" with field=form.delivery_deadline %}
-              {% include "bidxchange/quotes/wizard_field.html" with field=form.urgency %}
-            </div>
-          </div>
-          <aside class="quote-wizard-guide" aria-label="Orientação sobre os prazos">
-            <img src="{% static 'bidxchange/images/quote-wizard/time-management-rafiki.svg' %}" width="500" height="500" alt="" loading="lazy">
-            <p><strong>Reserve tempo para escolher.</strong> Considere o tempo de análise das propostas e a preparação do fornecedor antes da entrega.</p>
-          </aside>
+        <legend class="visually-hidden">2. Prazos</legend>
+        <div class="quote-wizard-section-heading">
+          <h2 tabindex="-1">Defina os prazos</h2>
+          <p>Primeiro as propostas. Depois, a entrega.</p>
         </div>
+        <div class="quote-wizard-field-pair">
+          {% include "bidxchange/quotes/wizard_field.html" with field=form.closes_at %}
+          {% include "bidxchange/quotes/wizard_field.html" with field=form.delivery_deadline %}
+        </div>
+        <div class="quote-wizard-priority">
+          {% include "bidxchange/quotes/wizard_field.html" with field=form.urgency quiet_help=True %}
+        </div>
+        <details class="quote-wizard-guidance">
+          <summary>Como escolher os prazos?</summary>
+          <div><p>Reserve tempo para analisar as propostas e para o fornecedor preparar a entrega. A urgência indica a prioridade do pedido e não altera as datas.</p></div>
+        </details>
       </fieldset>
 
       <fieldset class="quote-wizard-step" data-wizard-step data-step-title="Revisão" data-wizard-review hidden>
-        <legend class="visually-hidden">5. Revisão</legend>
-        <div class="quote-wizard-layout quote-wizard-layout--review">
-          <div class="quote-wizard-fields">
-            <h2 tabindex="-1">Tudo certo para continuar?</h2>
-            <p class="quote-wizard-intro">Confira como seu pedido será apresentado. Você pode voltar a qualquer etapa para ajustar os dados.</p>
-            <div class="quote-wizard-review-group">
-              <div class="quote-wizard-review-heading d-flex align-items-center justify-content-between gap-3"><h3>Necessidade</h3><button class="btn btn-link btn-sm px-0" type="button" data-wizard-edit="0" aria-label="Editar necessidade">Editar</button></div>
-              <dl><div><dt>Título</dt><dd data-review-field="title"></dd></div><div><dt>Categoria</dt><dd data-review-field="category"></dd></div></dl>
-            </div>
-            <div class="quote-wizard-review-group">
-              <div class="quote-wizard-review-heading d-flex align-items-center justify-content-between gap-3"><h3>Especificações</h3><button class="btn btn-link btn-sm px-0" type="button" data-wizard-edit="1" aria-label="Editar especificações">Editar</button></div>
-              <p class="quote-wizard-description" data-review-field="description"></p>
-            </div>
-            <div class="quote-wizard-review-group">
-              <div class="quote-wizard-review-heading d-flex align-items-center justify-content-between gap-3"><h3>Quantidade</h3><button class="btn btn-link btn-sm px-0" type="button" data-wizard-edit="2" aria-label="Editar quantidade">Editar</button></div>
-              <p><span data-review-field="quantity"></span> <span data-review-field="unit"></span></p>
-            </div>
-            <div class="quote-wizard-review-group">
-              <div class="quote-wizard-review-heading d-flex align-items-center justify-content-between gap-3"><h3>Prazos</h3><button class="btn btn-link btn-sm px-0" type="button" data-wizard-edit="3" aria-label="Editar prazos">Editar</button></div>
-              <dl><div><dt>Receber propostas até</dt><dd data-review-field="closes_at"></dd></div><div><dt>Entrega até</dt><dd data-review-field="delivery_deadline"></dd></div><div><dt>Urgência</dt><dd data-review-field="urgency"></dd></div></dl>
-            </div>
-          </div>
-          <aside class="quote-wizard-guide" aria-label="O que acontece depois">
-            <img src="{% static 'bidxchange/images/quote-wizard/checklist-rafiki.svg' %}" width="500" height="500" alt="" loading="lazy">
-            <p><strong>Você decide o próximo passo.</strong> Salve um rascunho para revisar depois ou publique para começar a receber propostas.</p>
-          </aside>
+        <legend class="visually-hidden">3. Revisão</legend>
+        <div class="quote-wizard-section-heading">
+          <h2 tabindex="-1">Revise sua cotação</h2>
+          <p>Confira os dados antes de salvar ou publicar.</p>
+        </div>
+        <div class="quote-review">
+          <table class="table quote-review-table">
+            <caption class="visually-hidden">Resumo da cotação, com opções para editar o pedido e os prazos</caption>
+            <colgroup><col class="quote-review-label"><col></colgroup>
+            <tbody>
+              <tr class="quote-review-section"><th colspan="2"><div class="d-flex align-items-center justify-content-between gap-3"><span>Pedido</span><button class="btn btn-link btn-sm" type="button" data-wizard-edit="0" aria-label="Editar pedido">Editar pedido <span aria-hidden="true">↗</span></button></div></th></tr>
+              <tr><th scope="row">Nome</th><td class="quote-review-title" data-review-field="title"></td></tr>
+              <tr><th scope="row">Categoria</th><td data-review-field="category"></td></tr>
+              <tr><th scope="row">Descrição e requisitos</th><td class="quote-review-description" data-review-field="description"></td></tr>
+              <tr><th scope="row">Quantidade</th><td><span data-review-field="quantity"></span> <span data-review-field="unit"></span></td></tr>
+            </tbody>
+            <tbody>
+              <tr class="quote-review-section"><th colspan="2"><div class="d-flex align-items-center justify-content-between gap-3"><span>Prazos</span><button class="btn btn-link btn-sm" type="button" data-wizard-edit="1" aria-label="Editar prazos">Editar prazos <span aria-hidden="true">↗</span></button></div></th></tr>
+              <tr><th scope="row">Receber propostas até</th><td data-review-field="closes_at"></td></tr>
+              <tr><th scope="row">Entrega até</th><td data-review-field="delivery_deadline"></td></tr>
+              <tr><th scope="row">Urgência</th><td><span class="quote-review-priority" data-review-field="urgency"></span></td></tr>
+            </tbody>
+          </table>
         </div>
       </fieldset>
 
-      <div class="quote-wizard-navigation d-flex align-items-center justify-content-between gap-3" data-wizard-controls hidden>
-        <button class="btn btn-outline-secondary" type="button" data-wizard-back><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6M8 12h13"/></svg> Voltar</button>
-        <button class="btn btn-primary" type="button" data-wizard-next>Continuar <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6M3 12h13"/></svg></button>
-      </div>
-      <div class="quote-wizard-actions" data-wizard-actions>
-        <p>O rascunho fica disponível apenas para sua instituição. Ao publicar, os fornecedores poderão enviar propostas.</p>
-        <div class="d-flex flex-column flex-sm-row flex-wrap justify-content-end gap-3">
+      <div class="quote-wizard-navigation d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div data-wizard-controls hidden>
+          <button class="btn btn-outline-secondary" type="button" data-wizard-back><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6M8 12h13"/></svg> Voltar</button>
+        </div>
+        <button class="btn btn-primary" type="button" data-wizard-next hidden>Continuar <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6M3 12h13"/></svg></button>
+        <div class="quote-wizard-actions" data-wizard-actions>
           <button class="btn btn-outline-secondary" type="submit" name="action" value="draft">Salvar rascunho</button>
           <button class="btn btn-primary" type="submit" name="action" value="publish">Publicar cotação</button>
         </div>
       </div>
-      <div class="quote-wizard-save d-flex flex-wrap align-items-baseline justify-content-between gap-3">
-        <p data-wizard-save-status role="status" aria-live="polite">Sua cotação será salva ao concluir o formulário.</p>
+      <p class="quote-wizard-publish-note" data-wizard-publish-note>O rascunho é privado. Ao publicar, você começa a receber propostas.</p>
+      <div class="quote-wizard-save d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+        <p data-wizard-save-status role="status" aria-live="polite">Salve como rascunho ou publique ao concluir.</p>
         <button class="btn btn-link btn-sm px-0" type="button" data-wizard-discard hidden>Limpar preenchimento</button>
       </div>
     </form>
-    <p class="quote-wizard-credit"><a href="https://storyset.com" target="_blank" rel="noopener noreferrer">Ilustrações por Storyset</a></p>
   </div>
 {% endblock %}

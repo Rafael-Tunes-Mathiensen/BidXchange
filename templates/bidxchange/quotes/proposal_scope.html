@@ -1,0 +1,11 @@
+<div class="proposal-scope">
+  <h3>O que está sendo solicitado</h3>
+  <p class="proposal-scope-description">{{ quote.description|linebreaksbr }}</p>
+  <dl class="proposal-scope-facts">
+    {% for label, value in facts %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+    <div><dt>Urgência</dt><dd>{{ quote.get_urgency_display }}</dd></div>
+    <div><dt>Instituição</dt><dd>{{ quote.institution }}</dd></div>
+    <div><dt>Encerramento</dt><dd>{{ quote.closes_at|date:"d/m/Y, H:i" }}</dd></div>
+    <div><dt>Situação</dt><dd>{{ quote.get_status_display }}</dd></div>
+  </dl>
+</div>

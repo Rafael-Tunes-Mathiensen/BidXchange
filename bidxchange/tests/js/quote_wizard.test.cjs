@@ -19,15 +19,15 @@ const select = (name, options, attrs = "") => field(name,
 
 function markup({ bound = false, error = false, timeZone = "America/Sao_Paulo" } = {}) {
   const stepFields = [
-    input("title", "text", "required maxlength=180") + select("category", '<option value="">Escolha</option><option value="cat-1">Tecnologia</option>', "required"),
-    field("description", '<textarea id="id_description" name="description" required aria-describedby="help_description"></textarea>'),
-    input("quantity", "number", "required min=0.001 step=0.001")
+    input("title", "text", "required maxlength=180") + select("category", '<option value="">Escolha</option><option value="cat-1">Tecnologia</option>', "required")
+      + field("description", '<textarea id="id_description" name="description" required aria-describedby="help_description"></textarea>')
+      + input("quantity", "number", "required min=0.001 step=0.001")
       + select("unit", '<option value="unidades">Unidades</option><option value="OTHER">Outra</option>', "required")
       + input("unit_custom", "text", "maxlength=30"),
     select("urgency", '<option value="NORMAL">Normal</option><option value="HIGH">Alta</option>', "required")
       + field("closes_at", '<input id="id_closes_at" name="closes_at" type="datetime-local" required aria-describedby="help_closes_at">', error ? "Prazo recusado pelo servidor." : "")
       + input("delivery_deadline", "date", "required"),
-    '<div data-wizard-review hidden><span data-review-field="title"></span><span data-review-field="description"></span><span data-review-field="unit"></span><span data-review-field="quantity"></span><span data-review-field="closes_at"></span><button type="button" data-wizard-edit="2">Alterar quantidade</button></div>',
+    '<div data-wizard-review hidden><span data-review-field="title"></span><span data-review-field="description"></span><span data-review-field="unit"></span><span data-review-field="quantity"></span><span data-review-field="closes_at"></span><button type="button" data-wizard-edit="0">Alterar quantidade</button></div>',
   ];
   return `<!doctype html><body><form method="post" data-quote-wizard data-storage-key="${storageKey}" data-bound="${bound}" data-time-zone="${timeZone}">
     <input type="hidden" name="wizard_draft_id" value="${draftId}">
@@ -37,6 +37,7 @@ function markup({ bound = false, error = false, timeZone = "America/Sao_Paulo" }
     ${stepFields.map((content, index) => `<fieldset data-wizard-step data-step-title="Etapa ${index + 1}"><h2 tabindex="-1">Etapa ${index + 1}</h2>${content}</fieldset>`).join("")}
     <div data-wizard-controls hidden><button type="button" data-wizard-back>Voltar</button><button type="button" data-wizard-next>Próxima etapa</button><button type="button" data-wizard-discard hidden>Descartar</button></div>
     <div data-wizard-actions><button type="submit" name="action" value="draft">Salvar rascunho</button><button type="submit" name="action" value="publish">Publicar cotação</button></div>
+    <p data-wizard-publish-note>O rascunho é privado.</p>
   </form></body>`;
 }
 
@@ -49,7 +50,7 @@ const values = () => ({
   closes_at: localDate(new Date(Date.now() + 86400000)),
   delivery_deadline: localDate(new Date(Date.now() + 3 * 86400000)).slice(0, 10),
 });
-const saved = (overrides = {}) => ({ version: 1, draftId, updatedAt: Date.now(), step: 2, values: values(), ...overrides });
+const saved = (overrides = {}) => ({ version: 2, draftId, updatedAt: Date.now(), step: 2, values: values(), ...overrides });
 
 async function wizard(options = {}) {
   const dom = new JSDOM(options.html || markup(options), {
@@ -89,9 +90,10 @@ test("melhoria progressiva mostra uma etapa e mantém envio convencional sem est
   const app = await wizard();
   const fallback = await wizard({ html: '<form data-quote-wizard><input name="title"><button type="submit">Enviar</button></form>' });
   try {
-    assert.deepEqual(app.steps.map((step) => step.hidden), [false, true, true, true, true]);
+    assert.deepEqual(app.steps.map((step) => step.hidden), [false, true, true]);
     assert.equal(app.form.noValidate, true);
     assert.equal(app.document.querySelector("[data-wizard-actions]").hidden, true);
+    assert.equal(app.document.querySelector("[data-wizard-publish-note]").hidden, true);
     assert.equal(app.document.querySelector("[data-wizard-progress]").hidden, false);
     assert.equal(app.document.querySelector("[data-wizard-discard]").hidden, false);
     assert.equal(fallback.form.noValidate, false);
@@ -109,6 +111,8 @@ test("avanço valida campos, mantém ajuda acessível e permite voltar sem perde
     assert.match(title.getAttribute("aria-describedby"), /help_title.*id_title-wizard-error/);
     app.set("title", "Projetores");
     app.set("category", "cat-1");
+    app.set("description", "Projetores com conexão HDMI.");
+    app.set("quantity", "3");
     assert.equal(title.getAttribute("aria-describedby"), "help_title");
     app.click("[data-wizard-next]");
     assert.equal(app.steps[1].hidden, false);
@@ -125,10 +129,12 @@ test("avanço valida campos, mantém ajuda acessível e permite voltar sem perde
 test("indicadores não pulam campos obrigatórios e Enter avança sem publicar", async () => {
   const app = await wizard({ withInteractions: true });
   try {
-    app.click('[data-wizard-goto="4"]');
+    app.click('[data-wizard-goto="2"]');
     assert.equal(app.steps[0].hidden, false);
     app.set("title", "Projetores");
     app.set("category", "cat-1");
+    app.set("description", "Projetores com conexão HDMI.");
+    app.set("quantity", "3");
     const enter = new app.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
     app.form.elements.title.dispatchEvent(enter);
     assert.equal(enter.defaultPrevented, true);
@@ -147,6 +153,8 @@ test("salva apenas os nove campos e recupera a etapa em recarga, isolando usuár
   try {
     app.set("title", "Compra em andamento");
     app.set("category", "cat-1");
+    app.set("description", "Projetores com conexão HDMI.");
+    app.set("quantity", "3");
     app.click("[data-wizard-next]");
     const record = JSON.parse(app.window.sessionStorage.getItem(storageKey));
     assert.equal(record.step, 1);
@@ -172,10 +180,10 @@ test("POST inválido preserva dados do servidor e abre o primeiro erro com foco"
   const app = await wizard({ bound: true, error: true, initial: { ...values(), title: "Dados do POST" }, storage: { [storageKey]: saved() } });
   try {
     assert.equal(app.form.elements.title.value, "Dados do POST");
-    assert.equal(app.steps[3].hidden, false);
+    assert.equal(app.steps[1].hidden, false);
     assert.equal(app.document.activeElement, app.form.elements.closes_at);
     assert.equal(JSON.parse(app.window.sessionStorage.getItem(storageKey)).values.title, "Dados do POST");
-    assert.equal(JSON.parse(app.window.sessionStorage.getItem(storageKey)).step, 3);
+    assert.equal(JSON.parse(app.window.sessionStorage.getItem(storageKey)).step, 1);
     assert.ok(app.form.querySelector("#quote-server-error-0"));
     app.set("closes_at", values().closes_at);
     assert.equal(app.form.elements.closes_at.getAttribute("aria-describedby"), "help_closes_at");
@@ -184,7 +192,7 @@ test("POST inválido preserva dados do servidor e abre o primeiro erro com foco"
 });
 
 test("dados expirados, corrompidos e com esquema inválido não quebram o assistente", async () => {
-  for (const record of ["{broken", saved({ updatedAt: Date.now() - 86400001 }), saved({ version: 2 }), saved({ step: 40 }), saved({ values: { title: "incompleto" } })]) {
+  for (const record of ["{broken", saved({ updatedAt: Date.now() - 86400001 }), saved({ version: 3 }), saved({ step: 40 }), saved({ values: { title: "incompleto" } })]) {
     const app = await wizard({ storage: { [storageKey]: record } });
     try {
       assert.equal(app.steps[0].hidden, false);
@@ -195,12 +203,47 @@ test("dados expirados, corrompidos e com esquema inválido não quebram o assist
   }
 });
 
+test("recupera as cinco etapas antigas nas três novas sem perder campos ou identidade", async () => {
+  for (const [previous, current] of [0, 0, 0, 1, 2].entries()) {
+    const app = await wizard({ storage: { [storageKey]: saved({ version: 1, step: previous }) } });
+    try {
+      assert.equal(app.steps[current].hidden, false);
+      assert.equal(app.form.elements.wizard_draft_id.value, draftId);
+      for (const [name, value] of Object.entries(values())) assert.equal(app.form.elements[name].value, value);
+      app.window.dispatchEvent(new app.window.Event("pagehide"));
+      const record = JSON.parse(app.window.sessionStorage.getItem(storageKey));
+      assert.equal(record.version, 2);
+      assert.equal(record.step, current);
+    } finally { app.dom.window.close(); }
+  }
+});
+
+test("pedido exige descrição e quantidade antes dos prazos e da revisão", async () => {
+  const app = await wizard({ initial: { ...values(), description: "", quantity: "" } });
+  try {
+    app.click('[data-wizard-goto="2"]');
+    assert.equal(app.steps[0].hidden, false);
+    assert.equal(app.document.activeElement, app.form.elements.description);
+    app.set("description", "Requisitos do pedido");
+    app.click("[data-wizard-next]");
+    assert.equal(app.document.activeElement, app.form.elements.quantity);
+    app.set("quantity", "2.5");
+    app.click("[data-wizard-next]");
+    assert.equal(app.steps[1].hidden, false);
+    app.click("[data-wizard-next]");
+    assert.equal(app.steps[2].hidden, false);
+    app.click('[data-wizard-edit="0"]');
+    assert.equal(app.steps[0].hidden, false);
+    assert.equal(app.form.elements.description.value, "Requisitos do pedido");
+  } finally { app.dom.window.close(); }
+});
+
 test("armazenamento indisponível informa o limite e ainda permite navegar e enviar", async () => {
   const app = await wizard({ storageDenied: true, initial: values() });
   try {
     app.set("title", "Compra sem armazenamento");
-    app.click('[data-wizard-goto="4"]');
-    assert.equal(app.steps[4].hidden, false);
+    app.click('[data-wizard-goto="2"]');
+    assert.equal(app.steps[2].hidden, false);
     assert.match(app.document.querySelector("[data-wizard-save-status]").textContent, /indisponível/);
     assert.equal(app.submit().defaultPrevented, false);
   } finally { app.dom.window.close(); }
@@ -210,17 +253,17 @@ test("unidade personalizada é obrigatória somente para Outra e aparece como te
   const app = await wizard({ initial: values() });
   try {
     app.set("unit", "OTHER");
-    app.click('[data-wizard-goto="4"]');
-    assert.equal(app.steps[2].hidden, false);
+    app.click('[data-wizard-goto="2"]');
+    assert.equal(app.steps[0].hidden, false);
     assert.equal(app.form.elements.unit_custom.required, true);
     assert.equal(app.document.activeElement, app.form.elements.unit_custom);
     app.set("unit_custom", "resmas");
     app.set("title", "<img src=x onerror=alert(1)>");
-    app.click('[data-wizard-goto="4"]');
+    app.click('[data-wizard-goto="2"]');
     assert.equal(app.document.querySelector('[data-review-field="unit"]').textContent, "resmas");
     assert.equal(app.document.querySelector('[data-review-field="title"] img'), null);
     assert.match(app.document.querySelector('[data-review-field="title"]').textContent, /<img/);
-    app.click('[data-wizard-edit="2"]');
+    app.click('[data-wizard-edit="0"]');
     app.set("unit", "unidades");
     assert.equal(app.form.elements.unit_custom.required, false);
     assert.equal(app.document.querySelector("[data-unit-custom]").hidden, true);
@@ -228,16 +271,21 @@ test("unidade personalizada é obrigatória somente para Outra e aparece como te
   } finally { app.dom.window.close(); }
 });
 
-test("prazos vencidos, além de 30 dias e entrega anterior impedem avanço e envio", async () => {
+test("prazo mínimo e entrega anterior impedem avanço e envio, sem prazo máximo", async () => {
   const app = await wizard({ initial: values() });
   try {
     app.set("closes_at", localDate(new Date(Date.now() + 120000)));
-    app.click('[data-wizard-goto="4"]');
-    assert.equal(app.steps[3].hidden, false);
-    assert.match(app.form.elements.closes_at.validationMessage, /5 minutos/);
+    app.click('[data-wizard-goto="2"]');
+    assert.equal(app.steps[1].hidden, false);
+    assert.match(app.form.elements.closes_at.validationMessage, /1 hora/);
     app.set("closes_at", localDate(new Date(Date.now() + 31 * 86400000)));
+    app.set("delivery_deadline", localDate(new Date(Date.now() + 32 * 86400000)).slice(0, 10));
     app.click("[data-wizard-next]");
-    assert.match(app.form.elements.closes_at.validationMessage, /30 dias/);
+    assert.equal(app.steps[2].hidden, false);
+    assert.equal(app.form.elements.closes_at.max, "");
+    assert.equal(app.form.elements.closes_at.validationMessage, "");
+    assert.equal(app.submit().defaultPrevented, false);
+    app.click("[data-wizard-back]");
     app.set("closes_at", values().closes_at);
     app.set("delivery_deadline", localDate(new Date()).slice(0, 10));
     app.click("[data-wizard-next]");
@@ -245,10 +293,10 @@ test("prazos vencidos, além de 30 dias e entrega anterior impedem avanço e env
     assert.match(app.form.elements.delivery_deadline.validationMessage, /antes do encerramento/);
     app.set("delivery_deadline", values().delivery_deadline);
     app.click("[data-wizard-next]");
-    assert.equal(app.steps[4].hidden, false);
+    assert.equal(app.steps[2].hidden, false);
     app.set("closes_at", localDate(new Date(Date.now() + 120000)));
     assert.equal(app.submit().defaultPrevented, true);
-    assert.equal(app.steps[3].hidden, false);
+    assert.equal(app.steps[1].hidden, false);
   } finally { app.dom.window.close(); }
 });
 
@@ -257,8 +305,9 @@ test("rascunho e publicação enviam somente na revisão e mantêm progresso at�
     const app = await wizard({ initial: values(), withInteractions: true });
     try {
       app.set("title", "Pedido conferido");
-      app.click('[data-wizard-goto="4"]');
+      app.click('[data-wizard-goto="2"]');
       assert.equal(app.document.querySelector("[data-wizard-actions]").hidden, false);
+      assert.equal(app.document.querySelector("[data-wizard-publish-note]").hidden, false);
       const submitted = app.submit(action);
       assert.equal(submitted.defaultPrevented, false);
       assert.equal(submitted.submitter.value, action);
@@ -314,7 +363,7 @@ test("voltar pelo cache após sucesso não ressuscita nem reenvia a cotação co
   const app = await wizard({ initial: values(), withInteractions: true });
   try {
     app.set("title", "Cotação concluída");
-    app.click('[data-wizard-goto="4"]');
+    app.click('[data-wizard-goto="2"]');
     const previousId = app.form.elements.wizard_draft_id.value;
     assert.equal(app.submit().defaultPrevented, false);
     app.window.dispatchEvent(new app.window.Event("pagehide"));
@@ -335,7 +384,7 @@ test("voltar pelo cache após sucesso não ressuscita nem reenvia a cotação co
 test("voltar a um envio antigo recupera o progresso novo sem sobrescrevê-lo", async () => {
   const app = await wizard({ initial: values() });
   try {
-    app.click('[data-wizard-goto="4"]');
+    app.click('[data-wizard-goto="2"]');
     assert.equal(app.submit().defaultPrevented, false);
     const latest = saved({ draftId: "5d93cce9-ab6f-4b21-927a-6b27f1877f97", step: 1, values: { ...values(), title: "Nova compra" } });
     app.window.sessionStorage.setItem(storageKey, JSON.stringify(latest));
@@ -389,7 +438,7 @@ test("retorno a POST inválido da tentativa atual preserva valores e mensagens d
     await new Promise((resolve) => app.window.setTimeout(resolve, 0));
     assert.equal(app.form.elements.title.value, "POST recusado");
     assert.ok(app.form.querySelector("#quote-server-error-0"));
-    assert.equal(app.steps[3].hidden, false);
+    assert.equal(app.steps[1].hidden, false);
   } finally { app.dom.window.close(); }
 });
 
@@ -440,17 +489,37 @@ test("BFCache de POST inválido também recupera nova tentativa iniciada depois"
 test("validação de prazo segue o fuso do servidor, independente do navegador", async () => {
   for (const timeZone of ["America/Sao_Paulo", "Asia/Tokyo", "America/Los_Angeles"]) {
     const app = await wizard({ timeZone, initial: {
-      ...values(), closes_at: localDate(new Date(Date.now() + 10 * 60000), timeZone),
+      ...values(), closes_at: localDate(new Date(Date.now() + 61 * 60000), timeZone),
       delivery_deadline: localDate(new Date(Date.now() + 86400000), timeZone).slice(0, 10),
     } });
     try {
-      app.click('[data-wizard-goto="4"]');
-      assert.equal(app.steps[4].hidden, false, timeZone);
+      app.click('[data-wizard-goto="2"]');
+      assert.equal(app.steps[2].hidden, false, timeZone);
       app.set("closes_at", localDate(new Date(Date.now() + 2 * 60000), timeZone));
       assert.equal(app.submit().defaultPrevented, true, timeZone);
-      assert.match(app.form.elements.closes_at.validationMessage, /5 minutos/);
+      assert.match(app.form.elements.closes_at.validationMessage, /1 hora/);
     } finally { app.dom.window.close(); }
   }
+});
+
+test("recusa 59 minutos, aceita uma hora exata e não corrige o horário escolhido", async () => {
+  const app = await wizard({ initial: values() });
+  try {
+    const now = Math.floor(Date.now() / 60000) * 60000;
+    app.window.Date.now = () => now;
+    const tooSoon = localDate(new Date(now + 59 * 60000));
+    app.set("closes_at", tooSoon);
+    app.click('[data-wizard-goto="2"]');
+    assert.equal(app.steps[1].hidden, false);
+    assert.match(app.form.elements.closes_at.validationMessage, /1 hora/);
+    assert.equal(app.form.elements.closes_at.value, tooSoon);
+    const minimum = localDate(new Date(now + 60 * 60000));
+    app.set("closes_at", minimum);
+    app.click("[data-wizard-next]");
+    assert.equal(app.steps[2].hidden, false);
+    assert.equal(app.form.elements.closes_at.min, minimum);
+    assert.equal(app.submit().defaultPrevented, false);
+  } finally { app.dom.window.close(); }
 });
 
 test("cancelar descarte mantém tudo; confirmar limpa dados e não recria progresso ao sair", async () => {

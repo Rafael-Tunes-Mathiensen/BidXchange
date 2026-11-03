@@ -8,7 +8,6 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
 from django.test.utils import CaptureQueriesContext
 
-from accounts.models import Organization
 from bidxchange.models import Category
 
 
@@ -16,23 +15,26 @@ class ReleaseDataCheckTests(TransactionTestCase):
     def setUp(self):
         executor = MigrationExecutor(connection)
         self.latest = executor.loader.graph.leaf_nodes()
-        executor.migrate(
-            [
-                ("accounts", "0009_alter_organization_kind_and_more"),
-                ("bidxchange", "0003_alter_proposal_status"),
-            ]
-        )
+        targets = [
+            ("accounts", "0009_alter_organization_kind_and_more"),
+            ("bidxchange", "0003_alter_proposal_status"),
+        ]
+        executor.migrate(targets)
+        apps = executor.loader.project_state(targets).apps
+        self.organization_model = apps.get_model("accounts", "Organization")
+        # O esquema migrado é anterior ao model atual: use o model histórico.
+        self.category_model = apps.get_model("bidxchange", "Category")
 
     def tearDown(self):
         # Remova somente fixtures incompatíveis antes de restaurar o esquema.
-        Organization.objects.filter(email="fixture@example.com").delete()
-        Category.objects.filter(slug="release-conflict").delete()
+        self.organization_model.objects.filter(email="fixture@example.com").delete()
+        self.category_model.objects.filter(slug="release-conflict").delete()
         MigrationExecutor(connection).migrate(self.latest)
         super().tearDown()
 
     def create_organization(self, phone):
-        return Organization.objects.create(
-            kind=Organization.Kind.INSTITUTION,
+        return self.organization_model.objects.create(
+            kind="INSTITUTION",
             legal_name="Instituição de teste",
             email="fixture@example.com",
             cnpj="12345678000191",
@@ -40,10 +42,10 @@ class ReleaseDataCheckTests(TransactionTestCase):
         )
 
     def create_category_collision(self):
-        Category.objects.update_or_create(
+        self.category_model.objects.update_or_create(
             slug="mobiliario", defaults={"name": "Mobiliario"}
         )
-        Category.objects.create(slug="release-conflict", name="Mobiliário")
+        self.category_model.objects.create(slug="release-conflict", name="Mobiliário")
 
     def assert_no_writes(self, captured):
         for query in captured.captured_queries:
@@ -73,11 +75,13 @@ class ReleaseDataCheckTests(TransactionTestCase):
         self.assert_no_writes(captured)
         organization.refresh_from_db()
         self.assertEqual(organization.phone, phone)
-        self.assertEqual(Category.objects.get(slug="mobiliario").name, "Mobiliario")
+        self.assertEqual(
+            self.category_model.objects.get(slug="mobiliario").name, "Mobiliario"
+        )
 
     def test_compatible_data_warns_about_custom_names_without_changing_them(self):
         organization = self.create_organization("+123456789012345")
-        Category.objects.update_or_create(
+        self.category_model.objects.update_or_create(
             slug="mobiliario", defaults={"name": "Categoria personalizada"}
         )
         output = StringIO()
@@ -91,11 +95,13 @@ class ReleaseDataCheckTests(TransactionTestCase):
         organization.refresh_from_db()
         self.assertEqual(organization.phone, "+123456789012345")
         self.assertEqual(
-            Category.objects.get(slug="mobiliario").name, "Categoria personalizada"
+            self.category_model.objects.get(slug="mobiliario").name,
+            "Categoria personalizada",
         )
 
     def test_already_applied_migrations_do_not_recheck_domain_data(self):
         MigrationExecutor(connection).migrate(self.latest)
+        self.category_model = Category
         self.create_category_collision()
         output = StringIO()
         with CaptureQueriesContext(connection) as captured:

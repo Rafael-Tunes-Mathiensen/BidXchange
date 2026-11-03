@@ -3,9 +3,11 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
 
+from accounts.address import ADDRESS_FIELDS
 from accounts.dtos import OrganizationRegistrationDTO
 from accounts.models import Organization, OrganizationMembership
 from bidxchange.services.audit import record_audit
+from bidxchange.services.profile import replace_supplier_categories
 
 LEGAL_DOCUMENT_VERSION = "2026-08-23"
 
@@ -39,7 +41,14 @@ def register_organization(
         email=registration.email,
         phone=registration.phone,
         address=registration.address,
+        other_supplier_category=registration.other_supplier_category,
+        **{name: getattr(registration, name) for name in ADDRESS_FIELDS},
     )
+    if organization_kind == Organization.Kind.SUPPLIER:
+        replace_supplier_categories(
+            organization=organization,
+            category_ids=registration.supplier_category_ids,
+        )
     OrganizationMembership.objects.create(
         organization=organization,
         user=user,

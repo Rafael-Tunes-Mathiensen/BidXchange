@@ -62,7 +62,9 @@ npm run test:ui
 ```
 
 O build usa Sass para CSS, esbuild para JavaScript e PurgeCSS para retirar
-seletores Bootstrap não utilizados. A leitura de templates, widgets e scripts,
+seletores Bootstrap não utilizados. A revisão de segurança e a mitigação do
+alerta residual de `braces` estão em [dependências frontend](FRONTEND_DEPENDENCIES.md).
+A leitura de templates, widgets e scripts,
 com uma lista explícita de estados dinâmicos preservados, determina o CSS final.
 Se um novo estado ou nome de classe for montado dinamicamente, confira sua
 presença na distribuição e ajuste a configuração em `frontend/build.mjs` quando
@@ -121,16 +123,23 @@ ser usado quando for necessário recriá-lo do zero.
 
 ## Validação
 
+O [harness do repositório](../.agents/README.md) reúne os mesmos checks usados
+no CI e é a fonte oficial do workflow, sem depender de skills pessoais.
+`AGENTS.md` é a entrada para agentes; o [workflow](../.agents/workflow.md)
+organiza o processo e `.agents/context/` indica quais fontes consultar conforme
+a área afetada.
+
 ```powershell
-npm run check:ui
-npm run lint:styles
-npm run test:ui
-python manage.py check
-python manage.py makemigrations --check --dry-run
-python manage.py test
-ruff check .
-ruff format --check .
+python .agents/check.py doctor
+python .agents/check.py quick
+python .agents/check.py full
 ```
+
+Para trabalho localizado, execute antes o teste Django ou JS diretamente
+relacionado. Os perfis `frontend` e `backend` podem ser executados separadamente;
+ambos rodam no CI, seguido do check agregado `harness/required`. `full` inclui
+Ruff, Django checks, migrations pendentes, `collectstatic` em dry-run,
+`npm run check:ui`, Stylelint, sintaxe JavaScript e as duas suítes de testes.
 
 Os testes também usam PostgreSQL. O usuário do contêiner possui permissão para
 criar e remover o banco temporário de testes.
@@ -154,7 +163,9 @@ $env:ENABLE_REALTIME = "true"
 $env:REDIS_URL = "rediss://usuario:senha@host-redis:6380/0"
 python manage.py check --deploy
 python manage.py collectstatic --noinput
-python manage.py migrate --noinput
+# Somente para este processo, use a conexão direta do mesmo banco, sem pooler.
+$env:DATABASE_URL = "postgresql://usuario:senha@host-direto:5432/banco?sslmode=require"
+python manage.py migrate_release
 ```
 
 Na Vercel, as dependências de produção estão repetidas no `requirements.txt` da
@@ -170,18 +181,55 @@ conta não funciona e a senha de app nunca deve ser versionada.
 
 ### Operações administrativas
 
+Os limites de login e recuperação de senha são armazenados no PostgreSQL, na
+tabela `accounts_authenticationratelimit`, compartilhada por todos os processos.
+Aplique a migration `accounts.0013_authenticationratelimit` antes de servir a nova
+versão. Não é necessário configurar Redis ou alterar `CACHES` para esses limites.
+
+Cada tentativa reserva uma vaga sob bloqueio de linha em transação. A janela
+fixa começa na primeira tentativa e dura `LOGIN_RATE_WINDOW` ou
+`PASSWORD_RESET_RATE_WINDOW` segundos; tentativas seguintes não prolongam a
+expiração. Login considera e-mail normalizado e endereço de origem; recuperação
+considera o e-mail normalizado, sem armazená-lo em texto nos contadores. Login
+bem-sucedido limpa sua janela. Limite ou janela zero bloqueia as tentativas.
+
+Se a persistência falhar, login é bloqueado e recuperação mantém a resposta
+neutra sem enviar e-mail. A falha é registrada sem identidade ou detalhes de
+conexão. Não há fallback para contadores locais. Reiniciar workers não apaga
+contadores; todas as instâncias devem apontar para o mesmo banco. Configure
+também limites de tráfego no proxy da implantação quando disponíveis; não
+confie em `X-Forwarded-For` fornecido diretamente pelo cliente.
+
+Para remover registros expirados, execute periodicamente no ambiente operacional
+autorizado `python manage.py clear_expired_authentication_limits`. A expiração
+lógica funciona mesmo antes dessa limpeza; janelas ativas são preservadas.
+
 O Django Admin permanece instalado para os registros internos dos modelos, mas
 não possui rota HTTP no URLconf do projeto. Contas com `is_staff=True` usam os
 relatórios e os fluxos autorizados do próprio workspace; o endereço `/admin/`
 responde com 404 em todos os ambientes e para qualquer sessão.
 
 Tarefas operacionais de banco, usuários e deploy devem ser executadas com comandos
-de gestão versionados e revisáveis, como `migrate`, `check_release_data` e
+de gestão versionados e revisáveis, como `migrate_release`, `check_release_data` e
 `ensure_superuser`, somente em um ambiente restrito com as credenciais corretas.
 Uma manutenção recorrente que ainda não tenha comando próprio deve ganhar um
 `management command` dedicado com validação e testes. Uso excepcional de
 `manage.py shell` exige backup, registro da demanda e revisão prévia da operação;
 ele nunca deve ser exposto como substituto web do Admin.
+
+O comando `python manage.py delete_expired_pending_accounts` remove cadastros
+sem confirmação de e-mail após três dias, junto com a organização criada no
+cadastro quando ela não possui outros vínculos ou dados operacionais. Em
+produção, a Vercel o aciona diariamente pelo endpoint protegido por `CRON_SECRET`.
+
+Os e-mails transacionais (cadastro, recuperação de senha, convites e avisos de
+equipe) são gravados em `EmailOutbox` na mesma transação da operação e enviados
+após o commit, com `EMAIL_TIMEOUT` finito. Falhas de SMTP não desfazem a
+operação: a mensagem fica pendente e é reenviada com recuo exponencial por
+`python manage.py send_pending_emails` ou pelo endpoint
+`/api/cron/send-pending-emails/` (mesmo `CRON_SECRET`). A entrega é pelo menos
+uma vez; as retentativas reutilizam o `Message-ID`. Agende esse comando ou
+endpoint em intervalo curto no ambiente de produção.
 
 ## Organização
 

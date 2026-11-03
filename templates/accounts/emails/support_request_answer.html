@@ -1,0 +1,14 @@
+{% extends "accounts/emails/base.html" %}
+{% block email_title %}Resposta ao chamado | BidXchange{% endblock %}
+{% block preheader %}A equipe BidXchange respondeu ao seu chamado.{% endblock %}
+{% block eyebrow %}Suporte · resposta{% endblock %}
+{% block heading %}Seu chamado foi respondido{% endblock %}
+{% block email_content %}
+  <p style="margin:0 0 16px;">Olá, {{ requester.get_short_name|default:requester.email }}.</p>
+  <p style="margin:0 0 16px;">A equipe BidXchange respondeu ao chamado <strong>{{ support_request.subject }}</strong>:</p>
+  <p style="margin:0 0 16px;">{{ support_request.response|linebreaksbr }}</p>
+  {% if support_request.status == "CLOSED" %}<p style="margin:0;">O chamado foi encerrado. Se precisar de mais ajuda, abra um novo chamado.</p>{% endif %}
+{% endblock %}
+{% block email_note %}
+  <p style="margin:0;padding-top:20px;border-top:1px solid #2a3036;font-size:12px;line-height:1.6;color:#7f8992;">Você também encontra esta resposta no histórico de chamados do BidXchange.</p>
+{% endblock %}

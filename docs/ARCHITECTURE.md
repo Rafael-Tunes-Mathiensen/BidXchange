@@ -166,6 +166,27 @@ efeitos após commit, sem impor a estrutura por inspeção sintática dos módul
 
 ## Banco e migrations
 
+O cadastro de organizações mantém suas seções visíveis em uma única página,
+com um Django Form e um POST transacional. Erros de senha aparecem em uma lista
+compacta somente quando uma regra não é cumprida, sem a lista permanente de
+orientações. Erros do servidor voltam em JSON para o envio assíncrono ou no
+formulário HTML para o envio convencional, mantendo o cadastro sem JavaScript.
+No desktop, a composição lateral ocupa a altura da janela e o formulário e seu
+rodapé rolam em uma área independente à direita. Em janelas baixas, a composição
+lateral fica mais compacta, mantendo as duas colunas. Somente telas estreitas,
+inclusive com zoom, usam uma única coluna com rolagem normal da página.
+A ilustração lateral ocupa o espaço livre com proporção preservada e alinhamento
+central. O rodapé do cadastro usa logo e links compactos, mantendo o crédito da
+ilustração sem acrescentar uma área extensa ao fim do formulário.
+
+`accounts/address.py` concentra os componentes e a normalização do endereço.
+`accounts/services/postal_codes.py` consulta somente a URL fixa HTTPS do ViaCEP,
+com timeout de quatro segundos, resposta limitada e cache de um dia.
+`accounts/address_views.py` adapta a consulta a JSON, limita requisições e
+permite que o cadastro mantenha a CSP `connect-src 'self'`. Somente o CEP é
+enviado ao provedor; nome, e-mail e demais dados do cadastro não são enviados.
+A consulta é uma ajuda ao preenchimento e não substitui a validação dos Forms.
+
 O app `accounts` preserva seu rótulo e histórico. Os antigos apps de produto
 foram consolidados na migration inicial de `bidxchange`, mantendo os nomes
 físicos das tabelas (`quotes_*`, `proposals_*`, `chat_*` e `core_*`).
@@ -180,13 +201,8 @@ sem recriá-las. Faça backup antes de qualquer migration em produção.
 ## Validação
 
 ```powershell
-npm run check:ui
-npm run lint:styles
-npm run test:ui
-python manage.py check
-python manage.py makemigrations --check --dry-run
-python manage.py test
-python manage.py collectstatic --dry-run --noinput
-ruff check .
-ruff format --check .
+python .agents/check.py full
 ```
+
+O [harness](../.agents/README.md) descreve os perfis menores para validação
+durante o desenvolvimento e usa no CI os mesmos comandos de frontend e backend.

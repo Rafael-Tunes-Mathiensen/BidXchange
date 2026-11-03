@@ -1106,6 +1106,26 @@
   width: min(570px, 100%);
 }
 
+@media (min-width: 1400px) {
+  .auth-page .auth-form-card {
+    width: min(100%, clamp(430px, calc(13.4615vw + 241.5385px), 500px));
+  }
+
+  .auth-page .auth-form-card--wide {
+    width: min(100%, clamp(570px, calc(13.4615vw + 381.5385px), 640px));
+  }
+
+  .auth-page .auth-shell--login .auth-form-card {
+    inset-block-start: auto;
+  }
+}
+
+@media (min-width: 1400px) and (min-height: 761px) {
+  .auth-page .auth-story__lead {
+    font-size: clamp(1.1rem, calc(0.4615vw + 11.1385px), 1.25rem);
+  }
+}
+
 .auth-form-card__header {
   margin-bottom: 2rem;
 }
@@ -1374,6 +1394,22 @@ textarea).auth-character-limit-rejected,
 .auth-back {
   display: inline-block;
   margin-bottom: 1.5rem;
+}
+
+.auth-step-back {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+
+.auth-signup-step {
+  display: grid;
+  gap: 1rem;
+}
+
+.auth-signup-step[hidden] {
+  display: none;
 }
 
 .auth-form-note {
@@ -1859,4 +1895,78 @@ textarea).auth-character-limit-rejected,
 
 @media (max-width: 575.98px) {
   .form-field-row__feedback--auth { grid-template-columns: 1fr; }
+}
+
+/* Categorias de fornecimento: cadastro e perfil compartilham o mesmo grupo. */
+.supplier-categories {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.supplier-category-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr));
+  gap: 0.6rem;
+}
+
+.supplier-category-option {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 3rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-small, 0.875rem);
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.supplier-category-option .form-check-input {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.supplier-category-option:hover {
+  border-color: var(--primary-dark);
+}
+
+.supplier-category-option:has(:checked) {
+  border-color: var(--primary-dark);
+  background: var(--primary-soft);
+}
+
+.supplier-category-option:has(:focus-visible) {
+  outline: 2px solid var(--primary-dark);
+  outline-offset: 2px;
+}
+
+.supplier-category-option:has(:disabled) {
+  cursor: default;
+}
+
+.supplier-category-options[aria-invalid="true"] .supplier-category-option {
+  border-color: var(--danger);
+}
+
+.profile-categories {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1.25rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.profile-categories legend {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.profile-categories > .form-note {
+  margin: 0;
 }

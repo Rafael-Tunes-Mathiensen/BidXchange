@@ -1,0 +1,15 @@
+{% extends "bidxchange/workspace/base.html" %}
+
+{% block body_class %}{{ block.super }} system-admin-workspace{% endblock %}
+{% block workspace_navigation_label %}Navegação da administração{% endblock %}
+{% block workspace_brand_label %}BidXchange — administração{% endblock %}
+{% block workspace_home_url %}{% url 'core:admin-home' %}{% endblock %}
+{% block workspace_navigation %}{% include "bidxchange/system_admin/navigation.html" %}{% endblock %}
+{% block workspace_context %}Administração do sistema{% endblock %}
+{% block workspace_account %}
+  <div class="workspace-account">
+    <span class="avatar" aria-hidden="true">{{ user.full_name|default:user.email|slice:':1'|upper }}</span>
+    <span><strong>{{ user.full_name|default:user.email }}</strong><small>{{ workspace_privilege }}</small></span>
+  </div>
+{% endblock %}
+{% block workspace_topbar_actions %}{% endblock %}
