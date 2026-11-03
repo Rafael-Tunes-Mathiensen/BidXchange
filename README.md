@@ -7,13 +7,16 @@
 Transformando compras institucionais em decisões mais rápidas, com economia de
 tempo e dinheiro.
 
-![Status](https://img.shields.io/badge/status-MVP%20funcional-blue)
-![Version](https://img.shields.io/badge/version-1.3.0-purple)
+![Status](https://img.shields.io/badge/status-oficial-green)
+![Version](https://img.shields.io/badge/version-2.0.0-purple)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 </div>
 
 ## Sobre
+
+A v2.0.0 marca a primeira versão oficial do BidXchange. As versões 1.x ficam
+preservadas como histórico de desenvolvimento anterior a esse lançamento.
 
 O BidXchange centraliza compras de instituições de ensino em um fluxo digital de
 leilão reverso. A instituição publica uma necessidade, fornecedores enviam e
