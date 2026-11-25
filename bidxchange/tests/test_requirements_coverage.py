@@ -9,6 +9,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from bidxchange.forms.proposals import ProposalForm
 from bidxchange.models import (
     AuditEvent,
     FavoriteSupplier,
@@ -127,7 +128,11 @@ class SupplierOwnProposalListTests(RequirementScenarioMixin, TestCase):
             reverse("supplier:proposal-detail", kwargs={"proposal_id": self.foreign.pk})
         )
 
-        self.assertIn(response.status_code, (403, 404))
+        self.assertEqual(response.status_code, 404)
+        self.assertNotContains(response, self.foreign.quote.title, status_code=404)
+        self.assertNotContains(
+            response, self.foreign.supplier.legal_name, status_code=404
+        )
 
 
 class CloseQuoteWithoutWinnerTests(RequirementScenarioMixin, TestCase):
@@ -160,22 +165,35 @@ class CloseQuoteWithoutWinnerTests(RequirementScenarioMixin, TestCase):
         )
 
     def test_closed_quote_no_longer_accepts_proposals(self):
-        self.close(self.requester)
+        payload = {
+            "amount": "100,00",
+            "delivery_date": self.quote.delivery_deadline.isoformat(),
+            "payment_terms": "30 dias",
+            "brand": "Marca",
+            "notes": "",
+            "issues_tax_document": "on",
+        }
+        form = ProposalForm(payload, quote=self.quote)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(
+            proposal_selector.get_quote_for_submission(self.quote.pk), self.quote
+        )
+        self.assertEqual(self.close(self.requester).status_code, 302)
+        self.quote.refresh_from_db()
+        self.assertEqual(self.quote.status, Quote.Status.CLOSED_WITHOUT_WINNER)
         self.client.force_login(self.supplier_user)
 
-        self.client.post(
+        response = self.client.post(
             reverse("supplier:proposal-submit", kwargs={"quote_id": self.quote.pk}),
-            {
-                "amount": "100,00",
-                "delivery_date": self.quote.delivery_deadline.isoformat(),
-                "payment_terms": "30 dias",
-                "brand": "Marca",
-                "notes": "",
-                "issues_tax_document": "on",
-            },
+            payload,
         )
 
+        self.assertEqual(response.status_code, 404)
+        self.assertNotContains(response, self.quote.title, status_code=404)
         self.assertFalse(Proposal.objects.filter(quote=self.quote).exists())
+        self.assertFalse(
+            AuditEvent.objects.filter(action="proposal.submitted").exists()
+        )
 
     def test_draft_close_is_recorded_as_cancelled(self):
         draft = self.make_quote(self.institution, "Rascunho", status=Quote.Status.DRAFT)
@@ -230,13 +248,18 @@ class SupplierReviewTests(RequirementScenarioMixin, TestCase):
         first = self.client.post(
             self.url, {"rating": "4", "comment": "Entregou no prazo."}
         )
+        self.assertEqual(first.status_code, 302)
+        original = SupplierReview.objects.get(quote=self.quote)
+        self.assertEqual(original.rating, 4)
+        self.assertEqual(original.comment, "Entregou no prazo.")
         second = self.client.post(
             self.url, {"rating": "5", "comment": "Ótimo atendimento."}
         )
 
-        self.assertEqual(first.status_code, 302)
         self.assertEqual(second.status_code, 302)
         review = SupplierReview.objects.get(quote=self.quote)
+        self.assertEqual(SupplierReview.objects.filter(quote=self.quote).count(), 1)
+        self.assertEqual(review.pk, original.pk)
         self.assertEqual(review.supplier, self.supplier)
         self.assertEqual(review.rating, 5)
         self.assertEqual(review.comment, "Ótimo atendimento.")
