@@ -21,7 +21,7 @@ const history = (text) => `
   </div>`;
 const composer = '<form><textarea name="content"></textarea></form>';
 
-async function browser(t, markup, { fastHeartbeat = false, openSocket = false } = {}) {
+async function browser(t, markup, { openSocket = false, controlledClock = false } = {}) {
   const dom = new JSDOM(`
     <body data-realtime-enabled="true"><main class="workspace-shell">${markup}</main></body>
   `, { url: "https://bidxchange.example/conversa/", runScripts: "outside-only" });
@@ -30,6 +30,7 @@ async function browser(t, markup, { fastHeartbeat = false, openSocket = false } 
     dom.window.close();
   });
   const { window } = dom;
+  if (controlledClock) window.Date.now = () => Date.now();
   const sockets = [];
   window.WebSocket = class extends window.EventTarget {
     constructor() {
@@ -39,9 +40,9 @@ async function browser(t, markup, { fastHeartbeat = false, openSocket = false } 
       sockets.push(this);
     }
     send(payload) { this.sent.push(payload); }
-    close() {
+    close(code = 1000) {
       this.readyState = window.WebSocket.CLOSED;
-      this.dispatchEvent(new window.CloseEvent("close", { code: 1000 }));
+      this.dispatchEvent(new window.CloseEvent("close", { code }));
     }
   };
   window.WebSocket.CONNECTING = 0;
@@ -52,10 +53,7 @@ async function browser(t, markup, { fastHeartbeat = false, openSocket = false } 
     scrollHeight: { get() { return Number(this.dataset.testHeight || 0); } },
     clientHeight: { get() { return Number(this.dataset.testViewport || 0); } },
   });
-  const evaluatedSource = fastHeartbeat
-    ? source.replace("const HEARTBEAT_INTERVAL = 25000;", "const HEARTBEAT_INTERVAL = 1;")
-    : source;
-  window.eval(evaluatedSource);
+  window.eval(source);
   await settle();
   assert.equal(sockets.length, 1);
   if (openSocket) {
@@ -75,13 +73,50 @@ async function browser(t, markup, { fastHeartbeat = false, openSocket = false } 
 }
 
 test("envia heartbeat e aceita o retorno do servidor", async (t) => {
-  const { window, sockets } = await browser(t, "", { fastHeartbeat: true, openSocket: true });
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 100000 });
+  const { window, sockets } = await browser(t, "", { controlledClock: true, openSocket: true });
   const socket = sockets[0];
-  await new Promise((resolve) => window.setTimeout(resolve, 10));
+  t.mock.timers.tick(24999);
+  assert.equal(socket.sent.length, 0);
+  t.mock.timers.tick(1);
   assert.deepEqual(JSON.parse(socket.sent.at(-1)), { type: "heartbeat" });
   socket.dispatchEvent(new window.MessageEvent("message", {
     data: JSON.stringify({ type: "heartbeat" }),
   }));
+  t.mock.timers.tick(25000);
+  assert.equal(socket.readyState, window.WebSocket.OPEN);
+  assert.equal(socket.sent.length, 2);
+  assert.equal(sockets.length, 1);
+  assert.equal(window.document.documentElement.dataset.realtime, "connected");
+});
+
+test("heartbeat sem resposta encerra o socket e reconecta após o recuo", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 100000 });
+  const { window, sockets, document } = await browser(t, "", { controlledClock: true, openSocket: true });
+  t.mock.timers.tick(25000);
+  assert.equal(sockets[0].sent.length, 1);
+  t.mock.timers.tick(10000);
+  assert.equal(sockets[0].readyState, window.WebSocket.CLOSED);
+  assert.equal(document.documentElement.dataset.realtime, "disconnected");
+  t.mock.timers.tick(1999);
+  assert.equal(sockets.length, 1);
+  t.mock.timers.tick(1);
+  assert.equal(sockets.length, 2);
+});
+
+test("revogação de acesso e saída da página cancelam reconexão e heartbeat", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 100000 });
+  const revoked = await browser(t, "", { controlledClock: true, openSocket: true });
+  const leaving = await browser(t, "", { controlledClock: true, openSocket: true });
+  revoked.sockets[0].close(4403);
+  leaving.sockets[0].close(4000);
+  leaving.window.dispatchEvent(new leaving.window.Event("pagehide"));
+  t.mock.timers.tick(60000);
+  for (const app of [revoked, leaving]) {
+    assert.equal(app.sockets.length, 1);
+    assert.equal(app.sockets[0].sent.length, 0);
+    assert.equal(app.document.documentElement.dataset.realtime, "disconnected");
+  }
 });
 
 test("o template associa lista e histórico a IDs distintos do mesmo recurso", () => {
