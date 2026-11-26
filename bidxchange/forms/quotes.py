@@ -126,6 +126,14 @@ class QuoteForm(forms.ModelForm):
         return cleaned_data
 
 
+class QuoteDeadlineExtensionForm(forms.Form):
+    closes_at = forms.DateTimeField(
+        label="Novo prazo de recebimento",
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
+        input_formats=["%Y-%m-%dT%H:%M"],
+    )
+
+
 class QuoteWizardForm(QuoteForm):
     """Apresente os campos de criação sem mudar as regras da cotação."""
 

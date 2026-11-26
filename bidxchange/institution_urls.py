@@ -34,6 +34,7 @@ from bidxchange.views.quote_engagement import (
 from bidxchange.views.quotes import (
     QuoteCloseView,
     QuoteCreateView,
+    QuoteDeadlineExtensionView,
     QuoteDetailView,
     QuoteListView,
     QuoteUpdateView,
@@ -95,6 +96,11 @@ urlpatterns = [
             )
         ),
         name="quote-update",
+    ),
+    path(
+        "cotacoes/<uuid:quote_id>/prorrogar/",
+        protected(QuoteDeadlineExtensionView.as_view()),
+        name="quote-extend-deadline",
     ),
     path(
         "cotacoes/<uuid:quote_id>/encerrar/",
