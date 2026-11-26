@@ -9,7 +9,8 @@ from accounts.models import Organization, OrganizationMembership
 from bidxchange.services.audit import record_audit
 from bidxchange.services.profile import replace_supplier_categories
 
-LEGAL_DOCUMENT_VERSION = "2026-08-23"
+TERMS_DOCUMENT_VERSION = "2026-08-23"
+PRIVACY_DOCUMENT_VERSION = "2026-11-26"
 
 
 @transaction.atomic
@@ -63,8 +64,8 @@ def register_organization(
             "organization_kind": organization_kind,
             "legal_acceptance": {
                 "accepted": registration.terms_accepted,
-                "terms_version": LEGAL_DOCUMENT_VERSION,
-                "privacy_version": LEGAL_DOCUMENT_VERSION,
+                "terms_version": TERMS_DOCUMENT_VERSION,
+                "privacy_version": PRIVACY_DOCUMENT_VERSION,
             },
         },
         ip_address=ip_address,
