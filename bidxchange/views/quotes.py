@@ -249,6 +249,11 @@ class QuoteDetailView(WorkspaceView):
                     ("Melhor valor", format_brl(detail_state["best_amount"])),
                 ),
                 "is_institution": is_institution,
+                "can_view_history": (
+                    is_institution
+                    or current_proposal is not None
+                    or self.quote.proposals.filter(supplier=organization).exists()
+                ),
                 "can_manage_quote": bool(
                     is_institution
                     and self.membership.role
@@ -324,6 +329,48 @@ class QuoteDetailView(WorkspaceView):
             return str(UUID(completion.get("draft_id")))
         except (ValueError, TypeError, AttributeError):
             return None
+
+
+class QuoteHistoryView(WorkspaceView):
+    template_name = "bidxchange/quotes/history.html"
+    active_section = "quotes"
+    page_title = "Histórico da cotação"
+
+    def get(self, request, *args, **kwargs):
+        membership = request.workspace_membership
+        organization = membership.organization
+        try:
+            quote = quote_selector.get_quote_for_membership(
+                quote_id=kwargs["quote_id"], membership=membership
+            )
+        except Quote.DoesNotExist as exc:
+            raise Http404 from exc
+        is_institution = organization.kind == Organization.Kind.INSTITUTION
+        proposals = quote_selector.quote_history_proposals(
+            quote=quote, organization=organization
+        )
+        page_obj, page_query_prefix = paginate(request, proposals)
+        if not is_institution and not page_obj.paginator.count:
+            raise Http404
+        context = self.get_context_data(
+            quote=quote,
+            is_institution=is_institution,
+            receiving_ended=quote.closes_at <= timezone.now(),
+            page_obj=page_obj,
+            page_query_prefix=page_query_prefix,
+        )
+        if is_institution and quote.winning_proposal_id:
+            decision = quote_selector.get_recorded_quote_decision(quote)
+            context.update(
+                {
+                    "winner": quote.winning_proposal,
+                    "decision": decision,
+                    "decision_snapshot": (
+                        decision.metadata.get("decision_snapshot") if decision else None
+                    ),
+                }
+            )
+        return self.render_to_response(context)
 
 
 class QuoteUpdateView(WorkspaceView):

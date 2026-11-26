@@ -20,7 +20,7 @@ from bidxchange.views.proposals import (
     ProposalListView,
     ProposalSubmitView,
 )
-from bidxchange.views.quotes import QuoteDetailView, QuoteListView
+from bidxchange.views.quotes import QuoteDetailView, QuoteHistoryView, QuoteListView
 from bidxchange.views.team import TeamView
 
 app_name = "supplier"
@@ -58,6 +58,11 @@ urlpatterns = [
             )
         ),
         name="quote-detail",
+    ),
+    path(
+        "oportunidades/<uuid:quote_id>/historico/",
+        protected(QuoteHistoryView.as_view()),
+        name="quote-history",
     ),
     path(
         "propostas/",

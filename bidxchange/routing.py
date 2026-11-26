@@ -22,6 +22,7 @@ WORKSPACE_ROUTE_KEYS = (
     "quote-list",
     "quote-create",
     "quote-detail",
+    "quote-history",
     "quote-update",
     "quote-close",
     "proposal-list",

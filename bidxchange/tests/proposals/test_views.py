@@ -7,6 +7,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.membership import ACTIVE_ORGANIZATION_SESSION_KEY
 from accounts.models import Organization, OrganizationMembership
 from bidxchange.forms.proposals import ProposalForm
 from bidxchange.models import Category, Proposal, Quote
@@ -111,6 +112,140 @@ class ProposalViewRulesTests(TestCase):
 
     def submit_url(self):
         return reverse("supplier:proposal-submit", kwargs={"quote_id": self.quote.pk})
+
+    def test_quote_history_shows_replacement_and_recorded_decision(self):
+        self.client.force_login(self.supplier_owner)
+        self.assertEqual(
+            self.client.post(self.submit_url(), self.proposal_payload()).status_code,
+            302,
+        )
+        replacement = Proposal.objects.get(
+            quote=self.quote, supplier=self.supplier, status=Proposal.Status.ACTIVE
+        )
+        self.client.force_login(self.institution_owner)
+        self.assertEqual(
+            self.client.post(
+                reverse(
+                    "institution:proposal-select",
+                    kwargs={"proposal_id": replacement.pk},
+                ),
+                {"confirm_selection": "1"},
+            ).status_code,
+            302,
+        )
+
+        detail = reverse("institution:quote-detail", kwargs={"quote_id": self.quote.pk})
+        history_url = f"{detail}historico/"
+        self.assertContains(self.client.get(detail), history_url)
+        history = self.client.get(history_url)
+        self.assertContains(history, self.supplier.legal_name)
+        self.assertContains(history, "Substituída")
+        self.assertContains(history, "Selecionada")
+        self.assertContains(history, "Decisão registrada")
+        self.assertEqual(history.context["decision"].actor, self.institution_owner)
+        self.assertContains(history, "Classificação registrada")
+        for proposal in (self.proposal, replacement):
+            self.assertContains(
+                history,
+                reverse(
+                    "institution:proposal-detail", kwargs={"proposal_id": proposal.pk}
+                ),
+            )
+
+    def test_supplier_quote_history_is_limited_to_its_own_versions(self):
+        competing_supplier = Organization.objects.create(
+            kind=Organization.Kind.SUPPLIER,
+            legal_name="Concorrente confidencial",
+            cnpj="12034196000131",
+            email="competitor@example.com",
+            address="Rua do Fornecedor, 3",
+        )
+        OrganizationMembership.objects.create(
+            organization=competing_supplier,
+            user=self.supplier_owner,
+            role=OrganizationMembership.Role.OWNER,
+        )
+        self.client.force_login(self.supplier_owner)
+        detail = reverse("supplier:quote-detail", kwargs={"quote_id": self.quote.pk})
+        history_url = f"{detail}historico/"
+        session = self.client.session
+        session[ACTIVE_ORGANIZATION_SESSION_KEY] = str(competing_supplier.pk)
+        session.save()
+        self.assertNotContains(self.client.get(detail), history_url)
+        self.assertEqual(self.client.get(history_url).status_code, 404)
+
+        contender = Proposal.objects.create(
+            quote=self.quote,
+            supplier=competing_supplier,
+            submitted_by=self.supplier_owner,
+            amount="321.00",
+            delivery_date=self.quote.delivery_deadline,
+            payment_terms="À vista",
+            issues_tax_document=True,
+        )
+        session = self.client.session
+        session[ACTIVE_ORGANIZATION_SESSION_KEY] = str(self.supplier.pk)
+        session.save()
+        self.assertEqual(
+            self.client.post(self.submit_url(), self.proposal_payload()).status_code,
+            302,
+        )
+        self.institution.is_active = False
+        self.institution.save(update_fields=["is_active"])
+        history = self.client.get(history_url)
+        self.assertContains(history, "Recebimento indisponível")
+        self.assertNotContains(history, "Recebimento encerrado")
+        self.institution.is_active = True
+        self.institution.save(update_fields=["is_active"])
+        self.client.force_login(self.institution_owner)
+        self.assertEqual(
+            self.client.post(
+                reverse(
+                    "institution:proposal-select", kwargs={"proposal_id": contender.pk}
+                ),
+                {"confirm_selection": "1"},
+            ).status_code,
+            302,
+        )
+
+        self.client.force_login(self.supplier_requester)
+        history = self.client.get(history_url)
+        self.assertContains(self.client.get(detail), history_url)
+        self.assertContains(history, "Substituída")
+        self.assertContains(history, "Não selecionada")
+        self.assertNotContains(history, competing_supplier.legal_name)
+        self.assertNotContains(history, str(contender.pk))
+        self.assertNotContains(history, "321,00")
+        self.assertNotContains(history, "Classificação registrada")
+
+    def test_institution_quote_history_respects_active_organization(self):
+        another_institution = Organization.objects.create(
+            kind=Organization.Kind.INSTITUTION,
+            legal_name="Outra instituição",
+            cnpj="12034196000131",
+            email="other-institution@example.com",
+        )
+        OrganizationMembership.objects.create(
+            organization=another_institution,
+            user=self.institution_owner,
+            role=OrganizationMembership.Role.OWNER,
+        )
+        self.client.force_login(self.institution_owner)
+        history_url = reverse(
+            "institution:quote-history", kwargs={"quote_id": self.quote.pk}
+        )
+        session = self.client.session
+        session[ACTIVE_ORGANIZATION_SESSION_KEY] = str(another_institution.pk)
+        session.save()
+        self.assertEqual(self.client.get(history_url).status_code, 404)
+
+        self.proposal.delete()
+        session = self.client.session
+        session[ACTIVE_ORGANIZATION_SESSION_KEY] = str(self.institution.pk)
+        session.save()
+        history = self.client.get(history_url)
+        self.assertContains(history, "Nenhuma proposta recebida.")
+        self.assertContains(history, "Nenhuma proposta escolhida.")
 
     def test_localized_amount_is_saved_exactly_and_preserves_offer_history(self):
         self.client.force_login(self.supplier_owner)
