@@ -1,0 +1,26 @@
+{% extends "bidxchange/quotes/base.html" %}
+
+{% block title %}{{ page_title }} | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <header class="page-heading">
+    <div>
+      <h1>{{ page_title }}</h1>
+      <p>{{ quote.title }}</p>
+    </div>
+  </header>
+
+  <form class="form-surface d-grid gap-3" method="post">
+    {% csrf_token %}
+    <dl class="detail-facts mb-0">
+      <div><dt>Prazo atual</dt><dd>{{ quote.closes_at|date:"d/m/Y, H:i" }}</dd></div>
+      <div><dt>Entrega limite</dt><dd>{{ quote.delivery_deadline|date:"d/m/Y" }}</dd></div>
+    </dl>
+    <p class="mb-0">As propostas recebidas continuam válidas e os fornecedores que as enviaram serão avisados.</p>
+    {% include "bidxchange/workspace/form_field.html" with field=form.closes_at %}
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-primary" type="submit">Prorrogar prazo</button>
+      <a class="btn btn-outline-secondary" href="{{ quote_detail_url }}">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}

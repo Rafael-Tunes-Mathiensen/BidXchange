@@ -1,8 +1,12 @@
 """Workflows transacionais do ciclo de cotações."""
 
+from datetime import UTC
+
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from accounts.models import Organization
 from bidxchange.models import (
     FavoriteSupplier,
     InternalPoll,
@@ -13,7 +17,9 @@ from bidxchange.models import (
     Quote,
 )
 from bidxchange.realtime import publish_resource_change
+from bidxchange.routing import workspace_reverse
 from bidxchange.services.audit import record_audit
+from bidxchange.services.notifications import notify_organization
 
 QUOTE_INPUT_FIELDS = (
     "title",
@@ -100,6 +106,55 @@ def update_draft_quote(
         audience_kind="SUPPLIER" if quote.status == Quote.Status.OPEN else "",
     )
     return quote
+
+
+@transaction.atomic
+def extend_quote_deadline(*, quote_id, institution, actor, closes_at, ip_address=None):
+    quote = Quote.objects.select_for_update().get(pk=quote_id, institution=institution)
+    if not quote.is_accepting_proposals:
+        raise ValidationError("Esta cotação não está mais recebendo propostas.")
+    if closes_at <= quote.closes_at:
+        raise ValidationError("Informe um prazo posterior ao atual.")
+    local_deadline = timezone.localtime(closes_at)
+    if local_deadline.date() > quote.delivery_deadline:
+        raise ValidationError("O novo prazo deve respeitar a data limite de entrega.")
+
+    previous_closes_at = quote.closes_at
+    quote.closes_at = closes_at.astimezone(UTC)
+    quote.save(update_fields=["closes_at", "updated_at"])
+    record_audit(
+        actor=actor,
+        action="quote.deadline_extended",
+        target_type="quotes.Quote",
+        target_id=quote.pk,
+        metadata={
+            "previous_closes_at": previous_closes_at.isoformat(),
+            "closes_at": quote.closes_at.isoformat(),
+        },
+        ip_address=ip_address,
+    )
+    suppliers = Organization.objects.filter(
+        proposals__quote=quote, is_active=True
+    ).distinct()
+    for supplier in suppliers:
+        notify_organization(
+            supplier,
+            title="Prazo de cotação prorrogado",
+            description=(
+                f"O prazo da cotação {quote.title} foi prorrogado para "
+                f"{local_deadline:%d/%m/%Y às %H:%M}."
+            ),
+            kind="quote.deadline_extended",
+            target_url=workspace_reverse(
+                supplier, "quote-detail", kwargs={"quote_id": quote.pk}
+            ),
+        )
+    publish_resource_change(
+        resource="quotes",
+        action="updated",
+        message=f"O prazo da cotação {quote.title} foi prorrogado.",
+        organization_id=institution.pk,
+    )
 
 
 @transaction.atomic
