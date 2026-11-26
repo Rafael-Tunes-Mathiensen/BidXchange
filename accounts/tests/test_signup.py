@@ -105,7 +105,7 @@ class SignupFlowTests(ImmediateEmailDeliveryMixin, TestCase):
             {
                 "accepted": True,
                 "terms_version": "2026-08-23",
-                "privacy_version": "2026-08-23",
+                "privacy_version": "2026-11-26",
             },
         )
 
