@@ -36,6 +36,7 @@ from bidxchange.views.quotes import (
     QuoteCreateView,
     QuoteDeadlineExtensionView,
     QuoteDetailView,
+    QuoteHistoryView,
     QuoteListView,
     QuoteUpdateView,
 )
@@ -87,6 +88,11 @@ urlpatterns = [
             )
         ),
         name="quote-detail",
+    ),
+    path(
+        "cotacoes/<uuid:quote_id>/historico/",
+        protected(QuoteHistoryView.as_view()),
+        name="quote-history",
     ),
     path(
         "cotacoes/<uuid:quote_id>/editar/",

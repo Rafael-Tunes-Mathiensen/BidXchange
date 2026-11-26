@@ -31,6 +31,7 @@
       {% if not can_submit_proposal %}<p>{{ page_description }}</p>{% endif %}
     </div>
     <div class="button-row d-flex flex-wrap align-items-center gap-2">
+      {% if can_view_history %}<a class="btn btn-outline-secondary" href="{% url workspace_routes.quote_history quote.id %}">Ver histórico</a>{% endif %}
       {% if can_manage_quote and quote.status == "DRAFT" %}<a class="btn btn-primary" href="{% url 'institution:quote-update' quote.id %}">Editar e publicar</a>{% endif %}
       {% if can_compare %}<a class="btn btn-primary" href="{{ compare_url }}">Comparar propostas</a>{% endif %}
       {% if can_manage_quote and quote.is_accepting_proposals %}<a class="btn btn-outline-secondary" href="{% url 'institution:quote-extend-deadline' quote.id %}">Prorrogar prazo</a>{% endif %}
