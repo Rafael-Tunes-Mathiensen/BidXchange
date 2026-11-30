@@ -194,6 +194,18 @@ validado, estimativa de perda das escritas posteriores, autorização específic
 procedimento ensaiado. Registre por release o backup, as migrations pendentes,
 o resultado do ensaio com a versão anterior e o plano de recuperação.
 
+## Encerramento automático de cotações
+
+O `vercel.json` agenda diariamente, às 03:30 UTC, o endpoint
+`/api/cron/close-expired-quotes/`, protegido pelo mesmo `CRON_SECRET`. Ele
+encerra como "Encerrada sem escolha" as cotações abertas cujo prazo
+(`closes_at`) terminou há pelo menos `QUOTE_DECISION_WINDOW_DAYS` dias
+(padrão: 30). Durante essa janela a instituição continua podendo analisar as
+propostas e escolher uma vencedora; novos envios já ficam bloqueados pelo prazo.
+Cada encerramento gera um evento de auditoria `quote.auto_closed` sem ator e
+notifica a instituição. Reexecuções não alteram cotações já encerradas. Para
+executar manualmente: `python manage.py close_expired_quotes`.
+
 ## Limpeza de cadastros pendentes
 
 O `vercel.json` agenda diariamente, às 03:00 UTC, a remoção dos cadastros cuja
