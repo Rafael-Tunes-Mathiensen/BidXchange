@@ -22,3 +22,12 @@ def can_request(membership) -> bool:
 
 def can_decide(membership) -> bool:
     return bool(membership and membership.role in DECISION_ROLES)
+
+
+def can_invite_suppliers(membership) -> bool:
+    """Instituições convidam fornecedores pelos mesmos cargos que solicitam."""
+
+    return bool(
+        can_request(membership)
+        and membership.organization.kind == membership.organization.Kind.INSTITUTION
+    )

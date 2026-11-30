@@ -52,6 +52,10 @@
           <div class="alert alert-danger auth-alert" role="alert">{{ form.non_field_errors }}</div>
         {% endif %}
 
+        {% if supplier_invitation %}
+          <div class="alert alert-info auth-alert" role="status" data-supplier-invitation>Convite de {{ supplier_invitation.organization }} para {{ supplier_invitation.email }}.</div>
+        {% endif %}
+
         <div class="alert alert-danger auth-alert auth-signup-alert" role="alert" tabindex="-1" hidden data-signup-alert></div>
 
         <form class="auth-form auth-form--signup d-grid gap-3" method="post" novalidate data-signup-form data-signup-kind="{{ account_label|lower }}" data-postal-code-url="{% url 'accounts:postal-code-lookup' %}">
