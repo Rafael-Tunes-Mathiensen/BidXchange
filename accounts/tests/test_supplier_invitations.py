@@ -121,6 +121,16 @@ class SupplierInvitationTests(ImmediateEmailDeliveryMixin, TestCase):
         self.assertEqual(self.client.post(self.url).status_code, 302)
         self.assertFalse(SupplierInvitation.objects.exists())
 
+    def test_institution_navigation_links_to_invitation_for_authorized_roles(self):
+        favorites = reverse("institution:favorites")
+        self.client.force_login(self.requester)
+        self.assertContains(self.client.get(favorites), f'href="{self.url}"')
+        page = self.client.get(self.url)
+        self.assertContains(page, "Navegação da instituição de ensino")
+        self.assertContains(page, 'aria-current="page">Convidar fornecedor')
+        self.client.force_login(self.member)
+        self.assertNotContains(self.client.get(favorites), f'href="{self.url}"')
+
     def test_invalid_email_is_rejected(self):
         response = self.invite(email="nao-e-email")
 
@@ -149,6 +159,8 @@ class SupplierInvitationTests(ImmediateEmailDeliveryMixin, TestCase):
         signup = self.client.get(reverse("accounts:signup-supplier"))
         self.assertEqual(signup.context["form"].initial["email"], "novo@fornecedor.com")
         self.assertContains(signup, "data-supplier-invitation")
+        self.assertContains(signup, "Escola Convite convidou você.")
+        self.assertEqual(list(signup.context["messages"]), [])
 
         data = test_signup.SignupFlowTests.signup_data(email="novo@fornecedor.com")
         data["has_other_supplier_category"] = "on"

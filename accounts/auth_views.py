@@ -479,9 +479,4 @@ class SupplierInvitationAcceptView(TemplateView):
                 status=self.status_codes[status],
             )
         request.session[SUPPLIER_INVITATION_SESSION_KEY] = raw_token
-        messages.info(
-            request,
-            f"{invitation.organization} convidou você. Complete o cadastro do "
-            "seu fornecedor.",
-        )
         return redirect("accounts:signup-supplier")

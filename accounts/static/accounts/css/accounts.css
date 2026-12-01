@@ -1776,6 +1776,12 @@ textarea).auth-character-limit-rejected,
   background: var(--danger-soft);
 }
 
+.auth-alert.alert-info {
+  border-color: var(--border);
+  color: var(--info);
+  background: var(--primary-soft);
+}
+
 .profile-aside {
   border: 1px solid var(--border);
   border-radius: 0;
