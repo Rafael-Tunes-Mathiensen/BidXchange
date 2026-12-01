@@ -217,6 +217,22 @@ Uma manutenção recorrente que ainda não tenha comando próprio deve ganhar um
 `manage.py shell` exige backup, registro da demanda e revisão prévia da operação;
 ele nunca deve ser exposto como substituto web do Admin.
 
+Para preparar uma limpeza integral dos dados operacionais de produção, primeiro
+pause os processos que gravam dados e os deployments que possam reabri-los. A
+trava de release não impede gravações da aplicação. Em seguida, execute
+`python manage.py clear_production_data` sem `--execute`. O comando usa a conexão
+direta `DATABASE_MIGRATION_URL` como origem do alvo e exibe banco, host e porta,
+que devem estar explícitos e usar TLS, além da contagem por modelo, sem gravar.
+Confira no provedor que esse endpoint
+direto é o banco de Production. Após conferir a prévia, repita com
+`--execute --confirm-target <banco@host:porta> --writes-paused`. O comando
+exige `DJANGO_ENV=production`, PostgreSQL, confirmação exata do alvo, confirmação
+de que as gravações estão pausadas e a trava usada pelas releases; as exclusões
+são atômicas. Ele apaga contas, organizações, vínculos e demais registros de
+negócio, sessões e logs administrativos. Mantém o catálogo de categorias, usado
+como configuração inicial do produto, e os metadados internos do Django
+(permissões e histórico de migrations). Não use em desenvolvimento ou staging.
+
 O comando `python manage.py delete_expired_pending_accounts` remove cadastros
 sem confirmação de e-mail após três dias, junto com a organização criada no
 cadastro quando ela não possui outros vínculos ou dados operacionais. Em
