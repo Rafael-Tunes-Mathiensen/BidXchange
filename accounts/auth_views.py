@@ -382,6 +382,10 @@ class TeamInvitationAcceptView(TemplateView):
 
         existing_user = invitation_service.find_user_by_email(invitation.email)
         if existing_user and not existing_user.is_active:
+            if not existing_user.is_registration_pending:
+                return self.render_to_response(
+                    self.get_context_data(invitation=invitation), status=403
+                )
             messages.info(
                 request,
                 "Confirme primeiro o e-mail da sua conta e depois abra o "

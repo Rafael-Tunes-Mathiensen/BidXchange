@@ -30,6 +30,7 @@ def delete_expired_pending_accounts(*, now=None):
     candidate_ids = user_model.objects.filter(
         is_active=False,
         email_verified_at__isnull=True,
+        access_revoked_at__isnull=True,
         date_joined__lte=cutoff,
         is_staff=False,
         is_superuser=False,
@@ -42,8 +43,7 @@ def delete_expired_pending_accounts(*, now=None):
                 user = user_model.objects.select_for_update().filter(pk=user_id).first()
                 if (
                     user is None
-                    or user.is_active
-                    or user.email_verified_at is not None
+                    or not user.is_registration_pending
                     or user.date_joined > cutoff
                     or user.is_staff
                     or user.is_superuser

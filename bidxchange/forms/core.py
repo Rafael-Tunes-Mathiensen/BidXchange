@@ -42,6 +42,16 @@ class AdminReportFilterForm(forms.Form):
         return cleaned_data
 
 
+class AccountStatusForm(forms.Form):
+    ACTIVATE = "activate"
+    DEACTIVATE = "deactivate"
+
+    account = forms.UUIDField()
+    operation = forms.ChoiceField(
+        choices=[(ACTIVATE, "Ativar conta"), (DEACTIVATE, "Desativar conta")]
+    )
+
+
 class SupportRequestForm(forms.ModelForm):
     """Chamado de suporte; fornecedores também podem pedir uma nova categoria."""
 

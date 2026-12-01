@@ -38,12 +38,12 @@
               <tr>
                 {% for cell in row.cells %}<td{% if forloop.first %} class="table-stack__title"{% endif %}>{{ cell }}</td>{% endfor %}
                 <td class="table-stack__status"><span class="badge status-badge--{{ row.tone|default:'neutral' }}">{{ row.status }}</span></td>
-                <td class="table-stack__action">{% if row.url %}<a class="btn btn-link btn-sm" href="{{ row.url }}" aria-label="Abrir {{ row.cells.0 }}">Abrir</a>{% elif row.action %}
+                <td class="table-stack__action">{% block row_action %}{% if row.url %}<a class="btn btn-link btn-sm" href="{{ row.url }}" aria-label="Abrir {{ row.cells.0 }}">Abrir</a>{% elif row.action %}
                   <form method="post" action="{{ row.action.url }}">
                     {% csrf_token %}
                     <button class="btn btn-primary btn-sm" type="submit" aria-label="{{ row.action.aria_label }}">{{ row.action.label }}</button>
                   </form>
-                {% else %}<button class="btn btn-link btn-sm" type="button" disabled>Em breve</button>{% endif %}</td>
+                {% else %}<button class="btn btn-link btn-sm" type="button" disabled>Em breve</button>{% endif %}{% endblock %}</td>
               </tr>
             {% endfor %}
           </tbody>

@@ -9,7 +9,13 @@ from .dtos import (
     PendingInvitationListItemDTO,
     TeamMemberListItemDTO,
 )
-from .models import OrganizationMembership, TeamInvitation
+from .models import OrganizationMembership, TeamInvitation, User
+
+
+def list_product_accounts():
+    return User.objects.filter(is_staff=False, is_superuser=False).order_by(
+        "full_name", "email"
+    )
 
 
 def available_memberships_for(user):
