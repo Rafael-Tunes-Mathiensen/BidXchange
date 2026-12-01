@@ -19,7 +19,7 @@
     {% endfor %}
   </nav>
 
-  {% if save_error %}<p class="alert alert-danger" role="alert">{{ save_error }}</p>{% endif %}
+  {% if report_error %}<p class="alert alert-danger" role="alert">{{ report_error }}</p>{% endif %}
 
   {% if not report_form %}
     <section class="data-surface" aria-labelledby="indicator-heading">

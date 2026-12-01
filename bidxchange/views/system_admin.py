@@ -1,12 +1,15 @@
 """Área exclusiva da equipe BidXchange: chamados e relatórios."""
 
+import csv
 import uuid
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.http import Http404
+from django.forms.models import model_to_dict
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
+from django.utils.cache import add_never_cache_headers
 
 from accounts.models import User
 from accounts.policies import can_manage_accounts
@@ -27,7 +30,11 @@ from bidxchange.selectors.reports import (
     list_saved_reports,
 )
 from bidxchange.services import core as core_service
-from bidxchange.services.reports import save_report_preview, sign_report_preview
+from bidxchange.services.reports import (
+    load_report_preview,
+    save_report_preview,
+    sign_report_preview,
+)
 from bidxchange.views.pagination import paginate
 from bidxchange.views.workspace import SYSTEM_ADMIN_BASE_TEMPLATE, SystemAdminView
 
@@ -165,6 +172,37 @@ class SupportAdminView(SystemAdminView):
         return self.render_to_response(self.get_context_data(), status=400)
 
 
+def report_csv_response(snapshot):
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response.headers["Content-Disposition"] = (
+        'attachment; filename="relatorio-administrativo.csv"'
+    )
+    add_never_cache_headers(response)
+    # A marca UTF-8 permite que planilhas reconheçam os acentos ao abrir o arquivo.
+    response.write("\ufeff")
+    writer = csv.writer(response)
+    writer.writerow(
+        (
+            "Assunto",
+            "Criado a partir de",
+            "Criado até",
+            "Gerado em",
+            "Filtro de situação",
+            "Situação",
+            "Quantidade",
+        )
+    )
+    metadata = (
+        snapshot["subject_label"],
+        snapshot["period_start"],
+        snapshot["period_end"],
+        snapshot["generated_at"],
+        snapshot["status_label"],
+    )
+    writer.writerows((*metadata, label, count) for label, count in snapshot["counts"])
+    return response
+
+
 class ReportsView(SystemAdminView):
     template_name = "bidxchange/system_admin/reports.html"
     active_section = "reports"
@@ -208,13 +246,28 @@ class ReportsView(SystemAdminView):
         return context
 
     def post(self, request, *args, **kwargs):
+        preview_token = request.POST.get("preview_token", "")
+        if request.POST.get("export_csv") == "1":
+            try:
+                snapshot = load_report_preview(
+                    actor=request.user, preview_token=preview_token
+                )
+            except ValidationError:
+                return self.render_to_response(
+                    self.get_context_data(
+                        report_error="Gere o relatório novamente antes de exportá-lo."
+                    ),
+                    status=400,
+                )
+            return report_csv_response(snapshot)
+
         try:
             report = save_report_preview(
-                actor=request.user, preview_token=request.POST.get("preview_token", "")
+                actor=request.user, preview_token=preview_token
             )
         except ValidationError as exc:
             return self.render_to_response(
-                self.get_context_data(save_error=exc.message), status=400
+                self.get_context_data(report_error=exc.message), status=400
             )
         messages.success(request, "Relatório salvo no histórico.")
         return redirect("core:admin-report-detail", report_id=report.pk)
@@ -254,6 +307,14 @@ class ReportDetailView(SystemAdminView):
             AdministrativeReport, pk=self.kwargs["report_id"]
         )
         return context
+
+
+class ReportExportView(SystemAdminView):
+    def get(self, request, *args, **kwargs):
+        report = get_object_or_404(AdministrativeReport, pk=self.kwargs["report_id"])
+        snapshot = model_to_dict(report)
+        snapshot["generated_at"] = report.generated_at.isoformat()
+        return report_csv_response(snapshot)
 
 
 class AccountManagementView(SystemAdminView):

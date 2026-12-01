@@ -8,6 +8,7 @@ from accounts import public_views
 from .views.system_admin import (
     AccountManagementView,
     ReportDetailView,
+    ReportExportView,
     ReportHistoryView,
     ReportsView,
     SupportAdminView,
@@ -83,6 +84,11 @@ urlpatterns = [
         "administracao/relatorios/historico/<uuid:report_id>/",
         ReportDetailView.as_view(),
         name="admin-report-detail",
+    ),
+    path(
+        "administracao/relatorios/historico/<uuid:report_id>/exportar/",
+        ReportExportView.as_view(),
+        name="admin-report-export",
     ),
     path(
         "administracao/contas/",

@@ -1,3 +1,4 @@
+import csv
 from datetime import UTC, datetime, timedelta
 from time import time
 from unittest.mock import patch
@@ -46,6 +47,144 @@ class AdministrativeReportHistoryTests(TestCase):
 
     def save_preview(self, token):
         return self.client.post(self.reports_url, {"preview_token": token})
+
+    def export_preview(self, token):
+        return self.client.post(
+            self.reports_url, {"preview_token": token, "export_csv": "1"}
+        )
+
+    def export_url(self, report_id):
+        return reverse("core:admin-report-export", kwargs={"report_id": report_id})
+
+    def test_csv_preserves_the_selected_preview_and_saved_report(self):
+        generated_at = datetime(2026, 4, 25, 18, 7, tzinfo=UTC)
+        with patch(
+            "bidxchange.views.system_admin.timezone.now", return_value=generated_at
+        ):
+            preview = self.get_preview()
+        token = preview.context["preview_token"]
+        self.assertContains(preview, "Baixar CSV")
+
+        self.user.is_active = False
+        self.user.save(update_fields=["is_active"])
+        self.assertEqual(self.get_preview().context["report_total"], 0)
+        with patch("bidxchange.views.system_admin.get_report_counts") as live_counts:
+            exported_preview = self.export_preview(token)
+        live_counts.assert_not_called()
+        self.assertFalse(AdministrativeReport.objects.exists())
+
+        self.save_preview(token)
+        report = AdministrativeReport.objects.get()
+        self.client.force_login(self.other_staff)
+        self.assertContains(
+            self.client.get(self.detail_url(report.pk)), self.export_url(report.pk)
+        )
+        with patch("bidxchange.views.system_admin.get_report_counts") as live_counts:
+            exported_saved = self.client.get(self.export_url(report.pk))
+        live_counts.assert_not_called()
+
+        for response in (exported_preview, exported_saved):
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(
+                response.headers["Content-Type"], "text/csv; charset=utf-8"
+            )
+            self.assertEqual(
+                response.headers["Content-Disposition"],
+                'attachment; filename="relatorio-administrativo.csv"',
+            )
+            self.assertIn("private", response.headers["Cache-Control"])
+            self.assertIn("no-store", response.headers["Cache-Control"])
+            self.assertTrue(response.content.startswith(b"\xef\xbb\xbf"))
+            rows = list(csv.reader(response.content.decode("utf-8-sig").splitlines()))
+            self.assertEqual(
+                rows,
+                [
+                    [
+                        "Assunto",
+                        "Criado a partir de",
+                        "Criado até",
+                        "Gerado em",
+                        "Filtro de situação",
+                        "Situação",
+                        "Quantidade",
+                    ],
+                    [
+                        "Usuários",
+                        "2026-04-25",
+                        "2026-04-25",
+                        generated_at.isoformat(),
+                        "Ativos",
+                        "Ativos",
+                        "1",
+                    ],
+                ],
+            )
+
+    def test_csv_includes_zero_counts_and_leaves_unspecified_dates_blank(self):
+        preview = self.get_preview(assunto="propostas", inicio="", fim="", situacao="")
+        response = self.export_preview(preview.context["preview_token"])
+        rows = list(csv.reader(response.content.decode("utf-8-sig").splitlines()))
+        self.assertGreater(len(rows), 2)
+        self.assertEqual(
+            [(row[5], int(row[6])) for row in rows[1:]],
+            list(preview.context["report_counts"]),
+        )
+        self.assertTrue(all(row[:3] == ["Propostas", "", ""] for row in rows[1:]))
+        self.assertTrue(all(row[4] == "Todas" and row[6] == "0" for row in rows[1:]))
+
+    def test_exports_require_staff_and_the_preview_belongs_to_its_creator(self):
+        token = self.get_preview().context["preview_token"]
+        self.save_preview(token)
+        saved_url = self.export_url(AdministrativeReport.objects.get().pk)
+        self.assertEqual(self.client.get(self.export_url(uuid4())).status_code, 404)
+        self.assertEqual(self.client.post(saved_url).status_code, 405)
+
+        self.client.force_login(self.other_staff)
+        self.assertEqual(self.export_preview(token).status_code, 403)
+        self.client.force_login(self.user)
+        self.assertEqual(self.export_preview(token).status_code, 403)
+        self.assertEqual(self.client.get(saved_url).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.export_preview(token).status_code, 302)
+        self.assertEqual(self.client.get(saved_url).status_code, 302)
+
+    def test_export_rejects_missing_invalid_and_expired_previews_and_requires_csrf(
+        self,
+    ):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.staff)
+        token_time = time()
+        with patch("django.core.signing.time.time", return_value=token_time):
+            token = self.get_preview(client).context["preview_token"]
+        self.assertEqual(
+            client.post(
+                self.reports_url, {"preview_token": token, "export_csv": "1"}
+            ).status_code,
+            403,
+        )
+        response = client.post(
+            self.reports_url,
+            {
+                "preview_token": token,
+                "export_csv": "1",
+                "csrfmiddlewaretoken": client.cookies["csrftoken"].value,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+
+        with patch(
+            "django.core.signing.time.time",
+            return_value=token_time + REPORT_PREVIEW_MAX_AGE + 1,
+        ):
+            for invalid_token in ("", f"x{token}", token):
+                with self.subTest(token=invalid_token):
+                    response = self.export_preview(invalid_token)
+                    self.assertContains(
+                        response,
+                        "Gere o relatório novamente antes de exportá-lo.",
+                        status_code=400,
+                    )
+        self.assertFalse(AdministrativeReport.objects.exists())
 
     def test_explicit_save_preserves_the_displayed_counts_filters_labels_and_time(self):
         generated_at = datetime(2026, 4, 25, 18, 7, tzinfo=UTC)
