@@ -13,11 +13,17 @@ from accounts.selectors import list_product_accounts
 from accounts.services.administration import set_account_active
 from bidxchange.forms.core import (
     AccountStatusForm,
+    AdminReportFilterForm,
     CategoryRequestReviewForm,
     SupportAnswerForm,
 )
 from bidxchange.models import SupportRequest, normalize_multiline
 from bidxchange.selectors import core as core_selectors
+from bidxchange.selectors.reports import (
+    REPORT_SUBJECTS,
+    get_report_counts,
+    get_report_rows,
+)
 from bidxchange.services import core as core_service
 from bidxchange.views.pagination import paginate
 from bidxchange.views.workspace import SYSTEM_ADMIN_BASE_TEMPLATE, SystemAdminView
@@ -157,22 +163,36 @@ class SupportAdminView(SystemAdminView):
 
 
 class ReportsView(SystemAdminView):
-    template_name = "bidxchange/workspace/section.html"
+    template_name = "bidxchange/system_admin/reports.html"
     active_section = "reports"
     page_title = "Relatórios e auditoria"
-    page_description = "Indicadores administrativos calculados em tempo real."
+    page_description = "Consulte indicadores atuais e gere relatórios por assunto."
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["report_subjects"] = REPORT_SUBJECTS
+        if "assunto" not in self.request.GET:
+            context["rows"] = get_report_rows()
+            return context
+
+        form = AdminReportFilterForm(self.request.GET)
+        subject = self.request.GET.get("assunto")
         context.update(
-            {
-                "eyebrow": "Administração",
-                "columns": ("Indicador", "Valor", "Atualização", "Fonte"),
-                "rows": core_selectors.get_report_rows(),
-                "is_demonstrative": False,
-                "section_base_template": SYSTEM_ADMIN_BASE_TEMPLATE,
-            }
+            report_form=form,
+            report_subject=subject,
+            report_label=dict(REPORT_SUBJECTS).get(subject),
         )
+        if form.is_valid():
+            filters = form.cleaned_data
+            counts = get_report_counts(
+                subject=filters["assunto"],
+                start=filters["inicio"],
+                end=filters["fim"],
+                status=filters["situacao"],
+            )
+            context.update(
+                report_counts=counts, report_total=sum(count for _, count in counts)
+            )
         return context
 
 

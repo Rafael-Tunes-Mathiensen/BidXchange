@@ -1,6 +1,45 @@
 from django import forms
 
 from bidxchange.models import Category, SupportRequest, normalize_multiline
+from bidxchange.selectors.reports import REPORT_SUBJECTS, report_status_choices
+
+
+class AdminReportFilterForm(forms.Form):
+    assunto = forms.ChoiceField(
+        label="Assunto",
+        choices=REPORT_SUBJECTS,
+        widget=forms.HiddenInput,
+        error_messages={"invalid_choice": "Selecione um assunto disponível."},
+    )
+    inicio = forms.DateField(
+        label="Criado a partir de",
+        required=False,
+        input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+    fim = forms.DateField(
+        label="Criado até",
+        required=False,
+        input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+    situacao = forms.ChoiceField(
+        label="Situação atual",
+        required=False,
+        error_messages={"invalid_choice": "Selecione uma situação deste assunto."},
+    )
+
+    def __init__(self, data=None):
+        super().__init__(data)
+        choices = report_status_choices(self["assunto"].value())
+        self.fields["situacao"].choices = (("", "Todas"), *choices)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        start, end = cleaned_data.get("inicio"), cleaned_data.get("fim")
+        if start and end and start > end:
+            self.add_error("fim", "A data final deve ser igual ou posterior à inicial.")
+        return cleaned_data
 
 
 class AccountStatusForm(forms.Form):
