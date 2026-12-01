@@ -1,0 +1,22 @@
+<section class="data-surface" aria-labelledby="report-heading">
+  <div class="p-3">
+    <h2 id="report-heading" class="h3">{{ report_label }}</h2>
+    <p class="mb-0"><strong>{{ report_total }}</strong> registro{{ report_total|pluralize }}</p>
+    {% if not report_total %}<p class="mb-0">Nenhum registro corresponde aos filtros selecionados.</p>{% endif %}
+    {% if preview_token %}
+      <form class="mt-3" method="post" action="{% url 'core:admin-reports' %}">
+        {% csrf_token %}
+        <input type="hidden" name="preview_token" value="{{ preview_token }}">
+        <button class="btn btn-outline-secondary" type="submit">Salvar no histórico</button>
+      </form>
+    {% endif %}
+  </div>
+  <table class="table mb-0">
+    <thead><tr><th scope="col">Situação</th><th scope="col">Quantidade</th></tr></thead>
+    <tbody>
+      {% for label, count in report_counts %}
+        <tr><th scope="row">{{ label }}</th><td>{{ count }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>

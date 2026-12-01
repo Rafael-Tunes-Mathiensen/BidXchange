@@ -13,8 +13,10 @@ from .quotes import (
     Quote,
     SupplierCategory,
 )
+from .reports import AdministrativeReport
 
 __all__ = [
+    "AdministrativeReport",
     "AuditEvent",
     "Category",
     "Conversation",

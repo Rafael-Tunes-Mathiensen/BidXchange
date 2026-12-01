@@ -5,7 +5,13 @@ from django.views.generic import RedirectView
 
 from accounts import public_views
 
-from .views.system_admin import AccountManagementView, ReportsView, SupportAdminView
+from .views.system_admin import (
+    AccountManagementView,
+    ReportDetailView,
+    ReportHistoryView,
+    ReportsView,
+    SupportAdminView,
+)
 from .views.workspace import (
     WorkspaceEntryView,
     WorkspaceSectionEntryView,
@@ -67,6 +73,16 @@ urlpatterns = [
         "administracao/relatorios/",
         ReportsView.as_view(),
         name="admin-reports",
+    ),
+    path(
+        "administracao/relatorios/historico/",
+        ReportHistoryView.as_view(),
+        name="admin-report-history",
+    ),
+    path(
+        "administracao/relatorios/historico/<uuid:report_id>/",
+        ReportDetailView.as_view(),
+        name="admin-report-detail",
     ),
     path(
         "administracao/contas/",

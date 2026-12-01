@@ -5,7 +5,8 @@ import uuid
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
+from django.utils import timezone
 
 from accounts.models import User
 from accounts.policies import can_manage_accounts
@@ -17,14 +18,16 @@ from bidxchange.forms.core import (
     CategoryRequestReviewForm,
     SupportAnswerForm,
 )
-from bidxchange.models import SupportRequest, normalize_multiline
+from bidxchange.models import AdministrativeReport, SupportRequest, normalize_multiline
 from bidxchange.selectors import core as core_selectors
 from bidxchange.selectors.reports import (
     REPORT_SUBJECTS,
     get_report_counts,
     get_report_rows,
+    list_saved_reports,
 )
 from bidxchange.services import core as core_service
+from bidxchange.services.reports import save_report_preview, sign_report_preview
 from bidxchange.views.pagination import paginate
 from bidxchange.views.workspace import SYSTEM_ADMIN_BASE_TEMPLATE, SystemAdminView
 
@@ -184,15 +187,72 @@ class ReportsView(SystemAdminView):
         )
         if form.is_valid():
             filters = form.cleaned_data
+            generated_at = timezone.now()
             counts = get_report_counts(
                 subject=filters["assunto"],
                 start=filters["inicio"],
                 end=filters["fim"],
                 status=filters["situacao"],
+                now=generated_at,
             )
             context.update(
-                report_counts=counts, report_total=sum(count for _, count in counts)
+                report_counts=counts,
+                report_total=sum(count for _, count in counts),
+                preview_token=sign_report_preview(
+                    actor=self.request.user,
+                    filters=filters,
+                    generated_at=generated_at,
+                    counts=counts,
+                ),
             )
+        return context
+
+    def post(self, request, *args, **kwargs):
+        try:
+            report = save_report_preview(
+                actor=request.user, preview_token=request.POST.get("preview_token", "")
+            )
+        except ValidationError as exc:
+            return self.render_to_response(
+                self.get_context_data(save_error=exc.message), status=400
+            )
+        messages.success(request, "Relatório salvo no histórico.")
+        return redirect("core:admin-report-detail", report_id=report.pk)
+
+
+class ReportHistoryView(SystemAdminView):
+    template_name = "bidxchange/system_admin/report_history.html"
+    active_section = "reports"
+    page_title = "Histórico de relatórios"
+    page_description = "Consulte os resultados preservados dos relatórios salvos."
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        subject = self.request.GET.get("assunto", "")
+        if subject not in dict(REPORT_SUBJECTS):
+            subject = ""
+        page_obj, page_query_prefix = paginate(
+            self.request, list_saved_reports(subject)
+        )
+        context.update(
+            report_subject=subject,
+            report_subjects=REPORT_SUBJECTS,
+            page_obj=page_obj,
+            page_query_prefix=page_query_prefix,
+        )
+        return context
+
+
+class ReportDetailView(SystemAdminView):
+    template_name = "bidxchange/system_admin/report_detail.html"
+    active_section = "reports"
+    page_title = "Relatório salvo"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["report"] = get_object_or_404(
+            AdministrativeReport, pk=self.kwargs["report_id"]
+        )
         return context
 
 

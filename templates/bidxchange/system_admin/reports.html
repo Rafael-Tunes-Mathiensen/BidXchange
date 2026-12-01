@@ -9,6 +9,7 @@
       <h1>{{ page_title }}</h1>
       <p>{{ page_description }}</p>
     </div>
+    <a class="btn btn-outline-secondary" href="{% url 'core:admin-report-history' %}">Histórico de relatórios</a>
   </header>
 
   <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Assuntos dos relatórios">
@@ -17,6 +18,8 @@
       <a class="btn {% if value == report_subject %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?assunto={{ value }}"{% if value == report_subject %} aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>
+
+  {% if save_error %}<p class="alert alert-danger" role="alert">{{ save_error }}</p>{% endif %}
 
   {% if not report_form %}
     <section class="data-surface" aria-labelledby="indicator-heading">
@@ -45,21 +48,7 @@
     </form>
 
     {% if report_counts %}
-      <section class="data-surface" aria-labelledby="report-heading">
-        <div class="p-3">
-          <h2 id="report-heading" class="h3">{{ report_label }}</h2>
-          <p class="mb-0"><strong>{{ report_total }}</strong> registro{{ report_total|pluralize }}</p>
-          {% if not report_total %}<p class="mb-0">Nenhum registro corresponde aos filtros selecionados.</p>{% endif %}
-        </div>
-        <table class="table mb-0">
-          <thead><tr><th scope="col">Situação</th><th scope="col">Quantidade</th></tr></thead>
-          <tbody>
-            {% for label, count in report_counts %}
-              <tr><th scope="row">{{ label }}</th><td>{{ count }}</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </section>
+      {% include "bidxchange/system_admin/report_result.html" %}
     {% endif %}
   {% else %}
     <p class="alert alert-danger" role="alert">Selecione um dos assuntos disponíveis para gerar o relatório.</p>
