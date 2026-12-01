@@ -5,7 +5,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from accounts.models import Organization
-from bidxchange.models import AuditEvent, Proposal, Quote
+from bidxchange.models import AdministrativeReport, AuditEvent, Proposal, Quote
 
 REPORT_SUBJECTS = (
     ("cotacoes", "Cotações"),
@@ -43,7 +43,7 @@ def _status_filter(subject, status, now):
     return Q(is_active=status == "ATIVOS")
 
 
-def get_report_counts(*, subject, start, end, status):
+def get_report_counts(*, subject, start, end, status, now):
     """Retorne somente contagens de situações no recorte selecionado."""
     if subject == "cotacoes":
         queryset = Quote.objects.all()
@@ -67,7 +67,6 @@ def get_report_counts(*, subject, start, end, status):
     choices = report_status_choices(subject)
     if status:
         choices = tuple((value, label) for value, label in choices if value == status)
-    now = timezone.now()
     counts = queryset.aggregate(
         **{
             value: Count("pk", filter=_status_filter(subject, value, now))
@@ -75,6 +74,11 @@ def get_report_counts(*, subject, start, end, status):
         }
     )
     return tuple((label, counts[value]) for value, label in choices)
+
+
+def list_saved_reports(subject):
+    reports = AdministrativeReport.objects.defer("counts")
+    return reports.filter(subject=subject) if subject else reports
 
 
 def get_report_rows():
