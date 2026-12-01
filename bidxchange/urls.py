@@ -6,6 +6,7 @@ from django.views.generic import RedirectView
 from accounts import public_views
 
 from .views.system_admin import (
+    AccountManagementView,
     ReportDetailView,
     ReportExportView,
     ReportHistoryView,
@@ -88,6 +89,11 @@ urlpatterns = [
         "administracao/relatorios/historico/<uuid:report_id>/exportar/",
         ReportExportView.as_view(),
         name="admin-report-export",
+    ),
+    path(
+        "administracao/contas/",
+        AccountManagementView.as_view(),
+        name="admin-accounts",
     ),
     path("health/", public_views.health_check, name="health-check"),
     path("termos/", public_views.TermsView.as_view(), name="terms"),

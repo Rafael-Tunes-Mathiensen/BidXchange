@@ -4,14 +4,19 @@ import csv
 import uuid
 
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.forms.models import model_to_dict
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 
+from accounts.models import User
+from accounts.policies import can_manage_accounts
+from accounts.selectors import list_product_accounts
+from accounts.services.administration import set_account_active
 from bidxchange.forms.core import (
+    AccountStatusForm,
     AdminReportFilterForm,
     CategoryRequestReviewForm,
     SupportAnswerForm,
@@ -31,7 +36,7 @@ from bidxchange.services.reports import (
     sign_report_preview,
 )
 from bidxchange.views.pagination import paginate
-from bidxchange.views.workspace import SystemAdminView
+from bidxchange.views.workspace import SYSTEM_ADMIN_BASE_TEMPLATE, SystemAdminView
 
 Decision = SupportRequest.CategoryDecision
 Status = SupportRequest.Status
@@ -310,3 +315,79 @@ class ReportExportView(SystemAdminView):
         snapshot = model_to_dict(report)
         snapshot["generated_at"] = report.generated_at.isoformat()
         return report_csv_response(snapshot)
+
+
+class AccountManagementView(SystemAdminView):
+    template_name = "bidxchange/system_admin/accounts.html"
+    active_section = "accounts"
+    page_title = "Contas de usuários"
+    page_description = "Gerencie o acesso de usuários ao BidXchange."
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not can_manage_accounts(request.user):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        page, page_query_prefix = paginate(self.request, list_product_accounts())
+        rows = []
+        for account in page.object_list:
+            row = {"id": account.pk, "cells": (account.get_full_name(), account.email)}
+            if account.is_registration_pending:
+                row.update(status="Aguardando confirmação", tone="warning")
+            elif account.is_active:
+                row.update(
+                    status="Ativa",
+                    tone="success",
+                    operation=AccountStatusForm.DEACTIVATE,
+                    label="Desativar conta",
+                )
+            else:
+                row.update(
+                    status="Suspensa",
+                    tone="danger",
+                    operation=AccountStatusForm.ACTIVATE,
+                    label="Ativar conta",
+                )
+            rows.append(row)
+        context.update(
+            {
+                "eyebrow": "Administração",
+                "columns": ("Nome", "E-mail"),
+                "rows": rows,
+                "section_base_template": SYSTEM_ADMIN_BASE_TEMPLATE,
+                "page_obj": page,
+                "page_query_prefix": page_query_prefix,
+                "empty_message": "Nenhuma conta de usuário encontrada.",
+            }
+        )
+        return context
+
+    def post(self, request, *args, **kwargs):
+        form = AccountStatusForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, "Não foi possível identificar a conta ou a ação.")
+            return self.render_to_response(self.get_context_data(), status=400)
+
+        is_active = form.cleaned_data["operation"] == AccountStatusForm.ACTIVATE
+        try:
+            changed = set_account_active(
+                actor=request.user,
+                user_id=form.cleaned_data["account"],
+                is_active=is_active,
+                ip_address=request.META.get("REMOTE_ADDR") or None,
+            )
+        except User.DoesNotExist as exc:
+            raise Http404 from exc
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0])
+            return self.render_to_response(self.get_context_data(), status=400)
+
+        if changed:
+            messages.success(
+                request, "Conta ativada." if is_active else "Conta desativada."
+            )
+        else:
+            messages.info(request, "A conta já está no estado solicitado.")
+        return redirect(request.get_full_path())
