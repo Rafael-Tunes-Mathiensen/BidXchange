@@ -2,6 +2,26 @@
 
 ## Não publicado
 
+## 2.5.0 — 2026-12-01
+
+- Permite que a equipe administrativa ative e suspenda contas. A suspensão
+  revoga as sessões existentes.
+- Adiciona filtros, histórico e exportação em CSV UTF-8 aos relatórios
+  administrativos.
+- Permite que instituições convidem fornecedores por e-mail, com expiração do
+  link, limite de envios e registro em auditoria.
+- Permite prorrogar o prazo de cotações publicadas e apresenta o histórico
+  de cotações conforme o perfil da organização.
+- Amplia a cobertura automatizada de requisitos e atualiza as evidências
+  de privacidade e auditoria.
+
+### Atualização
+
+A atualização desde a 2.0.0 aplica as migrations `accounts` 0016 e 0017 e
+`bidxchange` 0010. Confira o backup do PostgreSQL e siga o
+[guia de implantação](docs/VERCEL_DEPLOY.md) para validar os dados e aplicar
+as migrations com `migrate_release`.
+
 ## 2.0.0 — 2026-11-03
 
 Primeira versão oficial do BidXchange. As versões 1.x permanecem preservadas
