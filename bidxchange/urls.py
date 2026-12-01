@@ -5,7 +5,7 @@ from django.views.generic import RedirectView
 
 from accounts import public_views
 
-from .views.system_admin import ReportsView, SupportAdminView
+from .views.system_admin import AccountManagementView, ReportsView, SupportAdminView
 from .views.workspace import (
     WorkspaceEntryView,
     WorkspaceSectionEntryView,
@@ -67,6 +67,11 @@ urlpatterns = [
         "administracao/relatorios/",
         ReportsView.as_view(),
         name="admin-reports",
+    ),
+    path(
+        "administracao/contas/",
+        AccountManagementView.as_view(),
+        name="admin-accounts",
     ),
     path("health/", public_views.health_check, name="health-check"),
     path("termos/", public_views.TermsView.as_view(), name="terms"),

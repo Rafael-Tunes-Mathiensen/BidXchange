@@ -1,0 +1,11 @@
+{% extends "bidxchange/workspace/section.html" %}
+
+{% block row_action %}
+  {% if row.operation %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="account" value="{{ row.id }}">
+      <button class="btn btn-outline-secondary btn-sm" type="submit" name="operation" value="{{ row.operation }}" aria-label="{{ row.label }} de {{ row.cells.1 }}">{{ row.label }}</button>
+    </form>
+  {% endif %}
+{% endblock %}

@@ -289,12 +289,12 @@ class OrganizationSignupForm(
         existing_user = (
             get_user_model()
             .objects.filter(email__iexact=email)
-            .only("is_active", "email_verified_at")
+            .only("is_active", "email_verified_at", "access_revoked_at")
             .first()
         )
         if existing_user is None:
             return email
-        if not existing_user.is_active and existing_user.email_verified_at is None:
+        if existing_user.is_registration_pending:
             raise forms.ValidationError(
                 self.PENDING_EMAIL_MESSAGE,
                 code=self.PENDING_EMAIL_ERROR_CODE,
