@@ -33,7 +33,8 @@ def sign_report_preview(*, actor, filters, generated_at, counts):
     )
 
 
-def save_report_preview(*, actor, preview_token):
+def load_report_preview(*, actor, preview_token):
+    """Recupere a prévia autenticada sem gravar no histórico."""
     if not actor.is_authenticated or not actor.is_staff:
         raise PermissionDenied
 
@@ -47,6 +48,11 @@ def save_report_preview(*, actor, preview_token):
     if snapshot.pop("actor") != str(actor.pk):
         raise PermissionDenied
 
+    return snapshot
+
+
+def save_report_preview(*, actor, preview_token):
+    snapshot = load_report_preview(actor=actor, preview_token=preview_token)
     report, _ = AdministrativeReport.objects.get_or_create(
         pk=snapshot.pop("id"), defaults=snapshot
     )
