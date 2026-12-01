@@ -43,8 +43,8 @@ def publish_event(*, groups, payload: dict) -> None:
     transaction.on_commit(send_after_commit)
 
 
-def revoke_workspace_access(*, user_id, organization_id) -> None:
-    """Encerre conexões de uma organização depois de revogar o acesso."""
+def revoke_workspace_access(*, user_id, organization_id=None) -> None:
+    """Encerre conexões do usuário, opcionalmente restritas a uma organização."""
 
     if not settings.ENABLE_REALTIME:
         return
@@ -57,11 +57,11 @@ def revoke_workspace_access(*, user_id, organization_id) -> None:
             user_group(user_id),
             {
                 "type": "workspace.access_revoked",
-                "organization_id": str(organization_id),
+                "organization_id": str(organization_id) if organization_id else None,
             },
         )
 
-    transaction.on_commit(send_after_commit)
+    transaction.on_commit(send_after_commit, robust=True)
 
 
 def publish_resource_change(

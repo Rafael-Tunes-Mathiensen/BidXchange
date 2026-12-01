@@ -94,6 +94,18 @@ class PendingAccountCleanupTests(TestCase):
         self.assertEqual(delete_expired_pending_accounts(now=now), 1)
         self.assertFalse(get_user_model().objects.filter(pk=user.pk).exists())
 
+    def test_preserves_suspended_account_without_verified_email(self):
+        user, organization = self.make_registration(
+            "legacy@example.com", "12345678000198", age=timedelta(days=4)
+        )
+        get_user_model().objects.filter(pk=user.pk).update(
+            access_revoked_at=timezone.now()
+        )
+
+        self.assertEqual(delete_expired_pending_accounts(), 0)
+        self.assertTrue(get_user_model().objects.filter(pk=user.pk).exists())
+        self.assertTrue(Organization.objects.filter(pk=organization.pk).exists())
+
     def test_preserves_organization_with_another_member(self):
         user, organization = self.make_registration(
             "shared@example.com", "12345678000194", age=timedelta(days=4)

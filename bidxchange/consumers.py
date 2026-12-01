@@ -101,5 +101,5 @@ class WorkspaceConsumer(AsyncJsonWebsocketConsumer):
         await self.send_json(event["payload"])
 
     async def workspace_access_revoked(self, event):
-        if event["organization_id"] == self.organization_id:
+        if event["organization_id"] in (None, self.organization_id):
             await self.close(code=4403)
