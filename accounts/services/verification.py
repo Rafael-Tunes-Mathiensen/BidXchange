@@ -33,6 +33,7 @@ def find_pending_user_by_email(email: str):
             email__iexact=email,
             is_active=False,
             email_verified_at__isnull=True,
+            access_revoked_at__isnull=True,
         )
         .first()
     )
@@ -46,8 +47,8 @@ def send_account_email_verification(*, user, site_origin: str) -> bool:
         user = get_user_model().objects.select_for_update().filter(pk=user.pk).first()
         if user is None:
             return False
-        if user.is_active or user.email_verified_at is not None:
-            if not user.is_active and user.email_verified_at is not None:
+        if not user.is_registration_pending:
+            if not user.is_active:
                 EmailVerificationToken.objects.filter(
                     user=user,
                     used_at__isnull=True,
@@ -102,8 +103,7 @@ def account_email_verification_is_valid(verification) -> bool:
         verification
         and verification.used_at is None
         and verification.expires_at > timezone.now()
-        and not verification.user.is_active
-        and verification.user.email_verified_at is None
+        and verification.user.is_registration_pending
     )
 
 
@@ -117,7 +117,7 @@ def confirm_account_email(*, raw_token: str, ip_address: str | None = None):
     user = get_user_model().objects.select_for_update().get(pk=verification.user_id)
     verification.user = user
     if not account_email_verification_is_valid(verification):
-        if not user.is_active and user.email_verified_at is not None:
+        if not user.is_active and not user.is_registration_pending:
             EmailVerificationToken.objects.filter(
                 user=user,
                 used_at__isnull=True,
