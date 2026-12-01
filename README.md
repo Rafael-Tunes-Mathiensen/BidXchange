@@ -8,7 +8,7 @@ Transformando compras institucionais em decisões mais rápidas, com economia de
 tempo e dinheiro.
 
 ![Status](https://img.shields.io/badge/status-oficial-green)
-![Version](https://img.shields.io/badge/version-2.0.0-purple)
+![Version](https://img.shields.io/badge/version-2.5.0-purple)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 </div>
@@ -70,6 +70,7 @@ histórico da negociação e facilita a comparação de preço, prazo e condiç�
 - [Desenvolvimento](docs/DEVELOPMENT.md)
 - [Assistente de cotações](docs/QUOTE_WIZARD.md)
 - [Implantação na Vercel](docs/VERCEL_DEPLOY.md)
+- [Auditoria técnica de requisitos legais](docs/LEGAL_COMPLIANCE_REVIEW.md)
 - [Histórico de versões](CHANGELOG.md)
 - [Harness para agentes e validação](.agents/README.md)
 

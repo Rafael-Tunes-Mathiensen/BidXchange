@@ -1,0 +1,89 @@
+{% extends "bidxchange/quotes/base.html" %}
+
+{% block title %}{{ page_title }} | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <nav aria-label="Navegação estrutural">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url workspace_routes.quote_detail quote.id %}">{{ quote.code }}</a></li>
+      <li class="breadcrumb-item active" aria-current="page">Histórico</li>
+    </ol>
+  </nav>
+  <header class="page-heading">
+    <div>
+      <h1>{{ page_title }}</h1>
+      <p>{{ quote.title }}</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url workspace_routes.quote_detail quote.id %}">Voltar à cotação</a>
+  </header>
+
+  <div class="d-grid gap-3">
+    <section class="detail-section" aria-labelledby="history-dates">
+      <h2 id="history-dates">Datas e situação</h2>
+      <dl class="detail-facts mb-0">
+        <div><dt>Situação atual</dt><dd>{{ quote.get_status_display }}{% if quote.status == "OPEN" and receiving_ended %} · Recebimento encerrado{% elif quote.status == "OPEN" and not quote.is_accepting_proposals %} · Recebimento indisponível{% endif %}</dd></div>
+        {% if is_institution %}<div><dt>Criação</dt><dd>{{ quote.created_at|date:"d/m/Y, H:i" }}</dd></div>{% endif %}
+        {% if quote.status != "DRAFT" and quote.status != "CANCELLED" %}
+          <div><dt>Publicação</dt><dd>{{ quote.opens_at|date:"d/m/Y, H:i" }}</dd></div>
+          <div><dt>Prazo de recebimento</dt><dd>{{ quote.closes_at|date:"d/m/Y, H:i" }}</dd></div>
+        {% endif %}
+        {% if quote.closed_at %}<div><dt>Encerramento</dt><dd>{{ quote.closed_at|date:"d/m/Y, H:i" }}</dd></div>{% endif %}
+      </dl>
+    </section>
+
+    {% if is_institution %}
+      <section class="detail-section" aria-labelledby="history-decision">
+        <h2 id="history-decision">Decisão registrada</h2>
+        {% if winner %}
+          <dl class="detail-facts">
+            <div><dt>Proposta escolhida</dt><dd><a href="{% url workspace_routes.proposal_detail winner.id %}">{{ winner.supplier }}</a></dd></div>
+            {% if decision.actor %}<div><dt>Escolhida por</dt><dd>{{ decision.actor.full_name }}</dd></div>{% endif %}
+            {% if decision %}<div><dt>Data da escolha</dt><dd>{{ decision.created_at|date:"d/m/Y, H:i" }}</dd></div>{% endif %}
+          </dl>
+          {% if decision_snapshot.ranking %}
+            <details>
+              <summary>Classificação registrada</summary>
+              <div class="table-responsive mt-3">
+                <table class="table align-middle mb-0">
+                  <thead><tr><th scope="col">Fornecedor</th><th scope="col">Classificação</th><th scope="col">Pontuação</th></tr></thead>
+                  <tbody>
+                    {% for entry in decision_snapshot.ranking %}
+                      <tr><th scope="row">{{ entry.supplier }}</th><td>{{ entry.position|default_if_none:"Inelegível" }}</td><td>{{ entry.score|floatformat:2 }}</td></tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          {% endif %}
+        {% else %}
+          <p class="mb-0">Nenhuma proposta escolhida.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    <section class="detail-section" aria-labelledby="history-proposals">
+      <h2 id="history-proposals">Versões de propostas</h2>
+      {% if page_obj %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 table-stack">
+            <thead><tr><th scope="col">Fornecedor</th><th scope="col">Envio</th><th scope="col">Valor total</th><th scope="col">Situação</th><th scope="col"><span class="visually-hidden">Ações</span></th></tr></thead>
+            <tbody>
+              {% for proposal in page_obj %}
+                <tr>
+                  <td class="table-stack__title">{{ proposal.supplier }}</td>
+                  <td>{{ proposal.created_at|date:"d/m/Y, H:i" }}</td>
+                  <td>R$ {{ proposal.amount|floatformat:"2g" }}</td>
+                  <td class="table-stack__status">{{ proposal.get_status_display }}</td>
+                  <td class="table-stack__action"><a href="{% url workspace_routes.proposal_detail proposal.id %}" aria-label="Ver proposta de {{ proposal.supplier }}, enviada em {{ proposal.created_at|date:'d/m/Y, H:i:s' }}, {{ proposal.get_status_display|lower }}">Ver proposta</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "bidxchange/workspace/pagination.html" %}
+      {% else %}
+        <p class="mb-0">Nenhuma proposta recebida.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

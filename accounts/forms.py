@@ -20,7 +20,12 @@ from .address import (
     format_address,
     normalize_postal_code,
 )
-from .models import Organization, OrganizationMembership, TeamInvitation
+from .models import (
+    Organization,
+    OrganizationMembership,
+    SupplierInvitation,
+    TeamInvitation,
+)
 
 MANAGEABLE_ROLE_CHOICES = (
     (OrganizationMembership.Role.REQUESTER, "Solicitante"),
@@ -289,12 +294,12 @@ class OrganizationSignupForm(
         existing_user = (
             get_user_model()
             .objects.filter(email__iexact=email)
-            .only("is_active", "email_verified_at")
+            .only("is_active", "email_verified_at", "access_revoked_at")
             .first()
         )
         if existing_user is None:
             return email
-        if not existing_user.is_active and existing_user.email_verified_at is None:
+        if existing_user.is_registration_pending:
             raise forms.ValidationError(
                 self.PENDING_EMAIL_MESSAGE,
                 code=self.PENDING_EMAIL_ERROR_CODE,
@@ -499,3 +504,16 @@ class TeamRoleForm(forms.Form):
     """Limite mudanças de cargo aos papéis que não são proprietários."""
 
     role = forms.ChoiceField(label="Cargo", choices=MANAGEABLE_ROLE_CHOICES)
+
+
+class SupplierInvitationForm(forms.Form):
+    """Convide um fornecedor a criar sua conta no BidXchange."""
+
+    email = forms.EmailField(
+        label="E-mail do fornecedor",
+        max_length=SupplierInvitation._meta.get_field("email").max_length,
+        help_text="Enviaremos um link seguro para o cadastro de fornecedor.",
+    )
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()

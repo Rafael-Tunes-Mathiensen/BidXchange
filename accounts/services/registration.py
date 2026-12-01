@@ -6,10 +6,12 @@ from django.db import transaction
 from accounts.address import ADDRESS_FIELDS
 from accounts.dtos import OrganizationRegistrationDTO
 from accounts.models import Organization, OrganizationMembership
+from accounts.services.supplier_invitations import accept_supplier_invitation
 from bidxchange.services.audit import record_audit
 from bidxchange.services.profile import replace_supplier_categories
 
-LEGAL_DOCUMENT_VERSION = "2026-08-23"
+TERMS_DOCUMENT_VERSION = "2026-08-23"
+PRIVACY_DOCUMENT_VERSION = "2026-11-26"
 
 
 @transaction.atomic
@@ -19,6 +21,7 @@ def register_organization(
     organization_kind,
     registration: OrganizationRegistrationDTO,
     ip_address: str | None = None,
+    supplier_invitation_token: str | None = None,
 ):
     """Persista a conta pendente e sua organização em uma única transação.
 
@@ -63,10 +66,16 @@ def register_organization(
             "organization_kind": organization_kind,
             "legal_acceptance": {
                 "accepted": registration.terms_accepted,
-                "terms_version": LEGAL_DOCUMENT_VERSION,
-                "privacy_version": LEGAL_DOCUMENT_VERSION,
+                "terms_version": TERMS_DOCUMENT_VERSION,
+                "privacy_version": PRIVACY_DOCUMENT_VERSION,
             },
         },
         ip_address=ip_address,
     )
+    if supplier_invitation_token and organization_kind == Organization.Kind.SUPPLIER:
+        accept_supplier_invitation(
+            raw_token=supplier_invitation_token,
+            user=user,
+            ip_address=ip_address,
+        )
     return user

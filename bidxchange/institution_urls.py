@@ -34,10 +34,13 @@ from bidxchange.views.quote_engagement import (
 from bidxchange.views.quotes import (
     QuoteCloseView,
     QuoteCreateView,
+    QuoteDeadlineExtensionView,
     QuoteDetailView,
+    QuoteHistoryView,
     QuoteListView,
     QuoteUpdateView,
 )
+from bidxchange.views.supplier_invitations import SupplierInvitationView
 from bidxchange.views.team import TeamView
 
 app_name = "institution"
@@ -88,6 +91,11 @@ urlpatterns = [
         name="quote-detail",
     ),
     path(
+        "cotacoes/<uuid:quote_id>/historico/",
+        protected(QuoteHistoryView.as_view()),
+        name="quote-history",
+    ),
+    path(
         "cotacoes/<uuid:quote_id>/editar/",
         protected(
             QuoteUpdateView.as_view(
@@ -95,6 +103,11 @@ urlpatterns = [
             )
         ),
         name="quote-update",
+    ),
+    path(
+        "cotacoes/<uuid:quote_id>/prorrogar/",
+        protected(QuoteDeadlineExtensionView.as_view()),
+        name="quote-extend-deadline",
     ),
     path(
         "cotacoes/<uuid:quote_id>/encerrar/",
@@ -156,6 +169,11 @@ urlpatterns = [
         "fornecedores/favoritos/<uuid:supplier_id>/remover/",
         protected(FavoriteRemoveView.as_view()),
         name="favorite-remove",
+    ),
+    path(
+        "fornecedores/convidar/",
+        protected(SupplierInvitationView.as_view()),
+        name="supplier-invitation",
     ),
     path(
         "fornecedores/avaliacoes/",

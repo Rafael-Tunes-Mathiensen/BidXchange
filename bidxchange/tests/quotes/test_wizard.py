@@ -15,7 +15,7 @@ from django.utils import timezone
 from accounts.membership import ACTIVE_ORGANIZATION_SESSION_KEY
 from accounts.models import Organization, OrganizationMembership
 from bidxchange.forms.quotes import OTHER_UNIT_VALUE, QuoteForm, QuoteWizardForm
-from bidxchange.models import AuditEvent, Category, Quote
+from bidxchange.models import AuditEvent, Category, Notification, Proposal, Quote
 from bidxchange.views.quotes import QUOTE_WIZARD_SIGNING_SALT
 
 
@@ -421,6 +421,110 @@ class QuoteWizardTests(TestCase):
         self.assertTemplateUsed(response, "bidxchange/institution/quotes/form.html")
         self.assertIs(type(response.context["form"]), QuoteForm)
         self.assertNotIn("wizard_storage_key", response.context)
+
+    def test_published_quote_deadline_extension_preserves_proposals_and_notifies(self):
+        self.client.post(self.url, self.data)
+        quote = Quote.objects.get()
+        supplier = Organization.objects.create(
+            kind=Organization.Kind.SUPPLIER,
+            legal_name="Fornecedor participante",
+            cnpj="12345678000202",
+            email="participant@example.com",
+            address="Rua do Fornecedor, 2",
+        )
+        OrganizationMembership.objects.create(
+            organization=supplier,
+            user=self.other_user,
+            role=OrganizationMembership.Role.OWNER,
+        )
+        proposal = Proposal.objects.create(
+            quote=quote,
+            supplier=supplier,
+            submitted_by=self.other_user,
+            amount="100.00",
+            delivery_date=quote.delivery_deadline,
+            payment_terms="À vista",
+            issues_tax_document=True,
+        )
+        previous = quote.closes_at
+        new_deadline = timezone.localtime(previous) + timedelta(days=1)
+        detail = reverse("institution:quote-detail", kwargs={"quote_id": quote.pk})
+        url = f"{detail}prorrogar/"
+        data = {
+            "closes_at": new_deadline.strftime("%Y-%m-%dT%H:%M"),
+            "title": "Título enviado fora do formulário",
+        }
+
+        self.assertContains(self.client.get(detail), url)
+        self.assertContains(self.client.get(url), 'name="closes_at"')
+        self.assertRedirects(self.client.post(url, data), detail)
+        quote.refresh_from_db()
+        proposal.refresh_from_db()
+        self.assertEqual(quote.closes_at, new_deadline)
+        self.assertEqual(quote.title, self.data["title"])
+        self.assertEqual(quote.status, Quote.Status.OPEN)
+        self.assertEqual(proposal.status, Proposal.Status.ACTIVE)
+        self.assertEqual(quote.proposals.count(), 1)
+        event = AuditEvent.objects.get(action="quote.deadline_extended")
+        self.assertEqual(event.actor, self.user)
+        self.assertEqual(event.target_id, str(quote.pk))
+        self.assertEqual(
+            event.metadata,
+            {
+                "previous_closes_at": previous.isoformat(),
+                "closes_at": quote.closes_at.isoformat(),
+            },
+        )
+        notice = Notification.objects.get(kind="quote.deadline_extended")
+        self.assertEqual(notice.recipient, self.other_user)
+        self.assertEqual(
+            notice.target_url,
+            reverse("supplier:quote-detail", kwargs={"quote_id": quote.pk}),
+        )
+
+        self.assertTrue(self.client.post(url, data).context["form"]["closes_at"].errors)
+        self.assertEqual(AuditEvent.objects.filter(action=event.action).count(), 1)
+        self.assertEqual(Notification.objects.filter(kind=notice.kind).count(), 1)
+
+    def test_published_quote_deadline_extension_rejects_invalid_access_and_state(self):
+        self.client.post(self.url, self.data)
+        quote = Quote.objects.get()
+        detail = reverse("institution:quote-detail", kwargs={"quote_id": quote.pk})
+        url = f"{detail}prorrogar/"
+        new_deadline = timezone.localtime(quote.closes_at) + timedelta(days=1)
+        data = {"closes_at": new_deadline.strftime("%Y-%m-%dT%H:%M")}
+
+        self.select_organization(self.other_institution)
+        self.assertEqual(self.client.post(url, data).status_code, 404)
+        self.select_organization(self.institution)
+        self.membership.role = OrganizationMembership.Role.MEMBER
+        self.membership.save(update_fields=["role"])
+        self.assertEqual(self.client.post(url, data).status_code, 403)
+        self.membership.role = OrganizationMembership.Role.REQUESTER
+        self.membership.save(update_fields=["role"])
+        self.assertEqual(self.client.get(url).status_code, 200)
+
+        for invalid_deadline in (
+            timezone.localtime(quote.closes_at) - timedelta(minutes=1),
+            new_deadline + timedelta(days=14),
+        ):
+            with self.subTest(deadline=invalid_deadline):
+                response = self.client.post(
+                    url, {"closes_at": invalid_deadline.strftime("%Y-%m-%dT%H:%M")}
+                )
+                self.assertTrue(response.context["form"]["closes_at"].errors)
+        quote.refresh_from_db()
+        self.assertEqual(quote.closes_at, new_deadline - timedelta(days=1))
+
+        now = timezone.now()
+        Quote.objects.filter(pk=quote.pk).update(
+            opens_at=now - timedelta(days=1), closes_at=now - timedelta(seconds=1)
+        )
+        self.assertNotContains(self.client.get(detail), url)
+        self.assertEqual(self.client.post(url, data).status_code, 404)
+        self.assertFalse(
+            AuditEvent.objects.filter(action="quote.deadline_extended").exists()
+        )
 
     def test_wizard_keeps_domain_validation_and_custom_units(self):
         for changes, expected_error in (

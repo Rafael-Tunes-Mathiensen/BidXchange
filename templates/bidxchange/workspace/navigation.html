@@ -7,6 +7,7 @@
 
   <p class="workspace-nav__label">Relacionamento</p>
   <a class="nav-link {% if active_section == 'favorites' %}is-active{% endif %}" href="{% url workspace_routes.favorites %}" {% if active_section == 'favorites' %}aria-current="page"{% endif %}>Favoritos</a>
+  {% if request.resolver_match.namespace == 'institution' and workspace_membership.role in 'OWNER REQUESTER' %}<a class="nav-link {% if active_section == 'supplier-invitation' %}is-active{% endif %}" href="{% url 'institution:supplier-invitation' %}" {% if active_section == 'supplier-invitation' %}aria-current="page"{% endif %}>Convidar fornecedor</a>{% endif %}
   <a class="nav-link {% if active_section == 'ratings' %}is-active{% endif %}" href="{% url workspace_routes.ratings %}" {% if active_section == 'ratings' %}aria-current="page"{% endif %}>Avaliações</a>
   <a class="nav-link {% if active_section == 'votes' %}is-active{% endif %}" href="{% url workspace_routes.votes %}" {% if active_section == 'votes' %}aria-current="page"{% endif %}>Votações</a>
 

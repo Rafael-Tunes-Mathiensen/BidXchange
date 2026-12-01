@@ -9,6 +9,7 @@ from .auth_views import (
     SecurePasswordResetView,
     SignupChoiceView,
     SignupView,
+    SupplierInvitationAcceptView,
     TeamInvitationAcceptView,
 )
 
@@ -21,5 +22,6 @@ __all__ = [
     "SecurePasswordResetView",
     "SignupChoiceView",
     "SignupView",
+    "SupplierInvitationAcceptView",
     "TeamInvitationAcceptView",
 ]

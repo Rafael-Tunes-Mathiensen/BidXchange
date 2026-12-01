@@ -1,0 +1,31 @@
+{% extends "bidxchange/institution/base.html" %}
+{% load ui_forms %}
+
+{% block title %}{{ page_title }} | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Fornecedores</p>
+      <h1>{{ page_title }}</h1>
+      <p>{{ page_description }}</p>
+    </div>
+  </header>
+
+  <section class="data-surface" aria-labelledby="supplier-invite-title">
+    <h2 id="supplier-invite-title" class="visually-hidden">Dados do convite</h2>
+    <form class="d-grid gap-3" method="post" novalidate>
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="field-group">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field|bootstrap_field }}
+          {% if field.help_text %}<small class="form-text mt-0" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+          <div id="{{ field.auto_id }}_error" class="field-feedback" aria-live="polite">{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+        </div>
+      {% endfor %}
+      {% for error in form.non_field_errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+      <div><button class="btn btn-primary" type="submit">Enviar convite</button></div>
+    </form>
+  </section>
+{% endblock %}

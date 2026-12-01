@@ -6,16 +6,21 @@ from uuid import UUID
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core import signing
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.views import View
+from django.views.generic.edit import FormMixin
 
 from accounts.membership import get_active_membership
 from accounts.models import Organization, OrganizationMembership
 from bidxchange.forms.proposals import ProposalForm
-from bidxchange.forms.quotes import QuoteForm, QuoteWizardForm
+from bidxchange.forms.quotes import (
+    QuoteDeadlineExtensionForm,
+    QuoteForm,
+    QuoteWizardForm,
+)
 from bidxchange.models import Quote
 from bidxchange.policies.quotes import can_create_quote, can_manage_quote
 from bidxchange.presentation import format_brl
@@ -244,6 +249,11 @@ class QuoteDetailView(WorkspaceView):
                     ("Melhor valor", format_brl(detail_state["best_amount"])),
                 ),
                 "is_institution": is_institution,
+                "can_view_history": (
+                    is_institution
+                    or current_proposal is not None
+                    or self.quote.proposals.filter(supplier=organization).exists()
+                ),
                 "can_manage_quote": bool(
                     is_institution
                     and self.membership.role
@@ -321,6 +331,48 @@ class QuoteDetailView(WorkspaceView):
             return None
 
 
+class QuoteHistoryView(WorkspaceView):
+    template_name = "bidxchange/quotes/history.html"
+    active_section = "quotes"
+    page_title = "Histórico da cotação"
+
+    def get(self, request, *args, **kwargs):
+        membership = request.workspace_membership
+        organization = membership.organization
+        try:
+            quote = quote_selector.get_quote_for_membership(
+                quote_id=kwargs["quote_id"], membership=membership
+            )
+        except Quote.DoesNotExist as exc:
+            raise Http404 from exc
+        is_institution = organization.kind == Organization.Kind.INSTITUTION
+        proposals = quote_selector.quote_history_proposals(
+            quote=quote, organization=organization
+        )
+        page_obj, page_query_prefix = paginate(request, proposals)
+        if not is_institution and not page_obj.paginator.count:
+            raise Http404
+        context = self.get_context_data(
+            quote=quote,
+            is_institution=is_institution,
+            receiving_ended=quote.closes_at <= timezone.now(),
+            page_obj=page_obj,
+            page_query_prefix=page_query_prefix,
+        )
+        if is_institution and quote.winning_proposal_id:
+            decision = quote_selector.get_recorded_quote_decision(quote)
+            context.update(
+                {
+                    "winner": quote.winning_proposal,
+                    "decision": decision,
+                    "decision_snapshot": (
+                        decision.metadata.get("decision_snapshot") if decision else None
+                    ),
+                }
+            )
+        return self.render_to_response(context)
+
+
 class QuoteUpdateView(WorkspaceView):
     template_name = "bidxchange/quotes/form.html"
     active_section = "quotes"
@@ -380,6 +432,58 @@ class QuoteUpdateView(WorkspaceView):
         return redirect(
             self.workspace_reverse("quote-detail", kwargs={"quote_id": quote.pk})
         )
+
+
+class QuoteDeadlineExtensionView(FormMixin, WorkspaceView):
+    template_name = "bidxchange/quotes/extend_deadline.html"
+    form_class = QuoteDeadlineExtensionForm
+    active_section = "quotes"
+    page_title = "Prorrogar prazo"
+
+    def dispatch(self, request, *args, **kwargs):
+        self.membership = request.workspace_membership
+        try:
+            self.quote = quote_selector.get_quote_for_membership(
+                quote_id=kwargs["quote_id"], membership=self.membership
+            )
+        except Quote.DoesNotExist as exc:
+            raise Http404 from exc
+        if not can_manage_quote(self.membership, self.quote):
+            raise PermissionDenied
+        if not self.quote.is_accepting_proposals:
+            raise Http404
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            quote=self.quote, quote_detail_url=self.get_success_url(), **kwargs
+        )
+
+    def get_success_url(self):
+        return self.workspace_reverse(
+            "quote-detail", kwargs={"quote_id": self.quote.pk}
+        )
+
+    def post(self, request, *args, **kwargs):
+        form = self.get_form()
+        if not form.is_valid():
+            return self.form_invalid(form)
+        try:
+            quote_service.extend_quote_deadline(
+                quote_id=self.quote.pk,
+                institution=self.membership.organization,
+                actor=request.user,
+                closes_at=form.cleaned_data["closes_at"],
+                ip_address=request.META.get("REMOTE_ADDR") or None,
+            )
+        except Quote.DoesNotExist as exc:
+            raise Http404 from exc
+        except ValidationError as exc:
+            self.quote.refresh_from_db()
+            form.add_error("closes_at", exc)
+            return self.form_invalid(form)
+        messages.success(request, "Prazo de recebimento prorrogado.")
+        return self.form_valid(form)
 
 
 class QuoteCloseView(LoginRequiredMixin, View):

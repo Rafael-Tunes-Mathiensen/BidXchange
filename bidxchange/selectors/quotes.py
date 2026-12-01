@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from accounts.models import Organization
 from bidxchange.models import (
+    AuditEvent,
     FavoriteSupplier,
     InternalPoll,
     PollOption,
@@ -117,6 +118,27 @@ def get_quote_detail_state(*, quote, organization):
             None,
         ),
     }
+
+
+def quote_history_proposals(*, quote, organization):
+    proposals = quote.proposals.all()
+    if organization.kind == Organization.Kind.SUPPLIER:
+        proposals = proposals.filter(supplier=organization)
+    return proposals.select_related("supplier").order_by("-created_at", "-pk")
+
+
+def get_recorded_quote_decision(quote):
+    if not quote.winning_proposal_id:
+        return None
+    return (
+        AuditEvent.objects.filter(
+            action="proposal.selected",
+            target_type="proposals.Proposal",
+            target_id=str(quote.winning_proposal_id),
+        )
+        .select_related("actor")
+        .first()
+    )
 
 
 def get_editable_draft_quote(*, quote_id, institution):
