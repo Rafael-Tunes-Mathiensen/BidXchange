@@ -1,0 +1,48 @@
+{% extends "bidxchange/core/workspace_base.html" %}
+
+{% block title %}{{ page_title }} | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Administração</p>
+      <h1>{{ page_title }}</h1>
+      <p>{{ page_description }}</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'core:admin-reports' %}">Voltar aos relatórios</a>
+  </header>
+
+  <form class="form-surface mb-3" method="get" aria-label="Filtrar histórico de relatórios">
+    <label class="form-label" for="report-subject">Assunto</label>
+    <select id="report-subject" class="form-select" name="assunto">
+      <option value="">Todos</option>
+      {% for value, label in report_subjects %}
+        <option value="{{ value }}"{% if value == report_subject %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-primary mt-3" type="submit">Filtrar histórico</button>
+  </form>
+
+  <section class="data-surface" aria-labelledby="saved-reports-heading">
+    <h2 id="saved-reports-heading" class="h3 p-3 mb-0">Relatórios salvos</h2>
+    {% if page_obj %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-stack">
+          <thead><tr><th scope="col">Assunto</th><th scope="col">Data da geração</th><th scope="col"><span class="visually-hidden">Ação</span></th></tr></thead>
+          <tbody>
+            {% for report in page_obj %}
+              <tr>
+                <th class="table-stack__title" scope="row">{{ report.subject_label }}</th>
+                <td>{{ report.generated_at|date:"d/m/Y, H:i:s" }}</td>
+                <td class="table-stack__action"><a class="btn btn-outline-secondary btn-sm" href="{% url 'core:admin-report-detail' report.pk %}" aria-label="Abrir relatório de {{ report.subject_label }} gerado em {{ report.generated_at|date:'d/m/Y, H:i:s' }}">Abrir relatório</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="p-3 mb-0">{% if report_subject %}Nenhum relatório salvo para este assunto.{% else %}Nenhum relatório foi salvo no histórico.{% endif %}</p>
+    {% endif %}
+  </section>
+  {% include "bidxchange/workspace/pagination.html" %}
+{% endblock %}

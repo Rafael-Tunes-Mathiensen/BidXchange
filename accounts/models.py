@@ -8,6 +8,7 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
+from django.utils.crypto import salted_hmac
 
 from accounts.address import BRAZIL_STATES
 from bidxchange.models.base import UUIDTimeStampedModel
@@ -73,6 +74,9 @@ class User(AbstractUser):
         blank=True,
         null=True,
     )
+    access_revoked_at = models.DateTimeField(
+        "acesso revogado em", blank=True, null=True, editable=False
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["full_name"]
@@ -93,6 +97,25 @@ class User(AbstractUser):
 
     def get_short_name(self) -> str:
         return self.get_full_name().split(maxsplit=1)[0]
+
+    @property
+    def is_registration_pending(self) -> bool:
+        return (
+            not self.is_active
+            and self.email_verified_at is None
+            and self.access_revoked_at is None
+        )
+
+    def _get_session_auth_hash(self, secret=None):
+        base_hash = super()._get_session_auth_hash(secret=secret)
+        if self.access_revoked_at is None:
+            return base_hash
+        return salted_hmac(
+            "accounts.User.access_revoked_at",
+            f"{base_hash}:{self.access_revoked_at.isoformat()}",
+            secret=secret,
+            algorithm="sha256",
+        ).hexdigest()
 
     def __str__(self) -> str:
         return self.get_full_name() or self.email

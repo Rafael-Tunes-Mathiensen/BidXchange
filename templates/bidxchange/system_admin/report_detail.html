@@ -1,0 +1,25 @@
+{% extends "bidxchange/core/workspace_base.html" %}
+
+{% block title %}{{ page_title }} | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Administração</p>
+      <h1>{{ page_title }}</h1>
+      <p>Gerado em {{ report.generated_at|date:"d/m/Y, H:i:s" }}.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'core:admin-report-history' %}">Voltar ao histórico</a>
+  </header>
+
+  <section class="detail-section mb-3" aria-labelledby="saved-filters-heading">
+    <h2 id="saved-filters-heading">Filtros salvos</h2>
+    <dl class="detail-facts mb-0">
+      <div><dt>Criado a partir de</dt><dd>{{ report.period_start|date:"d/m/Y"|default:"Sem data inicial" }}</dd></div>
+      <div><dt>Criado até</dt><dd>{{ report.period_end|date:"d/m/Y"|default:"Sem data final" }}</dd></div>
+      <div><dt>Situação na geração</dt><dd>{{ report.status_label }}</dd></div>
+    </dl>
+  </section>
+
+  {% include "bidxchange/system_admin/report_result.html" with report_label=report.subject_label report_total=report.total report_counts=report.counts %}
+{% endblock %}

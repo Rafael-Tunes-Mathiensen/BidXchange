@@ -57,31 +57,19 @@ def send_supplier_invitation(
     raw_token = new_token()
     normalized_email = email.strip().lower()
     with transaction.atomic():
-        invitation = (
-            SupplierInvitation.objects.select_for_update()
-            .filter(
-                organization=organization,
-                email__iexact=normalized_email,
-                accepted_at__isnull=True,
-            )
-            .first()
+        invitation, created = SupplierInvitation.objects.update_or_create(
+            organization=organization,
+            email__iexact=normalized_email,
+            accepted_at__isnull=True,
+            defaults={
+                "email": normalized_email,
+                "invited_by": invited_by,
+                "token_hash": digest_token(raw_token),
+                "expires_at": now
+                + timedelta(seconds=settings.SUPPLIER_INVITATION_TIMEOUT),
+                "sent_at": now,
+            },
         )
-        values = {
-            "email": normalized_email,
-            "invited_by": invited_by,
-            "token_hash": digest_token(raw_token),
-            "expires_at": now + timedelta(seconds=settings.SUPPLIER_INVITATION_TIMEOUT),
-            "sent_at": now,
-        }
-        resent = invitation is not None
-        if invitation:
-            for field, value in values.items():
-                setattr(invitation, field, value)
-            invitation.save(update_fields=[*values, "updated_at"])
-        else:
-            invitation = SupplierInvitation.objects.create(
-                organization=organization, **values
-            )
 
         invitation_url = _absolute_url(
             site_origin,
@@ -101,7 +89,7 @@ def send_supplier_invitation(
         record_audit(
             actor=invited_by,
             action=(
-                "supplier.invitation_resent" if resent else "supplier.invitation_sent"
+                "supplier.invitation_sent" if created else "supplier.invitation_resent"
             ),
             target_type="accounts.SupplierInvitation",
             target_id=invitation.pk,

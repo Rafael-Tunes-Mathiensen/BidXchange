@@ -1,9 +1,14 @@
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from threading import Barrier
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.test import TestCase, override_settings
+from django.db import connections
+from django.db.models import QuerySet
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -13,6 +18,7 @@ from accounts.models import (
     OrganizationMembership,
     SupplierInvitation,
 )
+from accounts.services.supplier_invitations import send_supplier_invitation
 from accounts.services.tokens import digest_token
 from accounts.tests import test_signup
 from accounts.tests.mixins import ImmediateEmailDeliveryMixin
@@ -219,3 +225,58 @@ class SupplierInvitationTests(ImmediateEmailDeliveryMixin, TestCase):
 
         self.assertNotIn("email", signup.context["form"].initial)
         self.assertIsNone(signup.context["supplier_invitation"])
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.dummy.EmailBackend")
+class ConcurrentSupplierInvitationTests(TransactionTestCase):
+    def test_concurrent_first_sends_share_the_pending_invitation(self):
+        organization = Organization.objects.create(
+            kind=Organization.Kind.INSTITUTION,
+            legal_name="Escola Convites",
+            cnpj="12345678000190",
+            email="escola@example.test",
+        )
+        actor = get_user_model().objects.create_user(email="owner@example.test")
+        barrier = Barrier(2)
+        create = QuerySet.create
+
+        def create_after_both_reads(queryset, **kwargs):
+            if queryset.model is SupplierInvitation:
+                barrier.wait(timeout=15)
+            return create(queryset, **kwargs)
+
+        def send(email):
+            try:
+                return send_supplier_invitation(
+                    site_origin="https://example.test",
+                    organization=organization,
+                    email=email,
+                    invited_by=actor,
+                )
+            finally:
+                connections.close_all()
+
+        with (
+            patch.object(QuerySet, "create", create_after_both_reads),
+            ThreadPoolExecutor(max_workers=2) as workers,
+        ):
+            invitations = list(
+                workers.map(
+                    send, ["Fornecedor@example.test", "fornecedor@example.test"]
+                )
+            )
+
+        invitation = SupplierInvitation.objects.get()
+        self.assertEqual(invitation.email, "fornecedor@example.test")
+        self.assertEqual(
+            [item.pk for item in invitations], [invitation.pk, invitation.pk]
+        )
+        self.assertEqual(
+            EmailOutbox.objects.filter(recipient=invitation.email).count(), 2
+        )
+        self.assertCountEqual(
+            AuditEvent.objects.filter(target_id=str(invitation.pk)).values_list(
+                "action", flat=True
+            ),
+            ["supplier.invitation_sent", "supplier.invitation_resent"],
+        )
