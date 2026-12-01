@@ -40,6 +40,7 @@ from bidxchange.views.quotes import (
     QuoteListView,
     QuoteUpdateView,
 )
+from bidxchange.views.supplier_invitations import SupplierInvitationView
 from bidxchange.views.team import TeamView
 
 app_name = "institution"
@@ -168,6 +169,11 @@ urlpatterns = [
         "fornecedores/favoritos/<uuid:supplier_id>/remover/",
         protected(FavoriteRemoveView.as_view()),
         name="favorite-remove",
+    ),
+    path(
+        "fornecedores/convidar/",
+        protected(SupplierInvitationView.as_view()),
+        name="supplier-invitation",
     ),
     path(
         "fornecedores/avaliacoes/",

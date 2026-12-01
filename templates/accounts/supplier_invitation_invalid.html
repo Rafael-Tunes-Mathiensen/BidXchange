@@ -1,0 +1,27 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Convite de fornecedor | BidXchange{% endblock %}
+
+{% block content %}
+  <section class="auth-layout" aria-labelledby="supplier-invitation-title">
+    <div class="auth-copy">
+      <p class="eyebrow">Convite indisponível</p>
+      {% if invitation_status == "expired" %}
+        <h1 id="supplier-invitation-title">Este convite expirou.</h1>
+        <p>Peça à instituição que envie um novo convite.</p>
+      {% elif invitation_status == "used" %}
+        <h1 id="supplier-invitation-title">Este convite já foi utilizado.</h1>
+        <p>Se você já concluiu o cadastro, entre com sua conta.</p>
+      {% else %}
+        <h1 id="supplier-invitation-title">Este link de convite é inválido.</h1>
+        <p>Confira se o endereço foi copiado por completo ou peça um novo convite.</p>
+      {% endif %}
+    </div>
+    <div class="auth-panel">
+      <h2>Como continuar?</h2>
+      <p>Você também pode criar o cadastro de fornecedor sem convite.</p>
+      <a class="btn btn-primary w-100" href="{% url 'accounts:login' %}">Ir para o login</a>
+      <a class="btn btn-link w-100" href="{% url 'accounts:signup-supplier' %}">Cadastrar fornecedor</a>
+    </div>
+  </section>
+{% endblock %}

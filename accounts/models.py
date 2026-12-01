@@ -319,6 +319,49 @@ class TeamInvitation(UUIDTimeStampedModel):
         return f"Convite para {self.email} - {self.organization}"
 
 
+class SupplierInvitation(UUIDTimeStampedModel):
+    """Convite de uma instituição para um fornecedor se cadastrar."""
+
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="supplier_invitations",
+    )
+    email = models.EmailField(max_length=ACCOUNT_EMAIL_MAX_LENGTH)
+    invited_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        related_name="supplier_invitations_sent",
+        blank=True,
+        null=True,
+    )
+    accepted_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        related_name="supplier_invitations_accepted",
+        blank=True,
+        null=True,
+    )
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    expires_at = models.DateTimeField()
+    sent_at = models.DateTimeField()
+    accepted_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "email"],
+                condition=models.Q(accepted_at__isnull=True),
+                name="accounts_one_pending_supplier_invite_per_org_email",
+            )
+        ]
+        indexes = [models.Index(fields=["email", "expires_at"])]
+
+    def __str__(self) -> str:
+        return f"Convite de fornecedor para {self.email} - {self.organization}"
+
+
 class EmailOutbox(UUIDTimeStampedModel):
     """Mensagem transacional gravada com a operação e entregue por retentativas."""
 

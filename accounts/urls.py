@@ -14,6 +14,7 @@ from .views import (
     SecurePasswordResetView,
     SignupChoiceView,
     SignupView,
+    SupplierInvitationAcceptView,
     TeamInvitationAcceptView,
 )
 
@@ -61,6 +62,11 @@ urlpatterns = [
         "confirmar-email-organizacao/<str:token>/",
         OrganizationEmailConfirmationView.as_view(),
         name="organization-email-confirm",
+    ),
+    path(
+        "convites/fornecedor/<str:token>/",
+        SupplierInvitationAcceptView.as_view(),
+        name="supplier-invitation-accept",
     ),
     path(
         "convites/<str:token>/",

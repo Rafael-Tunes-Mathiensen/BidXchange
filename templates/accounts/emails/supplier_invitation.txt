@@ -1,0 +1,8 @@
+Você recebeu um convite para o BidXchange.
+
+{{ invited_by.get_full_name|default:invited_by.email }}, de {{ organization }}, convidou sua empresa a se cadastrar como fornecedora no BidXchange.
+
+Crie o cadastro do fornecedor:
+{{ invitation_url }}
+
+O link expira em {{ invitation.expires_at|timeuntil }} e só pode ser usado uma vez.
