@@ -510,6 +510,12 @@
   }
 }
 
+.report-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: 1rem;
+}
+
 .support-filters {
   display: flex;
   flex-wrap: wrap;

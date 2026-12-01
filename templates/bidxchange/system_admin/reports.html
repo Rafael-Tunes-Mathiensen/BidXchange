@@ -1,0 +1,67 @@
+{% extends "bidxchange/core/workspace_base.html" %}
+
+{% block title %}{{ page_title }} | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Administração</p>
+      <h1>{{ page_title }}</h1>
+      <p>{{ page_description }}</p>
+    </div>
+  </header>
+
+  <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Assuntos dos relatórios">
+    <a class="btn {% if report_form %}btn-outline-secondary{% else %}btn-primary{% endif %}" href="{% url 'core:admin-reports' %}"{% if not report_form %} aria-current="page"{% endif %}>Visão geral</a>
+    {% for value, label in report_subjects %}
+      <a class="btn {% if value == report_subject %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?assunto={{ value }}"{% if value == report_subject %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if not report_form %}
+    <section class="data-surface" aria-labelledby="indicator-heading">
+      <h2 id="indicator-heading" class="h3 p-3 mb-0">Indicadores atuais</h2>
+      <table class="table mb-0">
+        <thead><tr><th scope="col">Indicador</th><th scope="col">Valor</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr><th scope="row">{{ row.cells.0 }}</th><td>{{ row.cells.1 }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  {% elif report_label %}
+    <form class="form-surface mb-3" method="get" aria-label="Filtros do relatório">
+      {{ report_form.assunto }}
+      <div class="report-filters">
+        {% for field in report_form.visible_fields %}
+          {% include "bidxchange/workspace/form_field.html" with field=field %}
+        {% endfor %}
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <button class="btn btn-primary" type="submit">Gerar relatório</button>
+        <a class="btn btn-outline-secondary" href="?assunto={{ report_subject }}">Limpar filtros</a>
+      </div>
+    </form>
+
+    {% if report_counts %}
+      <section class="data-surface" aria-labelledby="report-heading">
+        <div class="p-3">
+          <h2 id="report-heading" class="h3">{{ report_label }}</h2>
+          <p class="mb-0"><strong>{{ report_total }}</strong> registro{{ report_total|pluralize }}</p>
+          {% if not report_total %}<p class="mb-0">Nenhum registro corresponde aos filtros selecionados.</p>{% endif %}
+        </div>
+        <table class="table mb-0">
+          <thead><tr><th scope="col">Situação</th><th scope="col">Quantidade</th></tr></thead>
+          <tbody>
+            {% for label, count in report_counts %}
+              <tr><th scope="row">{{ label }}</th><td>{{ count }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+    {% endif %}
+  {% else %}
+    <p class="alert alert-danger" role="alert">Selecione um dos assuntos disponíveis para gerar o relatório.</p>
+  {% endif %}
+{% endblock %}
