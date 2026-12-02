@@ -2,6 +2,28 @@
 
 ## Não publicado
 
+## 3.0.0 — 2026-12-02
+
+- Encerra automaticamente, como "Encerrada sem escolha", as cotações abertas
+  cujo prazo terminou há mais de `QUOTE_DECISION_WINDOW_DAYS` dias (padrão: 30),
+  com tarefa agendada diária, comando `close_expired_quotes`, auditoria e aviso
+  à instituição e aos fornecedores.
+- Permite anexar um arquivo opcional (PDF, PNG, JPG ou TXT de até 2 MB) aos
+  chamados de suporte, validado pelo conteúdo e disponível apenas ao
+  solicitante e à equipe BidXchange.
+- Apresenta ao fornecedor as avaliações recebidas, com nota média, total e
+  comentários das instituições (RF17).
+- Adiciona à administração a consulta de usuários e organizações, com filtros,
+  vínculos e histórico de ações registrado em auditoria.
+
+### Atualização
+
+A atualização desde a 2.5.0 aplica a migration `bidxchange` 0011. Confira o
+backup do PostgreSQL e siga o [guia de implantação](docs/VERCEL_DEPLOY.md) para
+aplicar as migrations com `migrate_release`. Opcionalmente, defina
+`QUOTE_DECISION_WINDOW_DAYS`; o novo cron `/api/cron/close-expired-quotes/` usa
+o `CRON_SECRET` já configurado.
+
 ## 2.5.0 — 2026-12-01
 
 - Permite que a equipe administrativa ative e suspenda contas. A suspensão
