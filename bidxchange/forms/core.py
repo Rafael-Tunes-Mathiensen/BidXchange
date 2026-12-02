@@ -52,8 +52,61 @@ class AccountStatusForm(forms.Form):
     )
 
 
+SUPPORT_ATTACHMENT_MAX_SIZE = 2 * 1024 * 1024
+# Extensão -> (tipo servido no download, assinaturas aceitas no início do arquivo).
+SUPPORT_ATTACHMENT_TYPES = {
+    "pdf": ("application/pdf", (b"%PDF-",)),
+    "png": ("image/png", (b"\x89PNG\r\n\x1a\n",)),
+    "jpg": ("image/jpeg", (b"\xff\xd8\xff",)),
+    "jpeg": ("image/jpeg", (b"\xff\xd8\xff",)),
+    "txt": ("text/plain", ()),
+}
+SUPPORT_ATTACHMENT_HELP = "Opcional. PDF, PNG, JPG ou TXT de até 2 MB."
+
+
+def validate_support_attachment(upload) -> dict:
+    """Valide o anexo pelo nome, tamanho e conteúdo; devolva os dados a salvar."""
+
+    name = (upload.name or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
+    extension = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if extension not in SUPPORT_ATTACHMENT_TYPES:
+        raise forms.ValidationError(
+            "Tipo de arquivo não aceito. Envie PDF, PNG, JPG ou TXT."
+        )
+    if upload.size > SUPPORT_ATTACHMENT_MAX_SIZE:
+        raise forms.ValidationError("O anexo deve ter no máximo 2 MB.")
+    content = b"".join(upload.chunks())
+    if not content:
+        raise forms.ValidationError("O anexo está vazio.")
+    content_type, signatures = SUPPORT_ATTACHMENT_TYPES[extension]
+    if signatures and not content.startswith(signatures):
+        raise forms.ValidationError(
+            "O conteúdo do arquivo não corresponde à extensão informada."
+        )
+    if extension == "txt":
+        try:
+            content.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise forms.ValidationError(
+                "O arquivo de texto deve estar codificado em UTF-8."
+            ) from exc
+    return {
+        "file_name": name[:150],
+        "content_type": content_type,
+        "size": len(content),
+        "content": content,
+    }
+
+
 class SupportRequestForm(forms.ModelForm):
     """Chamado de suporte; fornecedores também podem pedir uma nova categoria."""
+
+    attachment = forms.FileField(
+        label="Anexo",
+        required=False,
+        help_text=SUPPORT_ATTACHMENT_HELP,
+        widget=forms.FileInput(attrs={"accept": ".pdf,.png,.jpg,.jpeg,.txt"}),
+    )
 
     class Meta:
         model = SupportRequest
@@ -99,6 +152,10 @@ class SupportRequestForm(forms.ModelForm):
         self.fields["subject"].required = False
         self.fields["description"].required = False
 
+    def clean_attachment(self):
+        upload = self.cleaned_data.get("attachment")
+        return validate_support_attachment(upload) if upload else None
+
     def clean(self):
         cleaned_data = super().clean()
         kind = cleaned_data.get("kind") or SupportRequest.Kind.GENERAL
@@ -131,6 +188,14 @@ class SupportRequestForm(forms.ModelForm):
             for name in ("subject", "description"):
                 if not cleaned_data.get(name) and name not in self.errors:
                     self.add_error(name, "Este campo é obrigatório.")
+        if not self.allow_category_request:
+            # Campos removidos do formulário não podem voltar ao construct_instance.
+            for name in (
+                "kind",
+                "requested_category_name",
+                "requested_category_products",
+            ):
+                cleaned_data.pop(name, None)
         return cleaned_data
 
 
