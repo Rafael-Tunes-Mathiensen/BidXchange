@@ -23,6 +23,10 @@
 - Alinha os botões de ação no cabeçalho das telas de detalhe da cotação e da
   proposta: no computador, ficam em uma única linha com a mesma altura; no
   celular, em duas colunas, com o botão restante ocupando a largura toda.
+- Adiciona o comando `seed_demo_data`, que cria fornecedores fictícios e um
+  cenário de demonstração (cotação concluída com chat e avaliação, cotação
+  aberta com propostas e rascunho) para uma instituição existente. O build da
+  Vercel o executa somente quando `DEMO_SEED_INSTITUTION_EMAIL` está definida.
 
 ### Atualização
 
