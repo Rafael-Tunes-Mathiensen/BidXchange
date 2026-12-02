@@ -6,6 +6,7 @@
   <a class="nav-link {% if active_section == 'chat' %}is-active{% endif %}" href="{% url workspace_routes.chat_inbox %}" {% if active_section == 'chat' %}aria-current="page"{% endif %}>Mensagens</a>
 
   <p class="workspace-nav__label">Fornecedor</p>
+  <a class="nav-link {% if active_section == 'ratings' %}is-active{% endif %}" href="{% url workspace_routes.ratings %}" {% if active_section == 'ratings' %}aria-current="page"{% endif %}>Avaliações recebidas</a>
   <a class="nav-link {% if active_section == 'team' %}is-active{% endif %}" href="{% url workspace_routes.team %}" {% if active_section == 'team' %}aria-current="page"{% endif %}>Equipe e acessos</a>
   <a class="nav-link {% if active_section == 'support' %}is-active{% endif %}" href="{% url workspace_routes.support %}" {% if active_section == 'support' %}aria-current="page"{% endif %}>Suporte</a>
 </nav>

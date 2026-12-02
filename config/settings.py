@@ -375,3 +375,6 @@ if IS_DEPLOYMENT:
     SECURE_HSTS_PRELOAD = env_bool("DJANGO_HSTS_PRELOAD", True)
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# Dias após o prazo da cotação para a instituição decidir antes do encerramento.
+QUOTE_DECISION_WINDOW_DAYS = env_int("QUOTE_DECISION_WINDOW_DAYS", 30)
