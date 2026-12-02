@@ -4,7 +4,6 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase
 
 from accounts.models import Organization, OrganizationMembership
@@ -42,14 +41,18 @@ class SeedDemoDataCommandTests(TestCase):
             role=OrganizationMembership.Role.OWNER,
         )
 
-    def run_command(self, email="instituicao@example.com"):
+    def run_command(self, email="instituicao@example.com", **options):
+        stderr = StringIO()
         call_command(
             "seed_demo_data",
             institution_email=email,
             supplier_email_pattern=PATTERN,
             supplier_password=PASSWORD,
             stdout=StringIO(),
+            stderr=stderr,
+            **options,
         )
+        return stderr.getvalue()
 
     def test_creates_coherent_scenario_once(self):
         self.run_command()
@@ -82,15 +85,60 @@ class SeedDemoDataCommandTests(TestCase):
             self.assertIsNotNone(supplier_user.email_verified_at)
             self.assertTrue(supplier_user.check_password(PASSWORD))
 
-    def test_rejects_unknown_institution_user(self):
-        with self.assertRaises(CommandError):
-            self.run_command(email="ninguem@example.com")
+    def test_skips_and_describes_unknown_institution_user(self):
+        output = self.run_command(email="ninguem@example.com")
+        self.assertIn("ninguem@example.com: conta inexistente.", output)
         self.assertFalse(Quote.objects.exists())
+        self.assertFalse(get_user_model().objects.filter(email__startswith="demo+"))
 
-    def test_rejects_supplier_user_as_institution(self):
+    def test_skips_and_describes_supplier_user_as_institution(self):
         self.run_command()
-        with self.assertRaises(CommandError):
-            self.run_command(email="demo+fornecedor1@example.com")
+        output = self.run_command(email="demo+fornecedor1@example.com")
+        self.assertIn("nenhum vínculo ativo do tipo instituição de ensino", output)
+        self.assertIn("TecnoSul Informática (Fornecedor", output)
+        self.assertEqual(Quote.objects.count(), 3)
+
+    def test_existing_supplier_wins_closed_quote_and_bids_on_open_one(self):
+        supplier_user = get_user_model().objects.create_user(
+            email="fornecedor@example.com",
+            password="Senha@12345",
+            full_name="Matheus Fornecedor",
+        )
+        supplier = Organization.objects.create(
+            kind=Organization.Kind.SUPPLIER,
+            legal_name="Fornecedor Real Ltda.",
+            cnpj="11444777000161",
+            email="fornecedor@example.com",
+            phone="+5511988887777",
+            address="Rua B, 2",
+        )
+        OrganizationMembership.objects.create(
+            organization=supplier,
+            user=supplier_user,
+            role=OrganizationMembership.Role.OWNER,
+        )
+
+        self.run_command(winner_supplier_email="fornecedor@example.com")
+
+        closed = Quote.objects.get(title=CLOSED_QUOTE_TITLE)
+        self.assertEqual(closed.winning_proposal.supplier, supplier)
+        self.assertEqual(
+            closed.proposals.filter(status=Proposal.Status.REJECTED).count(), 2
+        )
+        messages = Message.objects.filter(
+            conversation=closed.winning_proposal.conversation
+        )
+        self.assertTrue(messages.filter(sender=supplier_user).exists())
+        self.assertTrue(messages.first().content.startswith("Olá, Matheus!"))
+        self.assertEqual(SupplierReview.objects.get(quote=closed).supplier, supplier)
+        open_quote = Quote.objects.get(title=OPEN_QUOTE_TITLE)
+        self.assertEqual(open_quote.proposals.count(), 3)
+        self.assertTrue(supplier_user.check_password("Senha@12345"))
+
+    def test_skips_when_winner_is_not_a_supplier(self):
+        output = self.run_command(winner_supplier_email="instituicao@example.com")
+        self.assertIn("nenhum vínculo ativo do tipo fornecedor", output)
+        self.assertFalse(Quote.objects.exists())
 
     def test_cnpj_check_digits(self):
         self.assertEqual(cnpj_with_check_digits("112223330001"), "11222333000181")
