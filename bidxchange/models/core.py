@@ -121,6 +121,30 @@ class SupportRequest(UUIDTimeStampedModel):
         return self.subject
 
 
+class SupportRequestAttachment(UUIDTimeStampedModel):
+    """Arquivo opcional de um chamado, guardado no banco e servido com permissão.
+
+    O conteúdo fica fora de ``MEDIA_ROOT`` para não depender de armazenamento
+    público nem de disco persistente no deploy.
+    """
+
+    support_request = models.OneToOneField(
+        SupportRequest,
+        on_delete=models.CASCADE,
+        related_name="attachment",
+    )
+    file_name = models.CharField(max_length=150)
+    content_type = models.CharField(max_length=100)
+    size = models.PositiveIntegerField()
+    content = models.BinaryField()
+
+    class Meta:
+        db_table = "core_supportrequestattachment"
+
+    def __str__(self) -> str:
+        return self.file_name
+
+
 class AuditEvent(models.Model):
     """Registro imutável das ações relevantes para rastreabilidade."""
 
