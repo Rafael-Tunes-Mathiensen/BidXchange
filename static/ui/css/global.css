@@ -171,6 +171,11 @@ h3 {
   box-shadow: none;
 }
 
+.form-surface--compact {
+  width: 100%;
+  max-width: 44rem;
+}
+
 .data-surface {
   border: 1px solid var(--border);
   border-radius: 0;
