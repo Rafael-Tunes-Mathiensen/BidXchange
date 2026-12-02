@@ -1,0 +1,99 @@
+{% extends "bidxchange/core/workspace_base.html" %}
+
+{% block title %}{{ page_title }} | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <header class="page-heading"><div><p class="eyebrow">Administração</p><h1>{{ page_title }}</h1><p>{{ page_description }}</p></div></header>
+
+  <form class="support-filters directory-filters" method="get" role="search" aria-label="Buscar usuários e organizações">
+    <div class="directory-filters__query">
+      <label class="form-label" for="directory-query">Buscar</label>
+      <input class="form-control" type="search" id="directory-query" name="q" value="{{ query }}" maxlength="150" placeholder="Nome, e-mail, razão social ou CNPJ">
+    </div>
+    <div>
+      <label class="form-label" for="directory-scope">Mostrar</label>
+      <select class="form-select" id="directory-scope" name="escopo">
+        {% for value, label in scope_choices %}<option value="{{ value }}" {% if scope == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="directory-status">Situação da conta</label>
+      <select class="form-select" id="directory-status" name="situacao">
+        <option value="">Todas</option>
+        {% for value, label in status_choices %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="directory-kind">Tipo de organização</label>
+      <select class="form-select" id="directory-kind" name="tipo">
+        <option value="">Todos</option>
+        {% for value, label in kind_choices %}<option value="{{ value }}" {% if kind_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="directory-active">Situação da organização</label>
+      <select class="form-select" id="directory-active" name="ativa">
+        <option value="">Todas</option>
+        <option value="1" {% if active_filter == "1" %}selected{% endif %}>Ativa</option>
+        <option value="0" {% if active_filter == "0" %}selected{% endif %}>Inativa</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Buscar</button>
+  </form>
+
+  {% if users_page is not None %}
+    <section class="data-surface mb-3" aria-labelledby="directory-users-heading">
+      <h2 id="directory-users-heading" class="h3 p-3 mb-0">Usuários <span class="form-text">({{ users_page.paginator.count }})</span></h2>
+      {% if users_page.object_list %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 table-stack">
+            <thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Organizações</th><th scope="col">Cadastro</th><th scope="col">Situação</th><th scope="col"><span class="visually-hidden">Ação</span></th></tr></thead>
+            <tbody>
+              {% for account in users_page.object_list %}
+                <tr>
+                  <th class="table-stack__title" scope="row">{{ account.full_name|default:"Sem nome" }}</th>
+                  <td>{{ account.email }}</td>
+                  <td>{{ account.organization_count }} organizaç{{ account.organization_count|pluralize:"ão,ões" }}</td>
+                  <td>Desde {{ account.date_joined|date:"d/m/Y" }}</td>
+                  <td class="table-stack__status"><span class="badge status-badge--{{ account.status_tone }}">{{ account.status_label }}</span></td>
+                  <td class="table-stack__action"><a class="btn btn-outline-secondary btn-sm" href="{% url 'core:admin-directory-user' account.pk %}" aria-label="Consultar {{ account.email }}">Consultar</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "bidxchange/system_admin/directory_pager.html" with pager=users_page pager_param="pagina_usuarios" pager_prefix=users_query pager_label="usuários" %}
+      {% else %}
+        <p class="p-3 mb-0">Nenhum usuário encontrado com esses filtros.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if organizations_page is not None %}
+    <section class="data-surface" aria-labelledby="directory-organizations-heading">
+      <h2 id="directory-organizations-heading" class="h3 p-3 mb-0">Organizações <span class="form-text">({{ organizations_page.paginator.count }})</span></h2>
+      {% if organizations_page.object_list %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 table-stack">
+            <thead><tr><th scope="col">Razão social</th><th scope="col">Tipo</th><th scope="col">CNPJ</th><th scope="col">Membros</th><th scope="col">Situação</th><th scope="col"><span class="visually-hidden">Ação</span></th></tr></thead>
+            <tbody>
+              {% for organization in organizations_page.object_list %}
+                <tr>
+                  <th class="table-stack__title" scope="row">{{ organization.legal_name }}</th>
+                  <td>{{ organization.get_kind_display }}</td>
+                  <td>CNPJ {{ organization.cnpj }}</td>
+                  <td>{{ organization.member_count }} membro{{ organization.member_count|pluralize }}</td>
+                  <td class="table-stack__status">{% if organization.is_active %}<span class="badge status-badge--success">Ativa</span>{% else %}<span class="badge status-badge--danger">Inativa</span>{% endif %}</td>
+                  <td class="table-stack__action"><a class="btn btn-outline-secondary btn-sm" href="{% url 'core:admin-directory-organization' organization.pk %}" aria-label="Consultar {{ organization.legal_name }}">Consultar</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "bidxchange/system_admin/directory_pager.html" with pager=organizations_page pager_param="pagina_organizacoes" pager_prefix=organizations_query pager_label="organizações" %}
+      {% else %}
+        <p class="p-3 mb-0">Nenhuma organização encontrada com esses filtros.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

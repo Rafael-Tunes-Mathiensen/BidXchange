@@ -1,0 +1,7 @@
+{% if pager.paginator.num_pages > 1 %}
+  <nav class="d-flex gap-2 align-items-center justify-content-center p-3" aria-label="Páginas de {{ pager_label }}">
+    {% if pager.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?{{ pager_prefix }}{{ pager_param }}={{ pager.previous_page_number }}" rel="prev">Anterior</a>{% endif %}
+    <span class="form-text mt-0">Página {{ pager.number }} de {{ pager.paginator.num_pages }}</span>
+    {% if pager.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?{{ pager_prefix }}{{ pager_param }}={{ pager.next_page_number }}" rel="next">Próxima</a>{% endif %}
+  </nav>
+{% endif %}
