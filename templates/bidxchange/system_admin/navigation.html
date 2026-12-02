@@ -3,6 +3,7 @@
   <a class="nav-link {% if active_section == 'support-admin' %}is-active{% endif %}" href="{% url 'core:admin-support' %}" {% if active_section == 'support-admin' %}aria-current="page"{% endif %}>Chamados</a>
   <a class="nav-link {% if active_section == 'reports' %}is-active{% endif %}" href="{% url 'core:admin-reports' %}" {% if active_section == 'reports' %}aria-current="page"{% endif %}>Relatórios</a>
   {% if perms.accounts.change_user %}
+    <a class="nav-link {% if active_section == 'directory' %}is-active{% endif %}" href="{% url 'core:admin-directory' %}" {% if active_section == 'directory' %}aria-current="page"{% endif %}>Usuários e organizações</a>
     <a class="nav-link {% if active_section == 'accounts' %}is-active{% endif %}" href="{% url 'core:admin-accounts' %}" {% if active_section == 'accounts' %}aria-current="page"{% endif %}>Contas de usuários</a>
   {% endif %}
 </nav>
