@@ -27,6 +27,9 @@
   cenário de demonstração (cotação concluída com chat e avaliação, cotação
   aberta com propostas e rascunho) para uma instituição existente. O build da
   Vercel o executa somente quando `DEMO_SEED_INSTITUTION_EMAIL` está definida.
+- Permite ao comando `seed_demo_data` usar um fornecedor já cadastrado como
+  vencedor (`DEMO_SEED_WINNER_SUPPLIER_EMAIL`) e, quando uma conta não tem o
+  vínculo esperado, descrevê-la no log sem gravar dados nem falhar o build.
 
 ### Atualização
 
