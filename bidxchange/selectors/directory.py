@@ -50,6 +50,7 @@ AUDIT_ACTION_LABELS = {
     "quote.created": "Cotação criada",
     "quote.updated": "Cotação atualizada",
     "quote.closed": "Cotação encerrada",
+    "quote.auto_closed": "Cotação encerrada automaticamente",
     "quote.deadline_extended": "Prazo da cotação prorrogado",
     "quote.decision_criteria_updated": "Critérios de decisão atualizados",
     "proposal.submitted": "Proposta enviada",
