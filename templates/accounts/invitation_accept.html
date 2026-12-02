@@ -18,9 +18,12 @@
         {% elif existing_user %}
           <h2>Confirme sua participação</h2>
           <p>O convite pertence a <strong>{{ invitation.email }}</strong>.</p>
-          {% if not existing_user.is_active %}
+          {% if existing_user.is_registration_pending %}
             <p>Esta conta ainda aguarda confirmação de e-mail. Confirme-a antes de aceitar o convite.</p>
             <a class="btn btn-primary w-100" href="{% url 'accounts:email-verification-sent' %}">Confirmar minha conta</a>
+          {% elif not existing_user.is_active %}
+            <p>O acesso a esta conta está suspenso. Entre em contato com o suporte para saber como proceder.</p>
+            <a class="btn btn-primary w-100" href="{% url 'core:support' %}">Falar com o suporte</a>
           {% elif request.user.is_authenticated %}
             <form method="post">
               {% csrf_token %}

@@ -1,10 +1,10 @@
-"""Consultas compostas para painel, notificações e relatórios."""
+"""Consultas compostas para painel, notificações e suporte."""
 
 from django.db.models import Count, Q
 from django.utils import timezone
 
 from accounts.models import Organization
-from bidxchange.models import AuditEvent, Notification, Proposal, Quote, SupportRequest
+from bidxchange.models import Notification, Proposal, Quote, SupportRequest
 from bidxchange.policies.quotes import can_create_quote
 from bidxchange.presentation import format_proposal_count
 from bidxchange.routing import workspace_reverse
@@ -176,38 +176,3 @@ def list_all_support_requests(*, kind: str = "", pending_only: bool = False):
             kind=SupportRequest.Kind.CATEGORY, category_decision=""
         )
     return queryset
-
-
-def get_report_rows():
-    return (
-        {
-            "cells": (
-                "Organizações ativas",
-                str(Organization.objects.filter(is_active=True).count()),
-                "Agora",
-                "PostgreSQL",
-            ),
-            "status": "Atualizado",
-            "tone": "success",
-        },
-        {
-            "cells": (
-                "Cotações abertas",
-                str(Quote.objects.filter(status=Quote.Status.OPEN).count()),
-                "Agora",
-                "PostgreSQL",
-            ),
-            "status": "Atualizado",
-            "tone": "success",
-        },
-        {
-            "cells": (
-                "Eventos de auditoria",
-                str(AuditEvent.objects.count()),
-                "Agora",
-                "PostgreSQL",
-            ),
-            "status": "Atualizado",
-            "tone": "success",
-        },
-    )

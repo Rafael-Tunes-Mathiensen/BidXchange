@@ -63,6 +63,7 @@
           event.preventDefault();
           return;
         }
+        if (event.submitter?.hasAttribute("data-submit-download")) return;
         form.dataset.submitting = "true";
         const submitter =
           event.submitter ||

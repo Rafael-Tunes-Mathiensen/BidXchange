@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from accounts.membership import ACTIVE_ORGANIZATION_SESSION_KEY
 from accounts.models import Organization, OrganizationMembership
+from accounts.services.administration import set_account_active
 from bidxchange.consumers import WorkspaceConsumer
 from bidxchange.realtime import (
     organization_group,
@@ -149,6 +150,25 @@ class WorkspaceConsumerTests(TransactionTestCase):
 
     def test_revoked_member_heartbeat_closes_connection(self):
         async_to_sync(self._assert_revoked_member_heartbeat_closes_connection)()
+
+    def test_suspended_account_connection_closes_immediately(self):
+        admin = get_user_model().objects.create_superuser(
+            email="admin-realtime@example.com", full_name="Administração"
+        )
+
+        async def check():
+            socket = self._socket(self.session.session_key)
+            self.assertTrue((await socket.connect())[0])
+            await socket.receive_json_from()
+            await database_sync_to_async(set_account_active)(
+                actor=admin, user_id=self.user.pk, is_active=False
+            )
+            self.assertEqual(
+                await socket.receive_output(), {"type": "websocket.close", "code": 4403}
+            )
+            await socket.disconnect()
+
+        async_to_sync(check)()
 
     def test_access_revocation_is_published_after_commit(self):
         channel_layer = SimpleNamespace(group_send=AsyncMock())

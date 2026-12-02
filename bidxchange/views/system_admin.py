@@ -1,16 +1,40 @@
 """Área exclusiva da equipe BidXchange: chamados e relatórios."""
 
+import csv
 import uuid
 
 from django.contrib import messages
-from django.core.exceptions import ValidationError
-from django.http import Http404
-from django.shortcuts import redirect
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.forms.models import model_to_dict
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404, redirect
+from django.utils import timezone
+from django.utils.cache import add_never_cache_headers
 
-from bidxchange.forms.core import CategoryRequestReviewForm, SupportAnswerForm
-from bidxchange.models import SupportRequest, normalize_multiline
+from accounts.models import User
+from accounts.policies import can_manage_accounts
+from accounts.selectors import list_product_accounts
+from accounts.services.administration import set_account_active
+from bidxchange.forms.core import (
+    AccountStatusForm,
+    AdminReportFilterForm,
+    CategoryRequestReviewForm,
+    SupportAnswerForm,
+)
+from bidxchange.models import AdministrativeReport, SupportRequest, normalize_multiline
 from bidxchange.selectors import core as core_selectors
+from bidxchange.selectors.reports import (
+    REPORT_SUBJECTS,
+    get_report_counts,
+    get_report_rows,
+    list_saved_reports,
+)
 from bidxchange.services import core as core_service
+from bidxchange.services.reports import (
+    load_report_preview,
+    save_report_preview,
+    sign_report_preview,
+)
 from bidxchange.views.pagination import paginate
 from bidxchange.views.workspace import SYSTEM_ADMIN_BASE_TEMPLATE, SystemAdminView
 
@@ -148,21 +172,222 @@ class SupportAdminView(SystemAdminView):
         return self.render_to_response(self.get_context_data(), status=400)
 
 
+def report_csv_response(snapshot):
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response.headers["Content-Disposition"] = (
+        'attachment; filename="relatorio-administrativo.csv"'
+    )
+    add_never_cache_headers(response)
+    # A marca UTF-8 permite que planilhas reconheçam os acentos ao abrir o arquivo.
+    response.write("\ufeff")
+    writer = csv.writer(response)
+    writer.writerow(
+        (
+            "Assunto",
+            "Criado a partir de",
+            "Criado até",
+            "Gerado em",
+            "Filtro de situação",
+            "Situação",
+            "Quantidade",
+        )
+    )
+    metadata = (
+        snapshot["subject_label"],
+        snapshot["period_start"],
+        snapshot["period_end"],
+        snapshot["generated_at"],
+        snapshot["status_label"],
+    )
+    writer.writerows((*metadata, label, count) for label, count in snapshot["counts"])
+    return response
+
+
 class ReportsView(SystemAdminView):
-    template_name = "bidxchange/workspace/section.html"
+    template_name = "bidxchange/system_admin/reports.html"
     active_section = "reports"
     page_title = "Relatórios e auditoria"
-    page_description = "Indicadores administrativos calculados em tempo real."
+    page_description = "Consulte indicadores atuais e gere relatórios por assunto."
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["report_subjects"] = REPORT_SUBJECTS
+        if "assunto" not in self.request.GET:
+            context["rows"] = get_report_rows()
+            return context
+
+        form = AdminReportFilterForm(self.request.GET)
+        subject = self.request.GET.get("assunto")
+        context.update(
+            report_form=form,
+            report_subject=subject,
+            report_label=dict(REPORT_SUBJECTS).get(subject),
+        )
+        if form.is_valid():
+            filters = form.cleaned_data
+            generated_at = timezone.now()
+            counts = get_report_counts(
+                subject=filters["assunto"],
+                start=filters["inicio"],
+                end=filters["fim"],
+                status=filters["situacao"],
+                now=generated_at,
+            )
+            context.update(
+                report_counts=counts,
+                report_total=sum(count for _, count in counts),
+                preview_token=sign_report_preview(
+                    actor=self.request.user,
+                    filters=filters,
+                    generated_at=generated_at,
+                    counts=counts,
+                ),
+            )
+        return context
+
+    def post(self, request, *args, **kwargs):
+        preview_token = request.POST.get("preview_token", "")
+        if request.POST.get("export_csv") == "1":
+            try:
+                snapshot = load_report_preview(
+                    actor=request.user, preview_token=preview_token
+                )
+            except ValidationError:
+                return self.render_to_response(
+                    self.get_context_data(
+                        report_error="Gere o relatório novamente antes de exportá-lo."
+                    ),
+                    status=400,
+                )
+            return report_csv_response(snapshot)
+
+        try:
+            report = save_report_preview(
+                actor=request.user, preview_token=preview_token
+            )
+        except ValidationError as exc:
+            return self.render_to_response(
+                self.get_context_data(report_error=exc.message), status=400
+            )
+        messages.success(request, "Relatório salvo no histórico.")
+        return redirect("core:admin-report-detail", report_id=report.pk)
+
+
+class ReportHistoryView(SystemAdminView):
+    template_name = "bidxchange/system_admin/report_history.html"
+    active_section = "reports"
+    page_title = "Histórico de relatórios"
+    page_description = "Consulte os resultados preservados dos relatórios salvos."
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        subject = self.request.GET.get("assunto", "")
+        if subject not in dict(REPORT_SUBJECTS):
+            subject = ""
+        page_obj, page_query_prefix = paginate(
+            self.request, list_saved_reports(subject)
+        )
+        context.update(
+            report_subject=subject,
+            report_subjects=REPORT_SUBJECTS,
+            page_obj=page_obj,
+            page_query_prefix=page_query_prefix,
+        )
+        return context
+
+
+class ReportDetailView(SystemAdminView):
+    template_name = "bidxchange/system_admin/report_detail.html"
+    active_section = "reports"
+    page_title = "Relatório salvo"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["report"] = get_object_or_404(
+            AdministrativeReport, pk=self.kwargs["report_id"]
+        )
+        return context
+
+
+class ReportExportView(SystemAdminView):
+    def get(self, request, *args, **kwargs):
+        report = get_object_or_404(AdministrativeReport, pk=self.kwargs["report_id"])
+        snapshot = model_to_dict(report)
+        snapshot["generated_at"] = report.generated_at.isoformat()
+        return report_csv_response(snapshot)
+
+
+class AccountManagementView(SystemAdminView):
+    template_name = "bidxchange/system_admin/accounts.html"
+    active_section = "accounts"
+    page_title = "Contas de usuários"
+    page_description = "Gerencie o acesso de usuários ao BidXchange."
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not can_manage_accounts(request.user):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        page, page_query_prefix = paginate(self.request, list_product_accounts())
+        rows = []
+        for account in page.object_list:
+            row = {"id": account.pk, "cells": (account.get_full_name(), account.email)}
+            if account.is_registration_pending:
+                row.update(status="Aguardando confirmação", tone="warning")
+            elif account.is_active:
+                row.update(
+                    status="Ativa",
+                    tone="success",
+                    operation=AccountStatusForm.DEACTIVATE,
+                    label="Desativar conta",
+                )
+            else:
+                row.update(
+                    status="Suspensa",
+                    tone="danger",
+                    operation=AccountStatusForm.ACTIVATE,
+                    label="Ativar conta",
+                )
+            rows.append(row)
         context.update(
             {
                 "eyebrow": "Administração",
-                "columns": ("Indicador", "Valor", "Atualização", "Fonte"),
-                "rows": core_selectors.get_report_rows(),
-                "is_demonstrative": False,
+                "columns": ("Nome", "E-mail"),
+                "rows": rows,
                 "section_base_template": SYSTEM_ADMIN_BASE_TEMPLATE,
+                "page_obj": page,
+                "page_query_prefix": page_query_prefix,
+                "empty_message": "Nenhuma conta de usuário encontrada.",
             }
         )
         return context
+
+    def post(self, request, *args, **kwargs):
+        form = AccountStatusForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, "Não foi possível identificar a conta ou a ação.")
+            return self.render_to_response(self.get_context_data(), status=400)
+
+        is_active = form.cleaned_data["operation"] == AccountStatusForm.ACTIVATE
+        try:
+            changed = set_account_active(
+                actor=request.user,
+                user_id=form.cleaned_data["account"],
+                is_active=is_active,
+                ip_address=request.META.get("REMOTE_ADDR") or None,
+            )
+        except User.DoesNotExist as exc:
+            raise Http404 from exc
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0])
+            return self.render_to_response(self.get_context_data(), status=400)
+
+        if changed:
+            messages.success(
+                request, "Conta ativada." if is_active else "Conta desativada."
+            )
+        else:
+            messages.info(request, "A conta já está no estado solicitado.")
+        return redirect(request.get_full_path())

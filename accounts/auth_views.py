@@ -18,6 +18,7 @@ from django.views.generic import FormView, TemplateView
 
 from accounts.services import authentication as authentication_service
 from accounts.services import invitations as invitation_service
+from accounts.services import supplier_invitations as supplier_invitation_service
 from accounts.services import verification as verification_service
 from accounts.services.registration import register_organization
 from bidxchange.routing import (
@@ -39,6 +40,8 @@ from .models import (
 )
 
 logger = logging.getLogger(__name__)
+
+SUPPLIER_INVITATION_SESSION_KEY = "supplier_invitation_token"
 
 
 class RateLimitedLoginView(auth_views.LoginView):
@@ -100,6 +103,29 @@ class SignupView(FormView):
         kwargs["organization_kind"] = self.organization_kind
         return kwargs
 
+    def get_supplier_invitation_token(self):
+        if self.organization_kind != Organization.Kind.SUPPLIER:
+            return None
+        return self.request.session.get(SUPPLIER_INVITATION_SESSION_KEY)
+
+    def get_supplier_invitation(self):
+        if not hasattr(self, "_supplier_invitation"):
+            invitation = supplier_invitation_service.get_supplier_invitation(
+                self.get_supplier_invitation_token()
+            )
+            status = supplier_invitation_service.supplier_invitation_status(invitation)
+            self._supplier_invitation = (
+                invitation if status == supplier_invitation_service.VALID else None
+            )
+        return self._supplier_invitation
+
+    def get_initial(self):
+        initial = super().get_initial()
+        invitation = self.get_supplier_invitation()
+        if invitation is not None:
+            initial["email"] = invitation.email
+        return initial
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         is_institution = self.organization_kind == Organization.Kind.INSTITUTION
@@ -109,6 +135,7 @@ class SignupView(FormView):
                     "instituição de ensino" if is_institution else "empresa fornecedora"
                 ),
                 "account_label": "Instituição" if is_institution else "Fornecedor",
+                "supplier_invitation": self.get_supplier_invitation(),
             }
         )
         return context
@@ -157,6 +184,7 @@ class SignupView(FormView):
                     form.cleaned_data
                 ),
                 ip_address=self.request.META.get("REMOTE_ADDR") or None,
+                supplier_invitation_token=self.get_supplier_invitation_token(),
             )
         except IntegrityError:
             form.add_error(
@@ -165,6 +193,7 @@ class SignupView(FormView):
             )
             return self.form_invalid(form)
 
+        self.request.session.pop(SUPPLIER_INVITATION_SESSION_KEY, None)
         try:
             verification_service.send_account_email_verification(
                 user=user,
@@ -382,6 +411,10 @@ class TeamInvitationAcceptView(TemplateView):
 
         existing_user = invitation_service.find_user_by_email(invitation.email)
         if existing_user and not existing_user.is_active:
+            if not existing_user.is_registration_pending:
+                return self.render_to_response(
+                    self.get_context_data(invitation=invitation), status=403
+                )
             messages.info(
                 request,
                 "Confirme primeiro o e-mail da sua conta e depois abra o "
@@ -426,3 +459,28 @@ class TeamInvitationAcceptView(TemplateView):
             f"Você agora faz parte de {acceptance.invitation.organization}.",
         )
         return redirect_to_workspace(request)
+
+
+@method_decorator(never_cache, name="dispatch")
+class SupplierInvitationAcceptView(TemplateView):
+    """Valide o link e leve o fornecedor ao cadastro com o e-mail preenchido."""
+
+    template_name = "accounts/supplier_invitation_invalid.html"
+    status_codes = {
+        supplier_invitation_service.INVALID: 404,
+        supplier_invitation_service.EXPIRED: 410,
+        supplier_invitation_service.USED: 410,
+    }
+
+    def get(self, request, *args, **kwargs):
+        raw_token = kwargs["token"]
+        invitation = supplier_invitation_service.get_supplier_invitation(raw_token)
+        status = supplier_invitation_service.supplier_invitation_status(invitation)
+        if status != supplier_invitation_service.VALID:
+            request.session.pop(SUPPLIER_INVITATION_SESSION_KEY, None)
+            return self.render_to_response(
+                self.get_context_data(invitation_status=status),
+                status=self.status_codes[status],
+            )
+        request.session[SUPPLIER_INVITATION_SESSION_KEY] = raw_token
+        return redirect("accounts:signup-supplier")
