@@ -88,6 +88,7 @@
             <section class="support-block" aria-labelledby="support-{{ item.pk }}-message">
               <h3 class="support-block__title" id="support-{{ item.pk }}-message">Mensagem do solicitante</h3>
               <p class="mb-0">{{ item.description|linebreaksbr }}</p>
+              {% if item.attachment %}<p class="support-block__meta mb-0"><a href="{% url 'core:support-attachment' item.pk %}">Baixar anexo: {{ item.attachment.file_name }} ({{ item.attachment.size|filesizeformat }})</a></p>{% endif %}
             </section>
             {% if item.response %}
               <section class="support-block support-block--{{ item.state_tone }}" aria-labelledby="support-{{ item.pk }}-answer">

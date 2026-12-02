@@ -7,6 +7,7 @@ from django.http import HttpResponse, HttpResponseNotAllowed
 
 from accounts.services.cleanup import delete_expired_pending_accounts
 from accounts.services.outbox import deliver_pending_emails, purge_finished_emails
+from bidxchange.services.quotes import close_expired_quotes
 
 
 def _unauthorized_or_not_allowed(request):
@@ -35,3 +36,11 @@ def send_pending_emails_cron(request):
     sent = deliver_pending_emails(limit=50)
     purge_finished_emails()
     return HttpResponse(f"E-mails enviados: {sent}.")
+
+
+def close_expired_quotes_cron(request):
+    if rejection := _unauthorized_or_not_allowed(request):
+        return rejection
+
+    closed = close_expired_quotes()
+    return HttpResponse(f"Cotações encerradas: {closed}.")

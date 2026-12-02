@@ -1,5 +1,6 @@
 """Consultas reutilizáveis do domínio de propostas e avaliações."""
 
+from django.db.models import Avg, Count, Max
 from django.utils import timezone
 
 from accounts.models import Organization
@@ -21,7 +22,20 @@ def completed_quotes_for(institution):
 
 
 def reviews_received_by(supplier):
-    return SupplierReview.objects.filter(supplier=supplier).select_related("quote")
+    return SupplierReview.objects.filter(supplier=supplier).select_related(
+        "quote", "quote__institution"
+    )
+
+
+def review_summary(reviews) -> dict:
+    """Quantidade, média e data da última avaliação de um conjunto."""
+
+    summary = reviews.aggregate(
+        total=Count("pk"), average=Avg("rating"), latest=Max("created_at")
+    )
+    if summary["average"] is not None:
+        summary["average"] = round(summary["average"], 1)
+    return summary
 
 
 def list_proposals_for_membership(membership):
