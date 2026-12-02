@@ -201,6 +201,25 @@ if IS_DEPLOYMENT:
     # O endpoint de runtime usa pooling transacional; cursores nomeados não
     # podem sobreviver à troca de conexão entre transações.
     DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+    migration_database_url = os.getenv("DATABASE_MIGRATION_URL", "").strip()
+    if migration_database_url:
+        migration_sslmode = parse_qs(urlparse(migration_database_url).query).get(
+            "sslmode", [""]
+        )[-1]
+        if migration_sslmode not in {"require", "verify-ca", "verify-full"}:
+            raise ImproperlyConfigured(
+                "DATABASE_MIGRATION_URL deve exigir TLS com sslmode=require, "
+                "verify-ca ou verify-full."
+            )
+        DATABASES["migration"] = dj_database_url.parse(
+            migration_database_url,
+            conn_max_age=0,
+        )
+else:
+    DATABASES["migration"] = {
+        **DATABASES["default"],
+        "TEST": {"MIRROR": "default"},
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {
