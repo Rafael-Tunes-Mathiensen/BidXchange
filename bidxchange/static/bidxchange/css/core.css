@@ -656,3 +656,16 @@
     margin-bottom: 0.6rem;
   }
 }
+
+.directory-filters__query {
+  flex: 1 1 18rem;
+}
+
+@media (max-width: 575.98px) {
+  .directory-filters > div,
+  .directory-filters > .btn,
+  .directory-filters .form-select {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}

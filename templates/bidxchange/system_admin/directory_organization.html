@@ -1,0 +1,47 @@
+{% extends "bidxchange/core/workspace_base.html" %}
+
+{% block title %}{{ page_title }} | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <header class="page-heading">
+    <div><p class="eyebrow">{{ organization.get_kind_display }}</p><h1>{{ organization.legal_name }}</h1><p>{% if organization.trade_name %}{{ organization.trade_name }} · {% endif %}CNPJ {{ organization.cnpj }}</p></div>
+    <a class="btn btn-outline-secondary" href="{% url 'core:admin-directory' %}">Voltar à consulta</a>
+  </header>
+
+  <section class="detail-section mb-3" aria-labelledby="directory-organization-data">
+    <h2 id="directory-organization-data">Cadastro</h2>
+    <dl class="detail-facts mb-0">
+      <div><dt>Situação</dt><dd>{% if organization.is_active %}Ativa{% else %}Inativa{% endif %}{% if organization.is_verified %} · verificada{% endif %}</dd></div>
+      <div><dt>E-mail</dt><dd>{{ organization.email }}</dd></div>
+      <div><dt>Telefone</dt><dd>{{ organization.phone|default:"Não informado" }}</dd></div>
+      <div><dt>Endereço</dt><dd>{{ organization_location }}</dd></div>
+      <div><dt>Cadastro em</dt><dd>{{ organization.created_at|date:"d/m/Y H:i" }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="data-surface mb-3" aria-labelledby="directory-organization-members">
+    <h2 id="directory-organization-members" class="h3 p-3 mb-0">Equipe</h2>
+    {% if memberships %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 table-stack">
+          <thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Papel</th><th scope="col">Vínculo</th><th scope="col"><span class="visually-hidden">Ação</span></th></tr></thead>
+          <tbody>
+            {% for membership in memberships %}
+              <tr>
+                <th class="table-stack__title" scope="row">{{ membership.user.full_name|default:"Sem nome" }}</th>
+                <td>{{ membership.user.email }}</td>
+                <td>{{ membership.get_role_display }}</td>
+                <td class="table-stack__status">{% if membership.is_active %}<span class="badge status-badge--success">Ativo</span>{% else %}<span class="badge status-badge--neutral">Encerrado</span>{% endif %}</td>
+                <td class="table-stack__action">{% if not membership.user.is_staff %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'core:admin-directory-user' membership.user.pk %}" aria-label="Consultar {{ membership.user.email }}">Consultar</a>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="p-3 mb-0">Nenhum membro vinculado.</p>
+    {% endif %}
+  </section>
+
+  {% include "bidxchange/system_admin/directory_history.html" %}
+{% endblock %}
