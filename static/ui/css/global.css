@@ -580,6 +580,27 @@ h3 {
   color: var(--muted);
 }
 
+.page-heading .button-row {
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: flex-end;
+}
+
+.page-heading .button-row > form {
+  display: flex;
+}
+
+@media (min-width: 1200px) {
+  .page-heading .button-row {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+  }
+
+  .page-heading .button-row .btn {
+    white-space: nowrap;
+  }
+}
+
 .summary-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -1426,7 +1447,12 @@ textarea[data-autosize="true"] {
     flex: 1;
   }
 
-  .page-heading .button-row .btn {
+  .page-heading .button-row > .btn,
+  .page-heading .button-row > form {
+    flex: 1 1 calc(50% - 0.25rem);
+  }
+
+  .page-heading .button-row > form .btn {
     flex: 1;
   }
 
