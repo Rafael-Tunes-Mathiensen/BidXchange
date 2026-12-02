@@ -20,6 +20,9 @@
   as categorias ausentes e não altera as existentes.
 - Ajusta o visual da tela de convidar fornecedor, que passa a usar o cartão de
   formulário das demais telas, com espaçamento interno e largura proporcional.
+- Alinha os botões de ação no cabeçalho das telas de detalhe da cotação e da
+  proposta: no computador, ficam em uma única linha com a mesma altura; no
+  celular, em duas colunas, com o botão restante ocupando a largura toda.
 
 ### Atualização
 

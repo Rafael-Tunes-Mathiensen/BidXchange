@@ -15,7 +15,7 @@
       <h1>{{ page_title }}</h1>
       <p>{{ page_description }}</p>
     </div>
-    <div class="button-row d-flex flex-wrap align-items-center gap-2">
+    <div class="button-row d-flex gap-2">
       {% if message_url %}<a class="btn btn-outline-secondary" href="{{ message_url }}">Abrir conversa</a>{% endif %}
       {% if can_compare %}<a class="btn btn-primary" href="{{ compare_url }}">{{ comparison_cta_label }}</a>{% endif %}
     </div>
