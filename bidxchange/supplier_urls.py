@@ -15,6 +15,7 @@ from bidxchange.views.core import (
     SupportView,
 )
 from bidxchange.views.profile import ProfileView
+from bidxchange.views.proposal_review import ReceivedReviewsView
 from bidxchange.views.proposals import (
     ProposalDetailView,
     ProposalListView,
@@ -119,6 +120,11 @@ urlpatterns = [
         "notificacoes/marcar-lidas/",
         protected(NotificationMarkAllReadView.as_view()),
         name="notifications-read-all",
+    ),
+    path(
+        "avaliacoes/",
+        protected(ReceivedReviewsView.as_view()),
+        name="ratings",
     ),
     path(
         "suporte/",
