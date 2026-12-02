@@ -32,6 +32,21 @@ def main() -> None:
             check=True,
             env=migration_environment,
         )
+        # Opcional: popula dados de demonstração quando a variável é definida.
+        # O comando lê a senha das contas fictícias do ambiente, fora do argv.
+        demo_institution_email = environment.get("DEMO_SEED_INSTITUTION_EMAIL")
+        if demo_institution_email:
+            subprocess.run(
+                [
+                    sys.executable,
+                    "manage.py",
+                    "seed_demo_data",
+                    "--institution-email",
+                    demo_institution_email,
+                ],
+                check=True,
+                env=migration_environment,
+            )
 
 
 if __name__ == "__main__":
