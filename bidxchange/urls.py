@@ -5,6 +5,7 @@ from django.views.generic import RedirectView
 
 from accounts import public_views
 
+from .views.core import SupportAttachmentDownloadView
 from .views.system_admin import (
     AccountManagementView,
     ReportDetailView,
@@ -64,6 +65,11 @@ urlpatterns = [
         "administracao/",
         RedirectView.as_view(pattern_name="core:admin-support"),
         name="admin-home",
+    ),
+    path(
+        "chamados/<uuid:pk>/anexo/",
+        SupportAttachmentDownloadView.as_view(),
+        name="support-attachment",
     ),
     path(
         "administracao/chamados/",

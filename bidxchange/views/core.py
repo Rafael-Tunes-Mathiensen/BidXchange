@@ -3,11 +3,15 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ObjectDoesNotExist
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.cache import add_never_cache_headers
+from django.utils.http import (
+    content_disposition_header,
+    url_has_allowed_host_and_scheme,
+)
 from django.views import View
 
 from accounts.membership import get_active_membership
@@ -135,7 +139,9 @@ class SupportView(WorkspaceView):
 
     def post(self, request, *args, **kwargs):
         form = SupportRequestForm(
-            request.POST, allow_category_request=self.allows_category_request()
+            request.POST,
+            request.FILES,
+            allow_category_request=self.allows_category_request(),
         )
         if not form.is_valid():
             self.support_form = form
@@ -148,3 +154,22 @@ class SupportView(WorkspaceView):
         messages.success(request, "Solicitação de suporte registrada.")
         membership = get_active_membership(request)
         return redirect(workspace_reverse(membership.organization, "support"))
+
+
+class SupportAttachmentDownloadView(LoginRequiredMixin, View):
+    """Entrega o anexo apenas ao solicitante e à equipe BidXchange."""
+
+    def get(self, request, pk):
+        try:
+            attachment = core_selectors.get_support_attachment_for(request.user, pk)
+        except ObjectDoesNotExist as exc:
+            raise Http404 from exc
+        response = HttpResponse(
+            bytes(attachment.content), content_type=attachment.content_type
+        )
+        response.headers["Content-Disposition"] = content_disposition_header(
+            as_attachment=True, filename=attachment.file_name
+        )
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        add_never_cache_headers(response)
+        return response
