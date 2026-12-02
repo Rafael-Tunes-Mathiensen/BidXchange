@@ -4,7 +4,13 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from accounts.models import Organization
-from bidxchange.models import Notification, Proposal, Quote, SupportRequest
+from bidxchange.models import (
+    Notification,
+    Proposal,
+    Quote,
+    SupportRequest,
+    SupportRequestAttachment,
+)
 from bidxchange.policies.quotes import can_create_quote
 from bidxchange.presentation import format_proposal_count
 from bidxchange.routing import workspace_reverse
@@ -160,15 +166,34 @@ def count_unread_notifications(*, user, organization=None) -> int:
 
 
 def list_support_requests(user):
-    return SupportRequest.objects.filter(requester=user)
+    return (
+        SupportRequest.objects.filter(requester=user)
+        .select_related("attachment")
+        .defer("attachment__content")
+    )
+
+
+def get_support_attachment_for(user, support_request_id):
+    """Anexo visível ao solicitante do chamado ou à equipe BidXchange."""
+
+    queryset = SupportRequestAttachment.objects.filter(
+        support_request_id=support_request_id
+    )
+    if not user.is_staff:
+        queryset = queryset.filter(support_request__requester=user)
+    return queryset.get()
 
 
 def list_all_support_requests(*, kind: str = "", pending_only: bool = False):
     """Fila completa de chamados para a equipe BidXchange."""
 
-    queryset = SupportRequest.objects.select_related(
-        "requester", "assigned_to", "created_category"
-    ).order_by("-created_at", "-pk")
+    queryset = (
+        SupportRequest.objects.select_related(
+            "requester", "assigned_to", "created_category", "attachment"
+        )
+        .defer("attachment__content")
+        .order_by("-created_at", "-pk")
+    )
     if kind:
         queryset = queryset.filter(kind=kind)
     if pending_only:

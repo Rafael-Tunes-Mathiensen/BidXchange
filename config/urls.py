@@ -6,6 +6,7 @@ from django.views.generic import RedirectView
 
 from accounts import public_views
 from accounts.cron_views import (
+    close_expired_quotes_cron,
     delete_expired_pending_accounts_cron,
     send_pending_emails_cron,
 )
@@ -24,6 +25,11 @@ urlpatterns = [
         "api/cron/send-pending-emails/",
         send_pending_emails_cron,
         name="send-pending-emails-cron",
+    ),
+    path(
+        "api/cron/close-expired-quotes/",
+        close_expired_quotes_cron,
+        name="close-expired-quotes-cron",
     ),
     path(
         "login/",

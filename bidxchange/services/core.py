@@ -8,7 +8,12 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from accounts.emails import send_templated_email
-from bidxchange.models import Category, SupportRequest, normalize_multiline
+from bidxchange.models import (
+    Category,
+    SupportRequest,
+    SupportRequestAttachment,
+    normalize_multiline,
+)
 from bidxchange.selectors.core import list_notifications
 from bidxchange.services.audit import record_audit
 
@@ -48,12 +53,18 @@ def create_support_request(
             "requested_category_products", ""
         ),
     )
+    attachment = validated_data.get("attachment")
+    if attachment:
+        SupportRequestAttachment.objects.create(
+            support_request=support_request, **attachment
+        )
     record_audit(
         actor=requester,
         action="support.requested",
         target_type="core.SupportRequest",
         target_id=support_request.pk,
         ip_address=ip_address,
+        metadata={"has_attachment": bool(attachment)},
     )
     return support_request
 

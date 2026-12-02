@@ -12,6 +12,7 @@ from bidxchange.forms.proposals import SupplierReviewForm
 from bidxchange.models import Quote
 from bidxchange.selectors import proposals as proposal_selector
 from bidxchange.services import proposals as proposal_service
+from bidxchange.views.pagination import paginate
 from bidxchange.views.workspace import SectionView, WorkspaceView
 
 
@@ -51,23 +52,35 @@ class RatingsView(SectionView):
                 }
                 for quote in quotes
             ]
-        elif membership:
-            rows = [
-                {
-                    "cells": (
-                        review.quote.title,
-                        str(review.supplier),
-                        f"{review.rating} de 5",
-                        f"Recebida em {review.created_at:%d/%m/%Y}",
-                    ),
-                    "status": "Recebida",
-                    "tone": "success",
-                }
-                for review in proposal_selector.reviews_received_by(
-                    membership.organization
-                )
-            ]
         context["rows"] = tuple(rows)
+        return context
+
+
+class ReceivedReviewsView(WorkspaceView):
+    """Avaliações recebidas pela organização fornecedora ativa."""
+
+    template_name = "bidxchange/supplier/proposals/reviews.html"
+    active_section = "ratings"
+    page_title = "Avaliações recebidas"
+    page_description = (
+        "Veja as notas e os comentários das instituições após cada negociação."
+    )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # A rota é exclusiva de fornecedores: a organização ativa sempre existe.
+        supplier = get_active_membership(self.request).organization
+        reviews = proposal_selector.reviews_received_by(supplier)
+        page, page_query_prefix = paginate(self.request, reviews)
+        context.update(
+            {
+                "reviews": page.object_list,
+                "page_obj": page,
+                "page_query_prefix": page_query_prefix,
+                "review_summary": proposal_selector.review_summary(reviews),
+                "rating_scale": range(1, 6),
+            }
+        )
         return context
 
 

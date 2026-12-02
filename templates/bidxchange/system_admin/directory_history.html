@@ -1,0 +1,23 @@
+<section class="data-surface" aria-labelledby="directory-history-heading">
+  <h2 id="directory-history-heading" class="h3 p-3 mb-0">Histórico</h2>
+  <p class="form-text p-3 mb-0 mt-0">Ações registradas na auditoria, das mais recentes para as mais antigas (até 50).</p>
+  {% if history %}
+    <div class="table-responsive">
+      <table class="table align-middle mb-0 table-stack">
+        <thead><tr><th scope="col">Data</th><th scope="col">Ação</th><th scope="col">Responsável</th><th scope="col">Registro</th></tr></thead>
+        <tbody>
+          {% for event in history %}
+            <tr>
+              <td>{{ event.created_at|date:"d/m/Y H:i" }}</td>
+              <th class="table-stack__title" scope="row">{{ event.label }}</th>
+              <td>{% if event.actor %}{{ event.actor.full_name|default:event.actor.email }}{% else %}Sistema{% endif %}</td>
+              <td><span class="form-text mt-0">{{ event.target_type }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="p-3 mb-0">Nenhuma ação registrada.</p>
+  {% endif %}
+</section>
