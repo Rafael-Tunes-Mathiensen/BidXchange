@@ -18,6 +18,8 @@
 - Restaura o catálogo padrão de categorias (as 13 categorias de 0002, 0004 e
   0008), que deixou de aparecer na criação de cotações. A migration recria só
   as categorias ausentes e não altera as existentes.
+- Ajusta o visual da tela de convidar fornecedor, que passa a usar o cartão de
+  formulário das demais telas, com espaçamento interno e largura proporcional.
 
 ### Atualização
 
