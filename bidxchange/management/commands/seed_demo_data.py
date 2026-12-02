@@ -140,6 +140,15 @@ class Command(BaseCommand):
             default=os.environ.get("DEMO_SEED_SUPPLIER_PASSWORD", ""),
             help="Senha das contas fictícias. Padrão: DEMO_SEED_SUPPLIER_PASSWORD.",
         )
+        parser.add_argument(
+            "--winner-supplier-email",
+            default=os.environ.get("DEMO_SEED_WINNER_SUPPLIER_EMAIL", ""),
+            help=(
+                "E-mail de um usuário de fornecedor existente que vence a cotação "
+                "concluída e concorre na aberta; sem ele, vence um fornecedor "
+                "fictício. Padrão: DEMO_SEED_WINNER_SUPPLIER_EMAIL."
+            ),
+        )
 
     def handle(self, *args, **options):
         pattern = options["supplier_email_pattern"].strip().lower()
@@ -149,9 +158,21 @@ class Command(BaseCommand):
         if len(password) < 8:
             raise CommandError("A senha dos fornecedores precisa ter 8 caracteres.")
 
-        institution_user, institution = self.get_institution(
-            options["institution_email"].strip().lower()
+        institution_account = self.find_account(
+            options["institution_email"], Organization.Kind.INSTITUTION
         )
+        winner_email = options["winner_supplier_email"].strip()
+        winner_account = (
+            self.find_account(winner_email, Organization.Kind.SUPPLIER)
+            if winner_email
+            else None
+        )
+        if institution_account is None or (winner_email and winner_account is None):
+            # Sem os vínculos esperados nada é gravado; o build segue e o log
+            # descreve as contas para corrigir as variáveis.
+            self.stderr.write("Dados de demonstração não criados.")
+            return
+        institution_user, institution = institution_account
         categories = {
             category.slug: category
             for category in Category.objects.filter(is_active=True)
@@ -178,6 +199,11 @@ class Command(BaseCommand):
                 "user": institution_user,
                 "categories": categories,
                 "suppliers": suppliers,
+                "winner": (
+                    {"user": winner_account[0], "organization": winner_account[1]}
+                    if winner_account
+                    else None
+                ),
                 "now": timezone.now(),
             }
             self.ensure_closed_quote(**context)
@@ -186,24 +212,45 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS("Dados de demonstração prontos."))
 
-    def get_institution(self, email):
+    def find_account(self, email, kind):
+        """Retorne usuário e organização ativos do tipo pedido, ou descreva a conta."""
+
+        email = email.strip().lower()
+        label = Organization.Kind(kind).label.lower()
         user = get_user_model().objects.filter(email__iexact=email).first()
-        if user is None or not user.is_active:
-            raise CommandError("Usuário da instituição inexistente ou inativo.")
-        membership = (
+        if user is None:
+            self.stderr.write(f"{email}: conta inexistente.")
+            return None
+        memberships = list(
             OrganizationMembership.objects.select_related("organization")
-            .filter(
-                user=user,
-                is_active=True,
-                organization__kind=Organization.Kind.INSTITUTION,
-                organization__is_active=True,
-            )
+            .filter(user=user)
             .order_by("created_at")
-            .first()
         )
-        if membership is None:
-            raise CommandError("O usuário não pertence a uma instituição ativa.")
-        return user, membership.organization
+        for membership in memberships:
+            organization = membership.organization
+            if (
+                user.is_active
+                and membership.is_active
+                and organization.is_active
+                and organization.kind == kind
+            ):
+                return user, organization
+        self.stderr.write(
+            f"{email}: nenhum vínculo ativo do tipo {label} "
+            f"(conta ativa: {user.is_active}, "
+            f"administrador do sistema: {user.is_staff})."
+        )
+        if not memberships:
+            self.stderr.write(f"{email}: nenhum vínculo com organização.")
+        for membership in memberships:
+            organization = membership.organization
+            self.stderr.write(
+                f"{email}: vínculo com {organization} "
+                f"({organization.get_kind_display()}, organização ativa: "
+                f"{organization.is_active}, vínculo ativo: {membership.is_active}, "
+                f"papel: {membership.get_role_display()})."
+            )
+        return None
 
     def ensure_supplier(self, data, *, email, password, categories):
         user_model = get_user_model()
@@ -275,7 +322,9 @@ class Command(BaseCommand):
         backdate(proposal, submitted_at)
         return proposal
 
-    def ensure_closed_quote(self, *, institution, user, categories, suppliers, now):
+    def ensure_closed_quote(
+        self, *, institution, user, categories, suppliers, winner, now
+    ):
         if self.quote_exists(institution, CLOSED_QUOTE_TITLE):
             return
         tecnosul, _, prime = suppliers
@@ -301,9 +350,22 @@ class Command(BaseCommand):
             delivery_deadline=(now + timedelta(days=5)).date(),
             status=Quote.Status.OPEN,
         )
-        winner = self.create_proposal(
+        winning_supplier = winner or tecnosul
+        if winner:
+            self.create_proposal(
+                quote=quote,
+                supplier=tecnosul,
+                submitted_at=opens_at + timedelta(days=1, hours=5),
+                amount=Decimal("53990.00"),
+                delivery_date=(now + timedelta(days=3)).date(),
+                payment_terms="30 dias após a entrega",
+                brand="Dell Latitude 3540",
+                notes="Garantia on-site de 12 meses. Instalação não inclusa.",
+                issues_tax_document=True,
+            )
+        winning_proposal = self.create_proposal(
             quote=quote,
-            supplier=tecnosul,
+            supplier=winning_supplier,
             submitted_at=opens_at + timedelta(days=2, hours=3),
             amount=Decimal("52350.00"),
             delivery_date=(now + timedelta(days=2)).date(),
@@ -329,7 +391,7 @@ class Command(BaseCommand):
         # O serviço real registra a decisão, rejeita as demais propostas, abre o
         # chat e notifica o fornecedor; depois as datas recuam para o passado.
         _, conversation = select_winning_proposal(
-            proposal_id=winner.pk, institution=institution, actor=user
+            proposal_id=winning_proposal.pk, institution=institution, actor=user
         )
         Quote.objects.filter(pk=quote.pk).update(
             closed_at=selected_at, updated_at=selected_at
@@ -337,17 +399,18 @@ class Command(BaseCommand):
         Proposal.objects.filter(quote=quote).update(updated_at=selected_at)
         backdate(conversation, selected_at)
         AuditEvent.objects.filter(
-            action="proposal.selected", target_id=str(winner.pk)
+            action="proposal.selected", target_id=str(winning_proposal.pk)
         ).update(created_at=selected_at)
         Notification.objects.filter(kind="proposal.selected").filter(
-            organization=tecnosul["organization"]
+            organization=winning_supplier["organization"]
         ).update(created_at=selected_at)
-        supplier_user = tecnosul["user"]
+        supplier_user = winning_supplier["user"]
         dialogue = (
             (
                 user,
                 0,
-                "Olá, Carlos! Escolhemos a proposta da TecnoSul. "
+                f"Olá, {supplier_user.get_short_name()}! Escolhemos a proposta da "
+                f"{winning_supplier['organization']}. "
                 "Podemos confirmar a entrega para o laboratório?",
             ),
             (
@@ -404,7 +467,9 @@ class Command(BaseCommand):
         ).update(created_at=reviewed_at)
         self.stdout.write(f"Cotação concluída criada: {CLOSED_QUOTE_TITLE}")
 
-    def ensure_open_quote(self, *, institution, user, categories, suppliers, now):
+    def ensure_open_quote(
+        self, *, institution, user, categories, suppliers, winner, now
+    ):
         if self.quote_exists(institution, OPEN_QUOTE_TITLE):
             return
         _, horizonte, prime = suppliers
@@ -438,6 +503,18 @@ class Command(BaseCommand):
             notes="Entrega em uma única remessa. Frete grátis.",
             issues_tax_document=True,
         )
+        if winner:
+            self.create_proposal(
+                quote=quote,
+                supplier=winner,
+                submitted_at=opens_at + timedelta(days=2, hours=1),
+                amount=Decimal("9120.00"),
+                delivery_date=(now + timedelta(days=25)).date(),
+                payment_terms="28 dias após a entrega",
+                brand="Chamex, Pilot e Dello",
+                notes="Itens em estoque, entrega em até 25 dias.",
+                issues_tax_document=True,
+            )
         self.create_proposal(
             quote=quote,
             supplier=prime,
@@ -451,7 +528,9 @@ class Command(BaseCommand):
         )
         self.stdout.write(f"Cotação aberta criada: {OPEN_QUOTE_TITLE}")
 
-    def ensure_draft_quote(self, *, institution, user, categories, suppliers, now):
+    def ensure_draft_quote(
+        self, *, institution, user, categories, suppliers, winner, now
+    ):
         if self.quote_exists(institution, DRAFT_QUOTE_TITLE):
             return
         self.create_quote(

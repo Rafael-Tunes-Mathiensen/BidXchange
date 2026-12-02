@@ -218,8 +218,12 @@ Para executá-lo no deploy, defina em Production `DEMO_SEED_INSTITUTION_EMAIL`
 (e-mail do usuário da instituição), `DEMO_SEED_SUPPLIER_EMAIL_PATTERN` (com
 `{n}`, por exemplo `conta+fornecedor{n}@gmail.com`) e
 `DEMO_SEED_SUPPLIER_PASSWORD` (*Sensitive*). O build executa o comando depois
-das migrations, pela conexão direta. Remova as três variáveis após a
-publicação; sem `DEMO_SEED_INSTITUTION_EMAIL`, o build não executa o comando.
+das migrations, pela conexão direta. Com `DEMO_SEED_WINNER_SUPPLIER_EMAIL`, um
+fornecedor já cadastrado vence a cotação concluída, conversa no chat e concorre
+na cotação aberta, com os fictícios como concorrentes. Se uma das contas não
+tiver o vínculo ativo esperado, o comando não grava nada, descreve os vínculos
+no log e o build continua. Remova as variáveis após a publicação; sem
+`DEMO_SEED_INSTITUTION_EMAIL`, o build não executa o comando.
 
 ## Limpeza de cadastros pendentes
 
