@@ -4,14 +4,18 @@ import csv
 import uuid
 
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import (
+    ObjectDoesNotExist,
+    PermissionDenied,
+    ValidationError,
+)
 from django.forms.models import model_to_dict
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 
-from accounts.models import User
+from accounts.models import Organization, User
 from accounts.policies import can_manage_accounts
 from accounts.selectors import list_product_accounts
 from accounts.services.administration import set_account_active
@@ -23,6 +27,7 @@ from bidxchange.forms.core import (
 )
 from bidxchange.models import AdministrativeReport, SupportRequest, normalize_multiline
 from bidxchange.selectors import core as core_selectors
+from bidxchange.selectors import directory as directory_selectors
 from bidxchange.selectors.reports import (
     REPORT_SUBJECTS,
     get_report_counts,
@@ -30,6 +35,7 @@ from bidxchange.selectors.reports import (
     list_saved_reports,
 )
 from bidxchange.services import core as core_service
+from bidxchange.services.audit import record_audit
 from bidxchange.services.reports import (
     load_report_preview,
     save_report_preview,
@@ -391,3 +397,130 @@ class AccountManagementView(SystemAdminView):
         else:
             messages.info(request, "A conta já está no estado solicitado.")
         return redirect(request.get_full_path())
+
+
+class DirectoryAccessMixin:
+    """Consulta restrita à equipe que pode gerenciar contas."""
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not can_manage_accounts(request.user):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+
+class DirectoryView(DirectoryAccessMixin, SystemAdminView):
+    template_name = "bidxchange/system_admin/directory.html"
+    active_section = "directory"
+    page_title = "Usuários e organizações"
+    page_description = (
+        "Busque contas e organizações e consulte vínculos e histórico de ações."
+    )
+
+    SCOPES = (
+        ("", "Usuários e organizações"),
+        ("usuarios", "Usuários"),
+        ("organizacoes", "Organizações"),
+    )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        params = self.request.GET
+        query = params.get("q", "").strip()[:150]
+        scope = params.get("escopo", "")
+        if scope not in dict(self.SCOPES):
+            scope = ""
+        status = params.get("situacao", "")
+        if status not in dict(directory_selectors.USER_STATUS_CHOICES):
+            status = ""
+        kind = params.get("tipo", "")
+        if kind not in Organization.Kind.values:
+            kind = ""
+        active = params.get("ativa", "")
+        if active not in {"1", "0"}:
+            active = ""
+        users = organizations = None
+        users_query = organizations_query = ""
+        if scope != "organizacoes":
+            users, users_query = paginate(
+                self.request,
+                directory_selectors.search_users(query=query, status=status),
+                page_param="pagina_usuarios",
+            )
+            for user in users.object_list:
+                user.status_label, user.status_tone = (
+                    directory_selectors.describe_user_status(user)
+                )
+        if scope != "usuarios":
+            organizations, organizations_query = paginate(
+                self.request,
+                directory_selectors.search_organizations(
+                    query=query, kind=kind, active=active
+                ),
+                page_param="pagina_organizacoes",
+            )
+        context.update(
+            {
+                "query": query,
+                "scope": scope,
+                "scope_choices": self.SCOPES,
+                "status_filter": status,
+                "status_choices": directory_selectors.USER_STATUS_CHOICES,
+                "kind_filter": kind,
+                "kind_choices": Organization.Kind.choices,
+                "active_filter": active,
+                "users_page": users,
+                "organizations_page": organizations,
+                "users_query": users_query,
+                "organizations_query": organizations_query,
+            }
+        )
+        return context
+
+
+class DirectoryDetailView(DirectoryAccessMixin, SystemAdminView):
+    active_section = "directory"
+    target_type = ""
+
+    def load(self, pk):
+        raise NotImplementedError
+
+    def get(self, request, *args, **kwargs):
+        try:
+            self.overview = self.load(kwargs["pk"])
+        except ObjectDoesNotExist as exc:
+            raise Http404 from exc
+        record_audit(
+            actor=request.user,
+            action="admin.directory_viewed",
+            target_type=self.target_type,
+            target_id=kwargs["pk"],
+            ip_address=request.META.get("REMOTE_ADDR") or None,
+        )
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(self.overview)
+        return context
+
+
+class DirectoryUserView(DirectoryDetailView):
+    template_name = "bidxchange/system_admin/directory_user.html"
+    page_title = "Consulta de usuário"
+    target_type = "accounts.User"
+
+    def load(self, pk):
+        overview = directory_selectors.get_user_overview(pk)
+        overview["status_label"], _ = directory_selectors.describe_user_status(
+            overview["account"]
+        )
+        return overview
+
+
+class DirectoryOrganizationView(DirectoryDetailView):
+    template_name = "bidxchange/system_admin/directory_organization.html"
+    page_title = "Consulta de organização"
+    target_type = "accounts.Organization"
+
+    def load(self, pk):
+        return directory_selectors.get_organization_overview(pk)
