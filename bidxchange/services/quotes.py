@@ -1,7 +1,8 @@
 """Workflows transacionais do ciclo de cotações."""
 
-from datetime import UTC
+from datetime import UTC, timedelta
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -292,3 +293,76 @@ def cast_poll_vote(*, poll, participant, option, actor, ip_address: str | None =
         ip_address=ip_address,
     )
     return vote
+
+
+def quote_decision_window():
+    """Prazo após o vencimento para a instituição analisar e escolher."""
+
+    days = settings.QUOTE_DECISION_WINDOW_DAYS
+    return timedelta(days=days)
+
+
+def close_expired_quotes(*, now=None, limit=200) -> int:
+    """Encerre cotações abertas cuja janela de decisão já terminou.
+
+    A instituição mantém a janela inteira após `closes_at` para escolher uma
+    proposta. Reexecuções não alteram cotações já encerradas.
+    """
+
+    now = now or timezone.now()
+    cutoff = now - quote_decision_window()
+    closed = 0
+    candidate_ids = list(
+        Quote.objects.filter(status=Quote.Status.OPEN, closes_at__lte=cutoff)
+        .order_by("closes_at")
+        .values_list("pk", flat=True)[:limit]
+    )
+    for quote_id in candidate_ids:
+        if _close_expired_quote(quote_id=quote_id, cutoff=cutoff, now=now):
+            closed += 1
+    return closed
+
+
+@transaction.atomic
+def _close_expired_quote(*, quote_id, cutoff, now) -> bool:
+    quote = (
+        Quote.objects.select_for_update(skip_locked=True)
+        .filter(pk=quote_id, status=Quote.Status.OPEN, closes_at__lte=cutoff)
+        .first()
+    )
+    if quote is None:
+        return False
+    quote.status = Quote.Status.CLOSED_WITHOUT_WINNER
+    quote.closed_at = now
+    quote.save(update_fields=["status", "closed_at", "updated_at"])
+    record_audit(
+        actor=None,
+        action="quote.auto_closed",
+        target_type="quotes.Quote",
+        target_id=quote.pk,
+        metadata={
+            "status": quote.status,
+            "closes_at": quote.closes_at.isoformat(),
+            "decision_window_days": quote_decision_window().days,
+        },
+    )
+    notify_organization(
+        quote.institution,
+        title="Cotação encerrada automaticamente",
+        description=(
+            f"A cotação {quote.title} foi encerrada sem escolha após o fim "
+            "da janela de decisão."
+        ),
+        kind="quote.auto_closed",
+        target_url=workspace_reverse(
+            quote.institution, "quote-detail", kwargs={"quote_id": quote.pk}
+        ),
+    )
+    publish_resource_change(
+        resource="quotes",
+        action="closed",
+        message=f"A cotação {quote.title} foi encerrada.",
+        organization_id=quote.institution_id,
+        audience_kind="SUPPLIER",
+    )
+    return True

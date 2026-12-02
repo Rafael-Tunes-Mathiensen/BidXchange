@@ -1,0 +1,50 @@
+{% extends "bidxchange/supplier/base.html" %}
+
+{% block title %}{{ page_title }} | BidXchange{% endblock %}
+
+{% block workspace_content %}
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Reputação</p>
+      <h1>{{ page_title }}</h1>
+      <p>{{ page_description }}</p>
+    </div>
+  </header>
+
+  {% if review_summary.total %}
+    <section class="summary-strip" aria-label="Resumo das avaliações">
+      <div><p>Nota média</p><strong>{{ review_summary.average|floatformat:1 }}</strong><small>de 5</small></div>
+      <div><p>Avaliações recebidas</p><strong>{{ review_summary.total }}</strong><small>negociaç{{ review_summary.total|pluralize:"ão,ões" }} avaliada{{ review_summary.total|pluralize }}</small></div>
+      <div><p>Última avaliação</p><strong class="summary-strip__compact">{{ review_summary.latest|date:"d/m/Y" }}</strong><small>data do registro</small></div>
+    </section>
+  {% endif %}
+
+  <section class="data-surface" aria-label="{{ page_title }}">
+    {% if reviews %}
+      <ol class="review-list">
+        {% for review in reviews %}
+          <li class="review-list__item">
+            <div class="review-list__heading">
+              <div>
+                <h2 class="review-list__title">{{ review.quote.title }}</h2>
+                <p class="review-list__meta">{{ review.quote.institution }} · avaliada em {{ review.created_at|date:"d/m/Y" }}</p>
+              </div>
+              <p class="review-list__rating" aria-label="Nota {{ review.rating }} de 5">
+                <span aria-hidden="true">{% for step in rating_scale %}<span class="review-list__star{% if step <= review.rating %} is-filled{% endif %}">★</span>{% endfor %}</span>
+                <strong>{{ review.rating }} de 5</strong>
+              </p>
+            </div>
+            {% if review.comment %}
+              <p class="review-list__comment">{{ review.comment|linebreaksbr }}</p>
+            {% else %}
+              <p class="review-list__comment review-list__comment--empty">A instituição não deixou comentário.</p>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      {% include "accounts/partials/empty_state.html" with empty_icon="records" empty_title="Nenhuma avaliação recebida" empty_message="Quando uma instituição avaliar uma negociação concluída com a sua organização, a nota e o comentário aparecem aqui." %}
+    {% endif %}
+  </section>
+  {% include "bidxchange/workspace/pagination.html" %}
+{% endblock %}
