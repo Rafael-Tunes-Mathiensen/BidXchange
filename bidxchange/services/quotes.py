@@ -363,5 +363,6 @@ def _close_expired_quote(*, quote_id, cutoff, now) -> bool:
         action="closed",
         message=f"A cotação {quote.title} foi encerrada.",
         organization_id=quote.institution_id,
+        audience_kind="SUPPLIER",
     )
     return True

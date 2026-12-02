@@ -39,8 +39,11 @@ class QuoteAutoCloseTests(RequirementScenarioMixin, TestCase):
         proposal = self.make_proposal(self.quote, self.supplier, self.supplier_user)
         moment = self.deadline + timedelta(days=30)
 
-        self.assertEqual(close_expired_quotes(now=moment), 1)
+        with patch("bidxchange.services.quotes.publish_resource_change") as publish:
+            self.assertEqual(close_expired_quotes(now=moment), 1)
         self.assertEqual(close_expired_quotes(now=moment + timedelta(days=1)), 0)
+        # Fornecedores também precisam ver a cotação sair da lista de abertas.
+        self.assertEqual(publish.call_args.kwargs["audience_kind"], "SUPPLIER")
 
         self.quote.refresh_from_db()
         self.assertEqual(self.quote.status, Quote.Status.CLOSED_WITHOUT_WINNER)
