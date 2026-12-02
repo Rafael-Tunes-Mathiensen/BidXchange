@@ -15,10 +15,13 @@
   comentários das instituições (RF17).
 - Adiciona à administração a consulta de usuários e organizações, com filtros,
   vínculos e histórico de ações registrado em auditoria.
+- Restaura o catálogo padrão de categorias (as 13 categorias de 0002, 0004 e
+  0008), que deixou de aparecer na criação de cotações. A migration recria só
+  as categorias ausentes e não altera as existentes.
 
 ### Atualização
 
-A atualização desde a 2.5.0 aplica a migration `bidxchange` 0011. Confira o
+A atualização desde a 2.5.0 aplica as migrations `bidxchange` 0011 e 0012. Confira o
 backup do PostgreSQL e siga o [guia de implantação](docs/VERCEL_DEPLOY.md) para
 aplicar as migrations com `migrate_release`. Opcionalmente, defina
 `QUOTE_DECISION_WINDOW_DAYS`; o novo cron `/api/cron/close-expired-quotes/` usa
