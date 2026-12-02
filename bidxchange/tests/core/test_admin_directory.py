@@ -113,6 +113,23 @@ class AdminDirectoryTests(TestCase):
                     organizations,
                 )
 
+    def test_organization_count_is_not_inflated_by_the_search(self):
+        OrganizationMembership.objects.create(
+            organization=self.vendor,
+            user=self.ana,
+            role=OrganizationMembership.Role.MEMBER,
+        )
+        self.client.force_login(self.staff)
+
+        for query in ("", "Ana", "Escola"):
+            with self.subTest(query=query):
+                response = self.client.get(self.url, {"q": query, "escopo": "usuarios"})
+                listed = {
+                    account.pk: account.organization_count
+                    for account in response.context["users_page"].object_list
+                }
+                self.assertEqual(listed[self.ana.pk], 2)
+
     def test_staff_accounts_are_not_listed(self):
         self.client.force_login(self.staff)
 

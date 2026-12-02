@@ -447,15 +447,9 @@ class DirectoryView(DirectoryAccessMixin, SystemAdminView):
                 page_param="pagina_usuarios",
             )
             for user in users.object_list:
-                status_key = directory_selectors.user_status(user)
-                user.status_label = dict(directory_selectors.USER_STATUS_CHOICES)[
-                    status_key
-                ]
-                user.status_tone = {
-                    "ativo": "success",
-                    "pendente": "warning",
-                    "suspenso": "danger",
-                }[status_key]
+                user.status_label, user.status_tone = (
+                    directory_selectors.describe_user_status(user)
+                )
         if scope != "usuarios":
             organizations, organizations_query = paginate(
                 self.request,
@@ -517,11 +511,9 @@ class DirectoryUserView(DirectoryDetailView):
 
     def load(self, pk):
         overview = directory_selectors.get_user_overview(pk)
-        user = overview["account"]
-        status_key = directory_selectors.user_status(user)
-        overview["status_label"] = dict(directory_selectors.USER_STATUS_CHOICES)[
-            status_key
-        ]
+        overview["status_label"], _ = directory_selectors.describe_user_status(
+            overview["account"]
+        )
         return overview
 
 

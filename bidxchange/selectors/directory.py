@@ -23,6 +23,11 @@ USER_STATUS_CHOICES = (
     (USER_STATUS_PENDING, "Aguardando confirmação"),
     (USER_STATUS_SUSPENDED, "Suspensa"),
 )
+USER_STATUS_TONES = {
+    USER_STATUS_ACTIVE: "success",
+    USER_STATUS_PENDING: "warning",
+    USER_STATUS_SUSPENDED: "danger",
+}
 
 AUDIT_ACTION_LABELS = {
     "account.created": "Conta criada",
@@ -71,13 +76,23 @@ def user_status(user) -> str:
     return USER_STATUS_SUSPENDED
 
 
+def describe_user_status(user) -> tuple[str, str]:
+    """Rótulo e tom visual da situação de uma conta."""
+
+    status = user_status(user)
+    return dict(USER_STATUS_CHOICES)[status], USER_STATUS_TONES[status]
+
+
 def search_users(*, query: str = "", status: str = ""):
     """Contas de produto, sem a equipe BidXchange, filtradas por texto e situação."""
 
     queryset = User.objects.filter(is_staff=False, is_superuser=False).annotate(
+        # distinct: a busca por organização junta os vínculos de novo e,
+        # sem ele, cada vínculo extra multiplicaria a contagem.
         organization_count=Count(
             "organization_memberships",
             filter=Q(organization_memberships__is_active=True),
+            distinct=True,
         )
     )
     query = (query or "").strip()
