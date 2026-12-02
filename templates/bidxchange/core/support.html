@@ -7,7 +7,7 @@
   <div class="detail-grid">
     <section class="form-surface">
       <h2>Nova solicitação</h2>
-      <form class="d-grid gap-3" method="post">
+      <form class="d-grid gap-3" method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {% if support_form.kind %}
           {% include "bidxchange/workspace/form_field.html" with field=support_form.kind %}
@@ -20,6 +20,7 @@
             {% include "bidxchange/workspace/form_field.html" with field=support_form.description %}
           </div>
           {% include "bidxchange/workspace/form_field.html" with field=support_form.response_email %}
+          {% include "bidxchange/workspace/form_field.html" with field=support_form.attachment %}
         {% else %}
           {% for field in support_form %}
             {% include "bidxchange/workspace/form_field.html" with field=field %}
@@ -32,7 +33,7 @@
       <p class="eyebrow">Histórico</p><h2>Seus chamados</h2>
       {% if support_requests %}<ol>
         {% for item in support_requests %}
-          <li><strong>{{ item.subject }}</strong><small>{% if item.kind == "CATEGORY" %}{{ item.get_kind_display }} · {% if item.category_decision %}{{ item.get_category_decision_display }}{% else %}Em análise{% endif %}{% else %}{{ item.get_status_display }}{% endif %} · {{ item.created_at|date:"d/m/Y H:i" }}</small>{% if item.response %}<p>{{ item.response }}</p>{% endif %}</li>
+          <li><strong>{{ item.subject }}</strong><small>{% if item.kind == "CATEGORY" %}{{ item.get_kind_display }} · {% if item.category_decision %}{{ item.get_category_decision_display }}{% else %}Em análise{% endif %}{% else %}{{ item.get_status_display }}{% endif %} · {{ item.created_at|date:"d/m/Y H:i" }}</small>{% if item.attachment %}<small><a href="{% url 'core:support-attachment' item.pk %}">Anexo: {{ item.attachment.file_name }} ({{ item.attachment.size|filesizeformat }})</a></small>{% endif %}{% if item.response %}<p>{{ item.response }}</p>{% endif %}</li>
         {% endfor %}
       </ol>{% else %}
         {% include "accounts/partials/empty_state.html" with empty_icon="support" empty_compact=True empty_title="Nenhum chamado aberto" empty_message="Quando você enviar uma solicitação, o andamento ficará organizado aqui." %}
