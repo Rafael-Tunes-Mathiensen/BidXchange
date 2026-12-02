@@ -206,6 +206,21 @@ Cada encerramento gera um evento de auditoria `quote.auto_closed` sem ator e
 notifica a instituição. Reexecuções não alteram cotações já encerradas. Para
 executar manualmente: `python manage.py close_expired_quotes`.
 
+## Dados de demonstração
+
+O comando `seed_demo_data` cria, para uma instituição já cadastrada, três
+fornecedores fictícios e um cenário completo: uma cotação concluída com proposta
+escolhida, conversa no chat e avaliação; uma cotação aberta com duas propostas;
+e um rascunho. Ele usa os serviços de escolha e avaliação da aplicação, recua as
+datas para o passado e não duplica dados quando executado de novo.
+
+Para executá-lo no deploy, defina em Production `DEMO_SEED_INSTITUTION_EMAIL`
+(e-mail do usuário da instituição), `DEMO_SEED_SUPPLIER_EMAIL_PATTERN` (com
+`{n}`, por exemplo `conta+fornecedor{n}@gmail.com`) e
+`DEMO_SEED_SUPPLIER_PASSWORD` (*Sensitive*). O build executa o comando depois
+das migrations, pela conexão direta. Remova as três variáveis após a
+publicação; sem `DEMO_SEED_INSTITUTION_EMAIL`, o build não executa o comando.
+
 ## Limpeza de cadastros pendentes
 
 O `vercel.json` agenda diariamente, às 03:00 UTC, a remoção dos cadastros cuja
